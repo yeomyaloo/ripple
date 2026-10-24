@@ -1,0 +1,69 @@
+{
+  "crId": "CR-010",
+  "intent": {
+    "changeTypes": [
+      "POLICY_VALUE_CHANGE"
+    ],
+    "keywords": [
+      "로그인 이력",
+      "보관",
+      "login"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": "LOGIN_HIST_RETENTION_DAYS",
+    "newPolicyValue": "180",
+    "externalSystems": [],
+    "questions": []
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/auth/LoginService.java",
+        "change": "LOGIN_HIST_RETENTION_DAYS 90→180",
+        "evidence": "src/main/java/com/example/shop/auth/LoginService.java:12",
+        "newItem": false
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "CHANGE",
+    "requirementIds": [
+      "REQ-LGN-002"
+    ],
+    "quotes": [
+      {
+        "requirementId": "REQ-LGN-002",
+        "text": "로그인 이력은 90일간 보관 후 삭제한다."
+      }
+    ],
+    "rationale": "기준선 정책값(90일) 변경"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "보관 용량 점검",
+        "detail": "보관 기간이 2배가 되므로 TB_LOGIN_HIST 인덱스·용량을 확인하세요."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "CHANGE",
+    "risk": "LOW",
+    "artifacts": {
+      "requirements": [
+        "REQ-LGN-002"
+      ],
+      "screens": [],
+      "tcs": [
+        "TC-LGN-002"
+      ]
+    },
+    "modifyTargets": [
+      "sources:src/main/java/com/example/shop/auth/LoginService.java"
+    ],
+    "newTargets": []
+  }
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.shop.point.PointMapper">
+
+    <insert id="insertHistory" useGeneratedKeys="true" keyProperty="pointHistId">
+        INSERT INTO TB_POINT_HIST (MEMBER_ID, ORDER_ID, AMOUNT, REASON, CREATED_AT)
+        VALUES (#{memberId}, #{orderId}, #{amount}, #{reason}, CURRENT_TIMESTAMP)
+    </insert>
+
+    <update id="addBalance">
+        UPDATE TB_MEMBER SET POINT_BALANCE = POINT_BALANCE + #{amount} WHERE MEMBER_ID = #{memberId}
+    </update>
+
+    <select id="selectByOrder" resultType="com.example.shop.point.PointHistory">
+        SELECT POINT_HIST_ID, MEMBER_ID, ORDER_ID, AMOUNT, REASON, CREATED_AT
+          FROM TB_POINT_HIST
+         WHERE MEMBER_ID = #{memberId} AND ORDER_ID = #{orderId} AND REASON = 'ORDER_EARN'
+    </select>
+</mapper>

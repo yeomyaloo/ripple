@@ -1,0 +1,12 @@
+{
+  "crId": "CR-003",
+  "title": "주문 취소 기간을 2주로 늘려 주세요",
+  "requestDate": "2026-10-04",
+  "department": "CS팀",
+  "requester": "가상요청자03",
+  "content": "지금은 주문하고 7일 안에만 취소가 되는데, 고객 문의가 많아서 14일까지 취소되게 바꿔 주세요.",
+  "reason": "취소 관련 민원 감소",
+  "desiredDate": "2026-11-10",
+  "urgency": "중",
+  "attachments": ""
+}

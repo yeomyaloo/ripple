@@ -1,0 +1,382 @@
+package com.ripple.engine;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.ripple.graph.CodeGraph;
+import com.ripple.graph.GraphBuilder;
+import com.ripple.graph.GraphQueries;
+import com.ripple.harness.ArtifactMapper;
+import com.ripple.harness.CoherenceChecker;
+import com.ripple.harness.EffortCalculator;
+import com.ripple.harness.Evaluator;
+import com.ripple.harness.ReportWriter;
+import com.ripple.harness.RiskCalculator;
+import com.ripple.index.ArtifactIndex;
+import com.ripple.log.DecisionLog;
+import com.ripple.log.Journal;
+import com.ripple.log.Metrics;
+import com.ripple.spec.Spec;
+import com.ripple.util.Files2;
+import com.ripple.util.Json;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 단일 엔진 — 채팅(MCP)·API·CLI 가 모두 이 상태머신을 쓴다.
+ * 순서 위반·하네스 단계 제출은 거부하고, 게이트 거부 사유를 그대로 돌려준다.
+ */
+public final class RippleEngine {
+    private static final DateTimeFormatter ID_FMT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS");
+    private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    public final Spec spec;
+    public final Path workDir;
+    private final Clock clock;
+    private ArtifactIndex index;
+    private CodeGraph graph;
+    private GraphQueries queries;
+    private Gates gates;
+    private final CrValidator crValidator;
+    private final DecisionLog decisions;
+    private final Journal journal;
+    private final Metrics metrics;
+    private final Map<String, Session> sessions = new ConcurrentHashMap<>();
+
+    public RippleEngine(Spec spec, Path workDir, Clock clock) {
+        this.spec = spec;
+        this.workDir = workDir;
+        this.clock = clock;
+        this.crValidator = new CrValidator(spec);
+        this.decisions = new DecisionLog(workDir);
+        this.journal = new Journal(workDir);
+        this.metrics = new Metrics(workDir);
+    }
+
+    public RippleEngine(Spec spec) {
+        this(spec, spec.root.resolve(com.ripple.util.Yaml.str(spec.project, "work")), Clock.system(ZoneId.of("Asia/Seoul")));
+    }
+
+    // ------------------------------------------------------------------ 지연 초기화
+
+    public synchronized ArtifactIndex index() {
+        if (index == null) {
+            index = new ArtifactIndex(spec);
+        }
+        return index;
+    }
+
+    public synchronized CodeGraph graph() {
+        if (graph == null) {
+            graph = new GraphBuilder(spec, index()).build();
+        }
+        return graph;
+    }
+
+    public synchronized GraphQueries queries() {
+        if (queries == null) {
+            queries = new GraphQueries(graph(), index(), spec.terms());
+        }
+        return queries;
+    }
+
+    public synchronized Gates gates() {
+        if (gates == null) {
+            gates = new Gates(spec, index(), graph());
+        }
+        return gates;
+    }
+
+    public CrValidator crValidator() {
+        return crValidator;
+    }
+
+    private String now() {
+        return ZonedDateTime.now(clock).format(TS_FMT);
+    }
+
+    // ------------------------------------------------------------------ 세션
+
+    public Session start(String crRef, String mode) {
+        JsonNode cr = crValidator.load(crRef);
+        List<String> errors = crValidator.validate(cr);
+        String crId = Json.text(cr, "crId");
+        if (!errors.isEmpty()) {
+            decisions.record(now(), "-", "INTAKE", "REJECT", String.join(" / ", errors), crRef, "양식 오류 " + errors.size() + "건");
+            throw new IllegalArgumentException("CR 양식 오류 " + errors.size() + "건: " + String.join("; ", errors));
+        }
+        Session s = new Session();
+        String base = crId + "-" + ZonedDateTime.now(clock).format(ID_FMT);
+        String id = base;
+        int n = 2;
+        while (sessions.containsKey(id) || Files.exists(sessionFile(id))) {
+            id = base + "-" + n++;
+        }
+        s.id = id;
+        s.crId = crId;
+        s.mode = mode;
+        s.specHash = spec.specHash;
+        s.createdAt = now();
+        s.startedMillis = clock.millis();
+        s.cr = cr;
+        s.completedPhases.add("INTAKE");
+        s.phase = nextAfter("INTAKE");
+        sessions.put(s.id, s);
+        decisions.record(now(), s.id, "INTAKE", "ACCEPT", "CR 양식 검증 통과", crRef, "다음 " + s.phase);
+        persist(s);
+        return s;
+    }
+
+    public Session get(String id) {
+        Session s = sessions.get(id);
+        if (s == null && Files.exists(sessionFile(id))) {
+            s = Json.MAPPER.convertValue(Json.read(sessionFile(id)), Session.class);
+            sessions.put(id, s);
+        }
+        if (s == null) {
+            throw new IllegalArgumentException("없는 세션: " + id);
+        }
+        return s;
+    }
+
+    public SubmitResult submit(String sessionId, String phase, JsonNode payload) {
+        Session s = get(sessionId);
+        synchronized (s) {
+            s.submissions++;
+            if (s.isComplete()) {
+                return rejectAndLog(s, phase, List.of("[ORDER] 이미 완료된 세션입니다"));
+            }
+            if (!spec.phaseIds().contains(phase)) {
+                return rejectAndLog(s, phase, List.of("[ORDER] 알 수 없는 단계: " + phase + " — 단계: " + spec.phaseIds()));
+            }
+            if (!spec.isAgentPhase(phase)) {
+                return rejectAndLog(s, phase, List.of("[ORDER] " + phase + " 는 하네스 단계입니다 — 에이전트가 제출할 수 없습니다 (지금은 "
+                        + s.phase + " 단계)"));
+            }
+            if (!phase.equals(s.phase)) {
+                return rejectAndLog(s, phase, List.of("[ORDER] 지금은 " + s.phase + " 단계입니다 (" + phase + " 제출 불가)"));
+            }
+            List<String> errors = gates().check(phase, payload, s);
+            if (!errors.isEmpty()) {
+                return rejectAndLog(s, phase, errors);
+            }
+            switch (phase) {
+                case "INTENT" -> {
+                    s.intent = payload;
+                    s.candidates = candidatesJson(payload);
+                }
+                case "TRACE" -> {
+                    s.trace = normalizeTrace(payload);
+                    s.evidenceLevels = evidenceLevels(s);
+                }
+                case "SCOPE" -> s.scope = payload;
+                case "IMPROVE" -> s.improve = payload;
+                default -> {
+                }
+            }
+            s.completedPhases.add(phase);
+            decisions.record(now(), s.id, phase, "ACCEPT", "게이트 통과 " + spec.gates(phase), summary(phase, payload),
+                    "제출 " + s.submissions + "회째");
+            s.phase = nextAfter(phase);
+            List<String> warnings = runHarness(s);
+            persist(s);
+            SubmitResult r = new SubmitResult();
+            r.sessionId = s.id;
+            r.accepted = true;
+            r.phase = phase;
+            r.nextPhase = s.phase;
+            r.completed = s.isComplete();
+            r.instruction = s.isComplete() ? "분석 완료 — ripple_get_report 로 분석서를 확인하세요" : spec.promptFor(s.phase);
+            r.reportPath = s.reportPath;
+            r.warnings.addAll(warnings);
+            return r;
+        }
+    }
+
+    private SubmitResult rejectAndLog(Session s, String phase, List<String> errors) {
+        s.rejections.merge(phase == null ? "?" : phase, 1, Integer::sum);
+        for (String e : errors) {
+            if (s.rejectionLog.size() < 50) {
+                s.rejectionLog.add(phase + ": " + e);
+            }
+        }
+        decisions.record(now(), s.id, phase, "REJECT", errors.get(0) + (errors.size() > 1 ? " 외 " + (errors.size() - 1) + "건" : ""),
+                "", "거부 " + s.totalRejections() + "회째");
+        persist(s);
+        return SubmitResult.reject(s, errors);
+    }
+
+    private String nextAfter(String phase) {
+        List<String> ids = spec.phaseIds();
+        int i = ids.indexOf(phase);
+        return i + 1 < ids.size() ? ids.get(i + 1) : "DONE";
+    }
+
+    /** 다음 에이전트 단계가 나올 때까지 하네스 단계를 자동 실행. */
+    private List<String> runHarness(Session s) {
+        List<String> warnings = new ArrayList<>();
+        while (!s.isComplete() && !spec.isAgentPhase(s.phase)) {
+            String p = s.phase;
+            switch (p) {
+                case "ARTIFACT_MAP" -> s.artifacts = new ArtifactMapper(index()).map(s.trace, s.scope);
+                case "RISK" -> s.risk = new RiskCalculator(spec.riskRules).calculate(s.intent, s.trace, s.candidates, s.artifacts);
+                case "EFFORT_BASIS" -> s.effort = new EffortCalculator(spec.effortReference, spec.rateCard)
+                        .calculate(s.intent, s.trace, s.artifacts);
+                case "COHERENCE" -> {
+                    s.coherence = new CoherenceChecker().check(s);
+                    s.coherence.path("warnings").forEach(w -> warnings.add(w.path("message").asText()));
+                }
+                case "REPORT" -> finish(s);
+                default -> throw new IllegalStateException("구현되지 않은 하네스 단계: " + p);
+            }
+            s.completedPhases.add(p);
+            decisions.record(now(), s.id, p, "HARNESS", "규칙 실행", "", harnessSummary(s, p));
+            s.phase = nextAfter(p);
+        }
+        return warnings;
+    }
+
+    private void finish(Session s) {
+        s.durationMillis = clock.millis() - s.startedMillis;
+        Path gold = spec.crPath("gold").resolve(s.crId + ".json");
+        if (Files.exists(gold)) {
+            s.accuracy = new Evaluator().evaluate(s, Json.read(gold));
+        }
+        String ts = now();
+        s.journalPath = relToRoot(journal.write(s, ts));
+        String md = new ReportWriter(index()).render(s, ts);
+        Path report = workDir.resolve("reports").resolve(s.id + ".md");
+        Files2.write(report, md);
+        s.reportPath = relToRoot(report);
+        s.completedAt = ts;
+        metrics.record(s, ts);
+    }
+
+    /** 저장소 루트 기준 상대 경로 (다른 드라이브 등 상대화가 안 되면 절대 경로). */
+    private String relToRoot(Path p) {
+        try {
+            return Files2.slash(spec.root.relativize(p.toAbsolutePath().normalize()));
+        } catch (IllegalArgumentException e) {
+            return Files2.slash(p.toAbsolutePath().normalize());
+        }
+    }
+
+    private String harnessSummary(Session s, String p) {
+        return switch (p) {
+            case "ARTIFACT_MAP" -> "요구사항 " + s.artifacts.path("requirements").size() + ", 화면 " + s.artifacts.path("screens").size()
+                    + ", TC " + s.artifacts.path("tcs").size() + ", 회귀 " + s.artifacts.path("regressionTcs").size();
+            case "RISK" -> s.risk.path("level").asText() + " (" + s.risk.path("score").asInt() + "점)";
+            case "EFFORT_BASIS" -> s.effort.path("min").asDouble() + "~" + s.effort.path("max").asDouble() + " MD";
+            case "COHERENCE" -> "빈칸 " + s.coherence.path("blanks").asInt() + ", 경고 " + s.coherence.path("warnings").size();
+            case "REPORT" -> s.reportPath;
+            default -> "";
+        };
+    }
+
+    private static String summary(String phase, JsonNode p) {
+        return switch (phase) {
+            case "INTENT" -> "유형 " + Json.strings(p, "changeTypes");
+            case "TRACE" -> "영향 " + p.path("impacts").size() + "건, 제외 " + p.path("excluded").size() + "건";
+            case "SCOPE" -> Json.text(p, "decision") + " " + Json.strings(p, "requirementIds");
+            case "IMPROVE" -> "제안 " + p.path("suggestions").size() + "건";
+            default -> "";
+        };
+    }
+
+    // ------------------------------------------------------------------ 후보·근거 수준
+
+    public static GraphQueries.IntentInput intentInput(JsonNode intent) {
+        return new GraphQueries.IntentInput(Json.strings(intent, "changeTypes"), Json.strings(intent, "keywords"),
+                Json.text(intent, "valueSet"), Json.text(intent, "policyConstant"));
+    }
+
+    public ArrayNode candidatesJson(JsonNode intent) {
+        ArrayNode arr = Json.arr();
+        for (GraphQueries.Candidate c : queries().candidates(intentInput(intent))) {
+            ObjectNode o = Json.obj();
+            o.put("key", c.key);
+            o.put("kind", c.kind());
+            o.put("target", c.target());
+            o.put("enforced", c.enforced);
+            o.put("evidence", c.evidence);
+            o.set("reasons", Json.valueToTree(c.reasons));
+            arr.add(o);
+        }
+        return arr;
+    }
+
+    private static JsonNode normalizeTrace(JsonNode trace) {
+        ObjectNode t = trace.deepCopy();
+        for (JsonNode im : t.path("impacts")) {
+            if (!im.has("newItem")) {
+                ((ObjectNode) im).put("newItem", false);
+            }
+        }
+        if (!t.has("excluded")) {
+            t.set("excluded", Json.arr());
+        }
+        return t;
+    }
+
+    private ObjectNode evidenceLevels(Session s) {
+        java.util.Set<String> graphKeys = new java.util.HashSet<>();
+        if (s.candidates != null) {
+            s.candidates.forEach(c -> graphKeys.add(c.path("key").asText()));
+        }
+        ObjectNode out = Json.obj();
+        for (JsonNode im : s.trace.path("impacts")) {
+            String k = Gates.key(im);
+            String ev = Json.text(im, "evidence");
+            String level;
+            if (im.path("newItem").asBoolean(false)) {
+                level = "NEW";
+            } else if (ev == null || ev.isBlank()) {
+                level = "L1";
+            } else if (graphKeys.contains(k)) {
+                level = "L3";
+            } else {
+                level = "L2";
+            }
+            out.put(k, level);
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ 저장
+
+    private Path sessionFile(String id) {
+        return workDir.resolve("sessions").resolve(id + ".json");
+    }
+
+    private void persist(Session s) {
+        Json.write(sessionFile(s.id), s);
+    }
+
+    public String status(Session s) {
+        return s.phase;
+    }
+
+    public String report(String sessionId) {
+        Session s = get(sessionId);
+        if (!s.isComplete()) {
+            throw new IllegalStateException("아직 완료되지 않은 세션입니다 (현재 " + s.phase + ")");
+        }
+        return Files2.read(spec.root.resolve(s.reportPath));
+    }
+
+    public DecisionLog decisions() {
+        return decisions;
+    }
+
+    public Metrics metrics() {
+        return metrics;
+    }
+}

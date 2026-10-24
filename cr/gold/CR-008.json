@@ -1,0 +1,76 @@
+{
+  "crId": "CR-008",
+  "intent": {
+    "changeTypes": [
+      "DEFECT_FIX"
+    ],
+    "keywords": [
+      "쿠폰",
+      "coupon",
+      "재사용",
+      "countUse"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": null,
+    "newPolicyValue": null,
+    "externalSystems": [],
+    "questions": []
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/coupon/CouponService.java",
+        "change": "사용 이력 확인 후 1회용 재사용 차단",
+        "evidence": "src/main/java/com/example/shop/coupon/CouponService.java:21",
+        "newItem": false
+      },
+      {
+        "kind": "SQL",
+        "target": "CouponMapper.countUse",
+        "change": "사용 이력 조회 활용(변경 없음, 호출 추가)",
+        "evidence": "src/main/resources/mapper/CouponMapper.xml:17",
+        "newItem": false
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "IN_SCOPE",
+    "requirementIds": [
+      "REQ-CPN-002"
+    ],
+    "quotes": [
+      {
+        "requirementId": "REQ-CPN-002",
+        "text": "1회용 쿠폰은 회원당 1회만 사용할 수 있으며"
+      }
+    ],
+    "rationale": "기준선 요구사항 미충족 결함"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "이미 사용된 건 점검",
+        "detail": "재사용된 주문 건을 조회해 정산 영향(할인 금액)을 따로 보고하세요."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "IN_SCOPE",
+    "risk": "MEDIUM",
+    "artifacts": {
+      "requirements": [],
+      "screens": [],
+      "tcs": [
+        "TC-CPN-003"
+      ]
+    },
+    "modifyTargets": [
+      "sources:src/main/java/com/example/shop/coupon/CouponService.java",
+      "sql:CouponMapper.countUse"
+    ],
+    "newTargets": []
+  }
+}

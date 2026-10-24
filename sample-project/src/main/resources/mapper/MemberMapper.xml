@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.shop.member.MemberMapper">
+
+    <sql id="memberColumns">
+        MEMBER_ID, LOGIN_ID, NAME, EMAIL, PHONE, GRADE, STATUS, TOTAL_ORDER_AMOUNT, POINT_BALANCE, JOINED_AT
+    </sql>
+
+    <sql id="searchCondition">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (NAME LIKE CONCAT('%', #{keyword}, '%') OR LOGIN_ID LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="grade != null and grade != ''">
+                AND GRADE = #{grade}
+            </if>
+            <if test="status != null and status != ''">
+                AND STATUS = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectMembers" resultType="com.example.shop.member.Member">
+        SELECT <include refid="memberColumns"/>
+          FROM TB_MEMBER
+        <include refid="searchCondition"/>
+         ORDER BY MEMBER_ID DESC
+         LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countMembers" resultType="int">
+        SELECT COUNT(*) FROM TB_MEMBER
+        <include refid="searchCondition"/>
+    </select>
+
+    <select id="selectMember" resultType="com.example.shop.member.Member">
+        SELECT <include refid="memberColumns"/>
+          FROM TB_MEMBER
+         WHERE MEMBER_ID = #{memberId}
+    </select>
+
+    <select id="selectAllActive" resultType="com.example.shop.member.Member">
+        SELECT <include refid="memberColumns"/>
+          FROM TB_MEMBER
+         WHERE STATUS = 'ACTIVE'
+    </select>
+
+    <insert id="insertMember" useGeneratedKeys="true" keyProperty="memberId">
+        INSERT INTO TB_MEMBER (LOGIN_ID, NAME, EMAIL, PHONE, GRADE, STATUS, JOINED_AT)
+        VALUES (#{loginId}, #{name}, #{email}, #{phone}, #{grade}, #{status}, CURRENT_TIMESTAMP)
+    </insert>
+
+    <update id="updateMember">
+        UPDATE TB_MEMBER
+           SET NAME = #{name}, EMAIL = #{email}, PHONE = #{phone}
+         WHERE MEMBER_ID = #{memberId}
+    </update>
+
+    <update id="updateGrade">
+        UPDATE TB_MEMBER SET GRADE = #{grade} WHERE MEMBER_ID = #{memberId}
+    </update>
+</mapper>

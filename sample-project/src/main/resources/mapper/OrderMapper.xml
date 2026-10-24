@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.shop.order.OrderMapper">
+
+    <sql id="orderCondition">
+        <where>
+            <if test="memberId != null">AND O.MEMBER_ID = #{memberId}</if>
+            <if test="status != null and status != ''">AND O.STATUS = #{status}</if>
+            <if test="fromDate != null and fromDate != ''">AND O.ORDERED_AT &gt;= #{fromDate}</if>
+            <if test="toDate != null and toDate != ''">AND O.ORDERED_AT &lt; DATEADD('DAY', 1, #{toDate})</if>
+        </where>
+    </sql>
+
+    <select id="selectOrders" resultType="com.example.shop.order.Order">
+        SELECT O.ORDER_ID, O.MEMBER_ID, M.NAME AS MEMBER_NAME, O.STATUS, O.ITEM_AMOUNT, O.DISCOUNT_AMOUNT,
+               O.SHIPPING_FEE, O.PAY_AMOUNT, O.PAYMENT_METHOD, O.COUPON_CODE, O.ORDERED_AT
+          FROM TB_ORDER O
+          JOIN TB_MEMBER M ON M.MEMBER_ID = O.MEMBER_ID
+        <include refid="orderCondition"/>
+         ORDER BY O.ORDERED_AT DESC
+         LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countOrders" resultType="int">
+        SELECT COUNT(*) FROM TB_ORDER O
+        <include refid="orderCondition"/>
+    </select>
+
+    <select id="selectOrder" resultType="com.example.shop.order.Order">
+        SELECT O.*, M.NAME AS MEMBER_NAME
+          FROM TB_ORDER O
+          JOIN TB_MEMBER M ON M.MEMBER_ID = O.MEMBER_ID
+         WHERE O.ORDER_ID = #{orderId}
+    </select>
+
+    <select id="selectOrderItems" resultType="com.example.shop.order.OrderItem">
+        SELECT I.ORDER_ITEM_ID, I.ORDER_ID, I.PRODUCT_ID, P.NAME AS PRODUCT_NAME, I.QUANTITY, I.UNIT_PRICE
+          FROM TB_ORDER_ITEM I
+          JOIN TB_PRODUCT P ON P.PRODUCT_ID = I.PRODUCT_ID
+         WHERE I.ORDER_ID = #{orderId}
+    </select>
+
+    <insert id="insertOrder" useGeneratedKeys="true" keyProperty="orderId">
+        INSERT INTO TB_ORDER (MEMBER_ID, STATUS, ITEM_AMOUNT, DISCOUNT_AMOUNT, SHIPPING_FEE, PAY_AMOUNT,
+                              PAYMENT_METHOD, COUPON_CODE, ORDERED_AT)
+        VALUES (#{memberId}, #{status}, #{itemAmount}, #{discountAmount}, #{shippingFee}, #{payAmount},
+                #{paymentMethod}, #{couponCode}, #{orderedAt})
+    </insert>
+
+    <insert id="insertOrderItem" useGeneratedKeys="true" keyProperty="orderItemId">
+        INSERT INTO TB_ORDER_ITEM (ORDER_ID, PRODUCT_ID, QUANTITY, UNIT_PRICE)
+        VALUES (#{orderId}, #{productId}, #{quantity}, #{unitPrice})
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE TB_ORDER SET STATUS = #{status} WHERE ORDER_ID = #{orderId}
+    </update>
+
+    <update id="addTotalOrderAmount">
+        UPDATE TB_MEMBER SET TOTAL_ORDER_AMOUNT = TOTAL_ORDER_AMOUNT + #{amount} WHERE MEMBER_ID = #{memberId}
+    </update>
+</mapper>

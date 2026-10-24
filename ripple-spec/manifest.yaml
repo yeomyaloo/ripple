@@ -1,0 +1,37 @@
+# Ripple 스펙 매니페스트 — 자동 생성(`ripple manifest --write`). 손으로 고치지 마세요.
+# 모든 모드(채팅·API·CLI)는 이 지문(specHash)을 세션·지표에 기록해 같은 스펙으로 동작했음을 증명한다.
+protocolVersion: "1.0"
+supportedProtocols: ["1.0"]
+name: ripple-spec
+specHash: "b379823acb675fe4"
+files:
+  - path: api.yaml
+    sha256: b47c2e3bfd7f5312f0a10ad873d14ae65a44c19b61fcfebda49c6cc4fed3d7b2
+  - path: cr-template.yaml
+    sha256: f2645d165d2413538093191231ff8b7977a40df5155340c3b14f2fceb61c360d
+  - path: project.yaml
+    sha256: 10309bb5a1fb3cbb3d7b80a3b1595918dbb56b9c92e19850798f9cf6eb6095e4
+  - path: prompts/improve.md
+    sha256: 33608f9aaac06d3e708f4884e97e5a71491db0c54014e9615ed7c47ca2d63b3b
+  - path: prompts/intent.md
+    sha256: 3127da937fbb2874f03d30f3ae7ca78bb305e213da6ddbc82a60cea808c48736
+  - path: prompts/scope.md
+    sha256: 914e487afab449717ee4cca67a56341e73369bb0aa498b3d64cbf792c306b94f
+  - path: prompts/system.md
+    sha256: 57e7265372234cd3dbc1ad1749a8038adead4aa0e71ba81de606e6be3df58b42
+  - path: prompts/trace.md
+    sha256: 7f2e02a55684fe07b3ac9d902a5bfeb713d8689b860a46113b2b5257e7d603cb
+  - path: rules/effort-reference.yaml
+    sha256: e1aa6ea1bbffd1e66c41fa24729f00d882d034f789e0dde1125ec089d391420e
+  - path: rules/rate-card.yaml
+    sha256: b4dd67cb01de30ee5ab1253f9d039a9bffd7051c8768e94981c58700ece5a782
+  - path: rules/risk-rules.yaml
+    sha256: d1370d7c4d8ec5a5e9aa74e51c75481feb349c5d541aaf8a201cef718a2bb740
+  - path: schemas/analysis.schema.json
+    sha256: f0e8f27f8ea535cad490a5981fff58f70b7f56827ac9fdf31ee6a5d7b510d761
+  - path: taxonomy.yaml
+    sha256: 369780cb5d5a096ef2abc112d23766ab98da68e3478ce187f52b9f4a5ddab605
+  - path: tools.yaml
+    sha256: d31add08223f2c9502525cd822af42f03c83cbece530c912f67f954f49a3ee8b
+  - path: workflow.yaml
+    sha256: 07d110a46f40b9a4e4d2f13e3d78a79599505606eb299193f096ccb526401fe1

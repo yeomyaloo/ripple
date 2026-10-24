@@ -1,0 +1,99 @@
+{
+  "crId": "CR-009",
+  "intent": {
+    "changeTypes": [
+      "NEW_FEATURE"
+    ],
+    "keywords": [
+      "회원 목록",
+      "엑셀",
+      "다운로드",
+      "member",
+      "excel"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": null,
+    "newPolicyValue": null,
+    "externalSystems": [],
+    "questions": []
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/member/MemberController.java",
+        "change": "엑셀 다운로드 엔드포인트 추가",
+        "evidence": "src/main/java/com/example/shop/member/MemberController.java:21",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/member/MemberService.java",
+        "change": "페이지 없이 전체 조회 메서드 추가",
+        "evidence": "src/main/java/com/example/shop/member/MemberService.java:17",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-MBR-001",
+        "change": "엑셀 다운로드 버튼 추가",
+        "evidence": "src/main/resources/templates/member/list.html:21",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "pom.xml",
+        "change": "엑셀 라이브러리(poi) 의존성 추가",
+        "evidence": "pom.xml:20",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/member/MemberExcelWriter.java",
+        "change": "엑셀 생성 클래스 신규",
+        "evidence": null,
+        "newItem": true
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "NEW",
+    "requirementIds": [],
+    "quotes": [],
+    "rationale": "기준선에 다운로드 요구사항 없음"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "개인정보 다운로드 이력",
+        "detail": "개인정보가 포함되므로 다운로드 사유·이력 기록을 함께 검토하세요."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "NEW",
+    "risk": "LOW",
+    "artifacts": {
+      "requirements": [
+        "REQ-MBR-001"
+      ],
+      "screens": [
+        "SCR-MBR-001"
+      ],
+      "tcs": [
+        "TC-MBR-001"
+      ]
+    },
+    "modifyTargets": [
+      "screens:SCR-MBR-001",
+      "sources:pom.xml",
+      "sources:src/main/java/com/example/shop/member/MemberController.java",
+      "sources:src/main/java/com/example/shop/member/MemberService.java"
+    ],
+    "newTargets": [
+      "sources:src/main/java/com/example/shop/member/MemberExcelWriter.java"
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "crId": "CR-006",
+  "intent": {
+    "changeTypes": [
+      "DEFECT_FIX"
+    ],
+    "keywords": [
+      "재고",
+      "stock",
+      "주문",
+      "checkStock"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": null,
+    "newPolicyValue": null,
+    "externalSystems": [],
+    "questions": []
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/product/StockService.java",
+        "change": "재고 수량 비교 로직 추가",
+        "evidence": "src/main/java/com/example/shop/product/StockService.java:17",
+        "newItem": false
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "IN_SCOPE",
+    "requirementIds": [
+      "REQ-ORD-003"
+    ],
+    "quotes": [
+      {
+        "requirementId": "REQ-ORD-003",
+        "text": "재고가 부족한 상품은 주문할 수 없어야 한다."
+      }
+    ],
+    "rationale": "기준선 요구사항 미충족 결함 — 하자보수 범위"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "재고 차감 동시성",
+        "detail": "조건부 UPDATE(STOCK >= 수량)로 차감해 동시 주문 시 음수 재고를 막으세요."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "IN_SCOPE",
+    "risk": "LOW",
+    "artifacts": {
+      "requirements": [],
+      "screens": [],
+      "tcs": [
+        "TC-ORD-004"
+      ]
+    },
+    "modifyTargets": [
+      "sources:src/main/java/com/example/shop/product/StockService.java"
+    ],
+    "newTargets": []
+  }
+}

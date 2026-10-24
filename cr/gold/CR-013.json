@@ -1,0 +1,90 @@
+{
+  "crId": "CR-013",
+  "intent": {
+    "changeTypes": [
+      "QUERY_CHANGE",
+      "SCREEN_CHANGE"
+    ],
+    "keywords": [
+      "주문 목록",
+      "정렬",
+      "order",
+      "selectOrders",
+      "페이지"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": null,
+    "newPolicyValue": null,
+    "externalSystems": [],
+    "questions": []
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SQL",
+        "target": "OrderMapper.selectOrders",
+        "change": "정렬 조건 분기 추가",
+        "evidence": "src/main/resources/mapper/OrderMapper.xml:14",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/order/OrderSearchDto.java",
+        "change": "sort 필드 추가",
+        "evidence": "src/main/java/com/example/shop/order/OrderSearchDto.java:9",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-ORD-001",
+        "change": "정렬·건수 선택 추가",
+        "evidence": "src/main/resources/templates/order/list.html:17",
+        "newItem": false
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "CHANGE",
+    "requirementIds": [
+      "REQ-ORD-001"
+    ],
+    "quotes": [
+      {
+        "requirementId": "REQ-ORD-001",
+        "text": "최신 주문순으로 20건씩 표시한다."
+      }
+    ],
+    "rationale": "기준선 표시 건수·정렬 변경"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "정렬 컬럼 화이트리스트",
+        "detail": "정렬 파라미터를 ${} 로 넣지 말고 허용 값만 분기하세요(SQL 주입 방지)."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "CHANGE",
+    "risk": "LOW",
+    "artifacts": {
+      "requirements": [
+        "REQ-ORD-001"
+      ],
+      "screens": [
+        "SCR-ORD-001"
+      ],
+      "tcs": [
+        "TC-ORD-001"
+      ]
+    },
+    "modifyTargets": [
+      "screens:SCR-ORD-001",
+      "sources:src/main/java/com/example/shop/order/OrderSearchDto.java",
+      "sql:OrderMapper.selectOrders"
+    ],
+    "newTargets": []
+  }
+}

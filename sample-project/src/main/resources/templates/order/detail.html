@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('주문 상세')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<h1>주문 상세</h1>
+<dl th:object="${order}">
+    <dt>주문번호</dt><dd th:text="*{orderId}"></dd>
+    <dt>회원</dt><dd th:text="*{memberName}"></dd>
+    <dt>상태</dt><dd th:text="*{status.label}"></dd>
+    <dt>상품금액</dt><dd th:text="${#numbers.formatInteger(order.itemAmount, 0, 'COMMA')} + '원'"></dd>
+    <dt>할인</dt><dd th:text="${#numbers.formatInteger(order.discountAmount, 0, 'COMMA')} + '원'"></dd>
+    <dt>배송비</dt><dd th:text="${#numbers.formatInteger(order.shippingFee, 0, 'COMMA')} + '원'"></dd>
+    <dt>결제금액</dt><dd th:text="${#numbers.formatInteger(order.payAmount, 0, 'COMMA')} + '원'"></dd>
+</dl>
+<table>
+    <tr th:each="i : ${order.items}">
+        <td th:text="${i.productName}"></td><td th:text="${i.quantity}"></td>
+        <td th:text="${#numbers.formatInteger(i.unitPrice, 0, 'COMMA')} + '원'"></td>
+    </tr>
+</table>
+<p class="help">배송비: 50,000원 이상 무료, 미만 3,000원</p>
+<a th:if="${cancelable}" th:href="@{/orders/{id}/cancel(id=${order.orderId})}">주문 취소</a>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

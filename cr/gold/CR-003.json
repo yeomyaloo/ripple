@@ -1,0 +1,88 @@
+{
+  "crId": "CR-003",
+  "intent": {
+    "changeTypes": [
+      "POLICY_VALUE_CHANGE"
+    ],
+    "keywords": [
+      "취소",
+      "cancel",
+      "기간"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": "CANCEL_LIMIT_DAYS",
+    "newPolicyValue": "14",
+    "externalSystems": [],
+    "questions": []
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/order/OrderPolicy.java",
+        "change": "CANCEL_LIMIT_DAYS 7→14",
+        "evidence": "src/main/java/com/example/shop/order/OrderPolicy.java:6",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/order/CancelService.java",
+        "change": "오류 메시지 '7일' 문구 수정",
+        "evidence": "src/main/java/com/example/shop/order/CancelService.java:41",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-ORD-004",
+        "change": "안내 문구 7일→14일",
+        "evidence": "src/main/resources/templates/order/cancel.html:8",
+        "newItem": false
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "CHANGE",
+    "requirementIds": [
+      "REQ-ORD-004"
+    ],
+    "quotes": [
+      {
+        "requirementId": "REQ-ORD-004",
+        "text": "주문 후 7일 이내이며 배송이 시작되지 않은 주문은 취소할 수 있다."
+      }
+    ],
+    "rationale": "기준선 정책값(7일) 변경"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "정책값 설정화",
+        "detail": "취소 가능 기간을 설정 테이블로 옮기고 화면 문구는 그 값을 참조하게 하면 문구 불일치가 사라집니다."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "CHANGE",
+    "risk": "LOW",
+    "artifacts": {
+      "requirements": [
+        "REQ-ORD-004"
+      ],
+      "screens": [
+        "SCR-ORD-004"
+      ],
+      "tcs": [
+        "TC-ORD-005",
+        "TC-ORD-006"
+      ]
+    },
+    "modifyTargets": [
+      "screens:SCR-ORD-004",
+      "sources:src/main/java/com/example/shop/order/CancelService.java",
+      "sources:src/main/java/com/example/shop/order/OrderPolicy.java"
+    ],
+    "newTargets": []
+  }
+}

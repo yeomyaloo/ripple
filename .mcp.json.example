@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ripple": {
+      "command": "java",
+      "args": ["-Dfile.encoding=UTF-8", "-jar", "ripple-core/target/ripple.jar", "mcp", "--root", "."]
+    }
+  }
+}

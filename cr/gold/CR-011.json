@@ -1,0 +1,91 @@
+{
+  "crId": "CR-011",
+  "intent": {
+    "changeTypes": [
+      "QUERY_CHANGE",
+      "SCREEN_CHANGE"
+    ],
+    "keywords": [
+      "회원 검색",
+      "연락처",
+      "phone",
+      "searchCondition",
+      "member"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": null,
+    "newPolicyValue": null,
+    "externalSystems": [],
+    "questions": []
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SQL",
+        "target": "MemberMapper.searchCondition",
+        "change": "PHONE 조건 추가",
+        "evidence": "src/main/resources/mapper/MemberMapper.xml:9",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/member/MemberSearchDto.java",
+        "change": "phone 검색 필드 추가",
+        "evidence": "src/main/java/com/example/shop/member/MemberSearchDto.java:6",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-MBR-001",
+        "change": "검색조건에 연락처 입력 추가",
+        "evidence": "src/main/resources/templates/member/list.html:8",
+        "newItem": false
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "CHANGE",
+    "requirementIds": [
+      "REQ-MBR-001"
+    ],
+    "quotes": [
+      {
+        "requirementId": "REQ-MBR-001",
+        "text": "이름·아이디, 등급, 상태 조건으로 검색"
+      }
+    ],
+    "rationale": "기준선 검색 조건 변경"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "부분 일치 검색 성능",
+        "detail": "LIKE 검색 시 인덱스를 못 타므로 뒷자리 4자리 컬럼 분리를 검토하세요."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "CHANGE",
+    "risk": "LOW",
+    "artifacts": {
+      "requirements": [
+        "REQ-MBR-001"
+      ],
+      "screens": [
+        "SCR-MBR-001"
+      ],
+      "tcs": [
+        "TC-MBR-001",
+        "TC-MBR-002"
+      ]
+    },
+    "modifyTargets": [
+      "screens:SCR-MBR-001",
+      "sources:src/main/java/com/example/shop/member/MemberSearchDto.java",
+      "sql:MemberMapper.searchCondition"
+    ],
+    "newTargets": []
+  }
+}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('회원 목록')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<h1>회원 목록</h1>
+<form method="get" action="/members" th:object="${search}">
+    <input type="text" th:field="*{keyword}" placeholder="이름 또는 아이디">
+    <select th:field="*{grade}">
+        <option value="">전체 등급</option>
+        <option value="BRONZE">브론즈</option>
+        <option value="SILVER">실버</option>
+        <option value="GOLD">골드</option>
+    </select>
+    <select th:field="*{status}">
+        <option value="">전체 상태</option>
+        <option value="ACTIVE">정상</option>
+        <option value="DORMANT">휴면</option>
+        <option value="WITHDRAWN">탈퇴</option>
+    </select>
+    <button type="submit">검색</button>
+</form>
+<p>총 <span th:text="${total}">0</span>명</p>
+<table>
+    <thead>
+    <tr><th>번호</th><th>아이디</th><th>이름</th><th>이메일</th><th>등급</th><th>상태</th><th>가입일</th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="m : ${members}">
+        <td th:text="${m.memberId}"></td>
+        <td><a th:href="@{/members/{id}(id=${m.memberId})}" th:text="${m.loginId}"></a></td>
+        <td th:text="${m.name}"></td>
+        <td th:text="${m.email}"></td>
+        <td th:text="${m.grade.label}"></td>
+        <td th:text="${m.status.label}"></td>
+        <td th:text="${#temporals.format(m.joinedAt, 'yyyy-MM-dd')}"></td>
+    </tr>
+    </tbody>
+</table>
+<a href="/members/new">회원 등록</a>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('통계')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<h1>통계 대시보드</h1>
+<h2>등급별 회원·주문</h2>
+<table>
+    <thead><tr><th>등급</th><th>회원 수</th><th>주문 금액</th></tr></thead>
+    <tbody>
+    <tr th:each="g : ${gradeStats}">
+        <td th:text="${g.gradeName}"></td>
+        <td th:text="${g.memberCount}"></td>
+        <td th:text="${#numbers.formatInteger(g.orderAmount, 0, 'COMMA')} + '원'"></td>
+    </tr>
+    </tbody>
+</table>
+<h2>최근 30일 매출</h2>
+<table>
+    <tr th:each="d : ${dailySales}">
+        <td th:text="${d.SALES_DATE}"></td><td th:text="${d.ORDER_COUNT}"></td><td th:text="${d.SALES_AMOUNT}"></td>
+    </tr>
+</table>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,194 @@
+package com.ripple.engine;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.ripple.graph.CodeGraph;
+import com.ripple.index.ArtifactIndex;
+import com.ripple.spec.Spec;
+import com.ripple.util.Files2;
+import com.ripple.util.Json;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * 단계별 게이트 — 프롬프트 당부가 아니라 코드 검사로 강제한다.
+ * SCHEMA, TARGET_EXISTS, EVIDENCE_EXISTS, EVIDENCE_VALID, CANDIDATE_COVERAGE, REQUIREMENT_EXISTS, QUOTE_MATCH.
+ */
+public final class Gates {
+    public static final Map<String, String> KIND_PREFIX = Map.of(
+            "SOURCE", "sources", "SQL", "sql", "SCREEN", "screens", "TABLE", "tables", "CODE", "codes");
+
+    private final Spec spec;
+    private final ArtifactIndex index;
+    private final CodeGraph graph;
+    private final SchemaValidator schema;
+    private final Map<String, Integer> lineCounts = new LinkedHashMap<>();
+
+    public Gates(Spec spec, ArtifactIndex index, CodeGraph graph) {
+        this.spec = spec;
+        this.index = index;
+        this.graph = graph;
+        this.schema = new SchemaValidator(spec);
+    }
+
+    public static String key(JsonNode impact) {
+        return KIND_PREFIX.getOrDefault(Json.text(impact, "kind"), "?") + ":" + Json.text(impact, "target");
+    }
+
+    public List<String> check(String phase, JsonNode payload, Session s) {
+        List<String> errors = new ArrayList<>();
+        List<String> gates = spec.gates(phase);
+        if (gates.contains("SCHEMA")) {
+            errors.addAll(schema.validate(phase, payload));
+            if (!errors.isEmpty()) {
+                return errors;
+            }
+        }
+        if ("TRACE".equals(phase)) {
+            checkTrace(payload, s, gates, errors);
+        }
+        if ("SCOPE".equals(phase)) {
+            checkScope(payload, gates, errors);
+        }
+        return errors;
+    }
+
+    // ------------------------------------------------------------------ TRACE
+
+    private void checkTrace(JsonNode p, Session s, List<String> gates, List<String> errors) {
+        Set<String> keys = new HashSet<>();
+        int i = 0;
+        for (JsonNode im : p.path("impacts")) {
+            String kind = Json.text(im, "kind");
+            String target = Json.text(im, "target");
+            boolean isNew = im.path("newItem").asBoolean(false);
+            String ev = Json.text(im, "evidence");
+            String where = "impacts[" + i++ + "] " + kind + " " + target;
+            keys.add(key(im));
+            if (gates.contains("TARGET_EXISTS") && !isNew && !exists(kind, target)) {
+                errors.add("[TARGET_EXISTS] " + where + " — 존재하지 않는 대상입니다. 새로 만드는 것이면 newItem: true 로 표시하세요");
+            }
+            if (gates.contains("TARGET_EXISTS") && isNew && exists(kind, target)) {
+                errors.add("[TARGET_EXISTS] " + where + " — 이미 존재하는 대상인데 newItem: true 입니다");
+            }
+            if (gates.contains("EVIDENCE_EXISTS") && !isNew && (ev == null || ev.isBlank())) {
+                errors.add("[EVIDENCE_EXISTS] " + where + " — 근거(파일:줄)가 없습니다");
+            }
+            if (gates.contains("EVIDENCE_VALID") && ev != null && !ev.isBlank()) {
+                String err = evidenceError(ev);
+                if (err != null) {
+                    errors.add("[EVIDENCE_VALID] " + where + " — " + err);
+                } else if ("SOURCE".equals(kind) && !isNew && !ev.substring(0, ev.lastIndexOf(':')).equals(target)) {
+                    errors.add("[EVIDENCE_VALID] " + where + " — 소스 항목의 근거는 같은 파일의 줄이어야 합니다 (근거: " + ev + ")");
+                }
+            }
+        }
+        if (gates.contains("CANDIDATE_COVERAGE") && s.candidates != null) {
+            Map<String, String> excluded = new LinkedHashMap<>();
+            for (JsonNode ex : p.path("excluded")) {
+                String t = Json.text(ex, "target");
+                String reason = Json.text(ex, "reason");
+                if (t != null) {
+                    excluded.put(t, reason == null ? "" : reason);
+                }
+            }
+            for (JsonNode c : s.candidates) {
+                if (!c.path("enforced").asBoolean()) {
+                    continue;
+                }
+                String k = c.path("key").asText();
+                String bare = k.substring(k.indexOf(':') + 1);
+                if (keys.contains(k)) {
+                    continue;
+                }
+                String reason = excluded.containsKey(k) ? excluded.get(k) : excluded.get(bare);
+                if (reason != null && reason.trim().length() >= 2) {
+                    continue;
+                }
+                errors.add("[CANDIDATE_COVERAGE] 누락 의심: " + k + " — 근거 " + c.path("evidence").asText() + " ("
+                        + c.path("reasons").path(0).asText() + "). impacts 에 넣거나 excluded 에 제외 사유를 적으세요");
+            }
+        }
+    }
+
+    public boolean exists(String kind, String target) {
+        if (target == null) {
+            return false;
+        }
+        return switch (kind) {
+            case "SOURCE" -> Files.isRegularFile(spec.sourceRoot().resolve(target)) && !target.contains("..");
+            case "SQL" -> graph.sql.containsKey(target);
+            case "SCREEN" -> index.screens.containsKey(target);
+            case "TABLE" -> graph.tables.containsKey(target);
+            case "CODE" -> graph.codeGroups.containsKey(target);
+            default -> false;
+        };
+    }
+
+    /** "경로:줄" 이 실제로 있는지. 문제가 없으면 null. */
+    public String evidenceError(String ev) {
+        int c = ev.lastIndexOf(':');
+        if (c <= 0) {
+            return "근거 형식은 '경로:줄번호' 입니다: " + ev;
+        }
+        String path = ev.substring(0, c);
+        int line;
+        try {
+            line = Integer.parseInt(ev.substring(c + 1).trim());
+        } catch (NumberFormatException e) {
+            return "줄 번호가 숫자가 아닙니다: " + ev;
+        }
+        if (path.contains("..")) {
+            return "상위 경로(..)는 쓸 수 없습니다: " + ev;
+        }
+        Path f = spec.sourceRoot().resolve(path);
+        if (!Files.isRegularFile(f)) {
+            return "근거 파일이 없습니다: " + path;
+        }
+        int n = lineCounts.computeIfAbsent(path, k -> Files2.lines(f).size());
+        if (line < 1 || line > n) {
+            return "줄 번호 범위 오류: " + path + " 는 " + n + "줄인데 " + line + "줄을 근거로 들었습니다";
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ SCOPE
+
+    private void checkScope(JsonNode p, List<String> gates, List<String> errors) {
+        String decision = Json.text(p, "decision");
+        List<String> ids = Json.strings(p, "requirementIds");
+        if (gates.contains("REQUIREMENT_EXISTS")) {
+            for (String id : ids) {
+                if (!index.requirements.containsKey(id)) {
+                    errors.add("[REQUIREMENT_EXISTS] 요구사항 기준선에 없는 ID: " + id);
+                }
+            }
+        }
+        int quotes = 0;
+        for (JsonNode q : p.path("quotes")) {
+            quotes++;
+            String rid = Json.text(q, "requirementId");
+            String text = Json.text(q, "text");
+            ArtifactIndex.Requirement r = index.requirements.get(rid);
+            if (r == null) {
+                errors.add("[REQUIREMENT_EXISTS] 인용한 요구사항이 없습니다: " + rid);
+                continue;
+            }
+            if (gates.contains("QUOTE_MATCH") && (text == null || !norm(r.text()).contains(norm(text)) || norm(text).length() < 5)) {
+                errors.add("[QUOTE_MATCH] " + rid + " 인용이 원문과 다릅니다. 원문 그대로 옮겨 주세요 — 원문: \"" + r.text() + "\"");
+            }
+        }
+        if (("IN_SCOPE".equals(decision) || "CHANGE".equals(decision)) && quotes == 0) {
+            errors.add("[QUOTE_MATCH] " + decision + " 판정은 근거 요구사항 원문 인용이 1건 이상 필요합니다");
+        }
+    }
+
+    private static String norm(String s) {
+        return s == null ? "" : s.replaceAll("\\s+", " ").trim();
+    }
+}

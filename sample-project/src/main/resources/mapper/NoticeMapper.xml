@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.shop.notice.NoticeMapper">
+
+    <select id="selectNotices" resultType="com.example.shop.notice.Notice">
+        SELECT NOTICE_ID, TITLE, WRITER, VIEW_COUNT, CREATED_AT
+          FROM TB_NOTICE
+         ORDER BY CREATED_AT DESC
+    </select>
+
+    <select id="selectNotice" resultType="com.example.shop.notice.Notice">
+        SELECT NOTICE_ID, TITLE, CONTENT, WRITER, VIEW_COUNT, CREATED_AT
+          FROM TB_NOTICE
+         WHERE NOTICE_ID = #{noticeId}
+    </select>
+
+    <insert id="insertNotice" useGeneratedKeys="true" keyProperty="noticeId">
+        INSERT INTO TB_NOTICE (TITLE, CONTENT, WRITER, CREATED_AT)
+        VALUES (#{title}, #{content}, #{writer}, CURRENT_TIMESTAMP)
+    </insert>
+
+    <update id="increaseViewCount">
+        UPDATE TB_NOTICE SET VIEW_COUNT = VIEW_COUNT + 1 WHERE NOTICE_ID = #{noticeId}
+    </update>
+</mapper>

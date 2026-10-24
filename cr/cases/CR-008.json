@@ -1,0 +1,12 @@
+{
+  "crId": "CR-008",
+  "title": "1회용 쿠폰이 계속 써져요",
+  "requestDate": "2026-10-09",
+  "department": "마케팅팀",
+  "requester": "가상요청자08",
+  "content": "WELCOME10 쿠폰은 한 번만 써야 하는데 같은 회원이 여러 번 쓰고 있습니다. 막아 주세요.",
+  "reason": "프로모션 비용 초과",
+  "desiredDate": "2026-10-28",
+  "urgency": "상",
+  "attachments": ""
+}

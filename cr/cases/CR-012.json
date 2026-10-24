@@ -1,0 +1,12 @@
+{
+  "crId": "CR-012",
+  "title": "배송 목록에 주문자 이름 표시",
+  "requestDate": "2026-10-13",
+  "department": "물류팀",
+  "requester": "가상요청자12",
+  "content": "배송 목록에 주문번호만 있어서 누구 주문인지 모르겠어요. 주문자 이름이랑 주문일도 같이 보여 주세요.",
+  "reason": "출고 확인 편의",
+  "desiredDate": "2026-11-30",
+  "urgency": "하",
+  "attachments": ""
+}

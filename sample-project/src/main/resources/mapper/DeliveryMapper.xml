@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.shop.delivery.DeliveryMapper">
+
+    <select id="selectDeliveries" resultType="com.example.shop.delivery.Delivery">
+        SELECT DELIVERY_ID, ORDER_ID, RECEIVER, ADDRESS, TRACKING_NO, STATUS, SHIPPED_AT
+          FROM TB_DELIVERY
+        <where>
+            <if test="status != null and status != ''">STATUS = #{status}</if>
+        </where>
+         ORDER BY DELIVERY_ID DESC
+    </select>
+
+    <select id="selectByOrder" resultType="com.example.shop.delivery.Delivery">
+        SELECT DELIVERY_ID, ORDER_ID, RECEIVER, ADDRESS, TRACKING_NO, STATUS, SHIPPED_AT
+          FROM TB_DELIVERY
+         WHERE ORDER_ID = #{orderId}
+    </select>
+
+    <update id="updateStatus">
+        UPDATE TB_DELIVERY SET STATUS = #{status} WHERE DELIVERY_ID = #{deliveryId}
+    </update>
+</mapper>

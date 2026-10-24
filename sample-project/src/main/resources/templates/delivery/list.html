@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('배송 목록')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<h1>배송 목록</h1>
+<form method="get" action="/deliveries">
+    <select name="status">
+        <option value="">전체</option>
+        <option value="READY">배송준비</option>
+        <option value="SHIPPING">배송중</option>
+        <option value="DELIVERED">배송완료</option>
+    </select>
+    <button type="submit">검색</button>
+</form>
+<table>
+    <thead><tr><th>주문번호</th><th>수령인</th><th>주소</th><th>운송장</th><th>상태</th></tr></thead>
+    <tbody>
+    <tr th:each="d : ${deliveries}">
+        <td th:text="${d.orderId}"></td>
+        <td th:text="${d.receiver}"></td>
+        <td th:text="${d.address}"></td>
+        <td th:text="${d.trackingNo}"></td>
+        <td th:text="${d.status.label}"></td>
+    </tr>
+    </tbody>
+</table>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

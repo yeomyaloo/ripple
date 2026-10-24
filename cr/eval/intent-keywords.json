@@ -1,0 +1,232 @@
+{
+  "_note": "평가용 INTENT 가정치 — 실제 LLM 출력으로 교체 예정",
+  "cases": {
+    "CR-001": {
+      "changeTypes": [
+        "CODE_VALUE_ADD",
+        "POLICY_VALUE_CHANGE"
+      ],
+      "keywords": [
+        "등급",
+        "VIP",
+        "grade",
+        "할인",
+        "적립"
+      ],
+      "valueSet": "MemberGrade",
+      "newValues": [
+        "VIP"
+      ],
+      "policyConstant": null
+    },
+    "CR-002": {
+      "changeTypes": [
+        "SCREEN_CHANGE"
+      ],
+      "keywords": [
+        "회원 목록",
+        "연락처",
+        "phone",
+        "member"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null
+    },
+    "CR-003": {
+      "changeTypes": [
+        "POLICY_VALUE_CHANGE"
+      ],
+      "keywords": [
+        "취소",
+        "cancel",
+        "기간"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": "CANCEL_LIMIT_DAYS"
+    },
+    "CR-004": {
+      "changeTypes": [
+        "NEW_FEATURE",
+        "FIELD_ADD"
+      ],
+      "keywords": [
+        "정기배송",
+        "구독",
+        "subscription",
+        "주문",
+        "order",
+        "결제"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null
+    },
+    "CR-005": {
+      "changeTypes": [
+        "CODE_VALUE_ADD",
+        "EXTERNAL_INTEGRATION"
+      ],
+      "keywords": [
+        "결제수단",
+        "카카오페이",
+        "payment",
+        "KAKAO_PAY"
+      ],
+      "valueSet": "PaymentMethod",
+      "newValues": [
+        "KAKAO_PAY"
+      ],
+      "policyConstant": null
+    },
+    "CR-006": {
+      "changeTypes": [
+        "DEFECT_FIX"
+      ],
+      "keywords": [
+        "재고",
+        "stock",
+        "주문",
+        "checkStock"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null
+    },
+    "CR-007": {
+      "changeTypes": [
+        "NEW_FEATURE",
+        "FIELD_ADD"
+      ],
+      "keywords": [
+        "공지",
+        "notice",
+        "상단 고정",
+        "pinned"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null
+    },
+    "CR-008": {
+      "changeTypes": [
+        "DEFECT_FIX"
+      ],
+      "keywords": [
+        "쿠폰",
+        "coupon",
+        "재사용",
+        "countUse"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null
+    },
+    "CR-009": {
+      "changeTypes": [
+        "NEW_FEATURE"
+      ],
+      "keywords": [
+        "회원 목록",
+        "엑셀",
+        "다운로드",
+        "member",
+        "excel"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null
+    },
+    "CR-010": {
+      "changeTypes": [
+        "POLICY_VALUE_CHANGE"
+      ],
+      "keywords": [
+        "로그인 이력",
+        "보관",
+        "login"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": "LOGIN_HIST_RETENTION_DAYS"
+    },
+    "CR-011": {
+      "changeTypes": [
+        "QUERY_CHANGE",
+        "SCREEN_CHANGE"
+      ],
+      "keywords": [
+        "회원 검색",
+        "연락처",
+        "phone",
+        "searchCondition",
+        "member"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null
+    },
+    "CR-012": {
+      "changeTypes": [
+        "QUERY_CHANGE",
+        "SCREEN_CHANGE"
+      ],
+      "keywords": [
+        "배송 목록",
+        "delivery",
+        "주문자",
+        "주문일"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null
+    },
+    "CR-013": {
+      "changeTypes": [
+        "QUERY_CHANGE",
+        "SCREEN_CHANGE"
+      ],
+      "keywords": [
+        "주문 목록",
+        "정렬",
+        "order",
+        "selectOrders",
+        "페이지"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null
+    },
+    "CR-014": {
+      "changeTypes": [
+        "POLICY_VALUE_CHANGE"
+      ],
+      "keywords": [
+        "무료배송",
+        "배송비",
+        "shipping"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": "FREE_SHIPPING_AMOUNT"
+    },
+    "CR-015": {
+      "changeTypes": [
+        "POLICY_VALUE_CHANGE",
+        "FIELD_ADD",
+        "DATA_MIGRATION"
+      ],
+      "keywords": [
+        "등급",
+        "grade",
+        "골드",
+        "이력",
+        "재산정"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": "GOLD_THRESHOLD"
+    }
+  }
+}

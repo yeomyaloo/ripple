@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('공지사항')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<h1>공지사항</h1>
+<table>
+    <thead><tr><th>번호</th><th>제목</th><th>작성자</th><th>조회</th><th>작성일</th></tr></thead>
+    <tbody>
+    <tr th:each="n : ${notices}">
+        <td th:text="${n.noticeId}"></td>
+        <td><a th:href="@{/notices/{id}(id=${n.noticeId})}" th:text="${n.title}"></a></td>
+        <td th:text="${n.writer}"></td>
+        <td th:text="${n.viewCount}"></td>
+        <td th:text="${#temporals.format(n.createdAt, 'yyyy-MM-dd')}"></td>
+    </tr>
+    </tbody>
+</table>
+<a href="/notices/new">공지 등록</a>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

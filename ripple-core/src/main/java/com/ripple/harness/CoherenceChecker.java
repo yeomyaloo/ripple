@@ -1,0 +1,89 @@
+package com.ripple.harness;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.ripple.engine.Session;
+import com.ripple.util.Json;
+import java.util.List;
+
+/**
+ * 정합성 점검(COHERENCE) — 단계 간 모순 8종과 [확인 필요] 빈칸 수. 거부하지 않고 경고만 한다.
+ */
+public final class CoherenceChecker {
+
+    public ObjectNode check(Session s) {
+        ArrayNode warnings = Json.arr();
+        List<String> types = Json.strings(s.intent, "changeTypes");
+        String decision = Json.text(s.scope, "decision");
+        int newItems = 0;
+        boolean hasCode = false;
+        boolean hasSql = false;
+        boolean columnChange = false;
+        for (JsonNode im : s.trace.path("impacts")) {
+            String kind = Json.text(im, "kind");
+            if (im.path("newItem").asBoolean(false)) {
+                newItems++;
+            }
+            if ("CODE".equals(kind)) {
+                hasCode = true;
+            }
+            if ("SQL".equals(kind)) {
+                hasSql = true;
+            }
+            if ("TABLE".equals(kind) && !im.path("newItem").asBoolean(false)
+                    && String.valueOf(Json.text(im, "change")).contains("컬럼")) {
+                columnChange = true;
+            }
+        }
+        if ("IN_SCOPE".equals(decision) && types.contains("NEW_FEATURE")) {
+            warn(warnings, "C1", "범위 내 판정인데 변경유형에 신규 기능이 있습니다");
+        }
+        if (types.contains("DEFECT_FIX") && !"IN_SCOPE".equals(decision)) {
+            warn(warnings, "C2", "결함 수정인데 유상(" + decision + ") 판정입니다");
+        }
+        if ("NEW".equals(decision) && newItems == 0) {
+            warn(warnings, "C3", "신규 판정인데 신규 구성요소(newItem)가 없습니다 — 변경(CHANGE)으로 볼 여지 검토");
+        }
+        if (types.contains("CODE_VALUE_ADD") && !hasCode) {
+            warn(warnings, "C4", "코드값 추가인데 공통코드 영향이 없습니다");
+        }
+        if (columnChange && !hasSql) {
+            warn(warnings, "C5", "테이블 컬럼 변경인데 SQL 영향이 없습니다");
+        }
+        if (types.contains("EXTERNAL_INTEGRATION") && s.intent.path("externalSystems").size() == 0) {
+            warn(warnings, "C6", "외부 연계 유형인데 연계 대상이 없습니다");
+        }
+        if (types.contains("POLICY_VALUE_CHANGE")
+                && (Json.text(s.intent, "policyConstant") == null || Json.text(s.intent, "newPolicyValue") == null)) {
+            warn(warnings, "C7", "정책값 변경인데 정책 상수 또는 새 값이 비어 있습니다 [확인 필요]");
+        }
+        if ("HIGH".equals(Json.text(s.risk, "level")) && s.effort.path("max").asDouble() < 3.0) {
+            warn(warnings, "C8", "위험도 상인데 참고 소요 범위가 작습니다(최대 " + s.effort.path("max").asDouble() + " MD)");
+        }
+        int blanks = 0;
+        if (types.contains("POLICY_VALUE_CHANGE") && Json.text(s.intent, "newPolicyValue") == null) {
+            blanks++;
+        }
+        if (Json.text(s.cr, "desiredDate") == null || Json.text(s.cr, "desiredDate").isBlank()) {
+            blanks++;
+        }
+        blanks += s.intent.path("questions").size();
+        for (JsonNode im : s.trace.path("impacts")) {
+            if (!im.path("newItem").asBoolean(false) && (Json.text(im, "evidence") == null)) {
+                blanks++;
+            }
+        }
+        ObjectNode out = Json.obj();
+        out.set("warnings", warnings);
+        out.put("blanks", blanks);
+        return out;
+    }
+
+    private static void warn(ArrayNode a, String code, String msg) {
+        ObjectNode w = Json.obj();
+        w.put("code", code);
+        w.put("message", msg);
+        a.add(w);
+    }
+}

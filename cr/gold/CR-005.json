@@ -1,0 +1,123 @@
+{
+  "crId": "CR-005",
+  "intent": {
+    "changeTypes": [
+      "CODE_VALUE_ADD",
+      "EXTERNAL_INTEGRATION"
+    ],
+    "keywords": [
+      "결제수단",
+      "카카오페이",
+      "payment",
+      "KAKAO_PAY"
+    ],
+    "valueSet": "PaymentMethod",
+    "newValues": [
+      "KAKAO_PAY"
+    ],
+    "policyConstant": null,
+    "newPolicyValue": null,
+    "externalSystems": [
+      "카카오페이 결제 대행"
+    ],
+    "questions": [
+      "대행사 API 규격·테스트 계정 일정",
+      "부분취소 지원 여부"
+    ]
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/payment/PaymentMethod.java",
+        "change": "KAKAO_PAY 상수 추가",
+        "evidence": "src/main/java/com/example/shop/payment/PaymentMethod.java:5",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/payment/PaymentService.java",
+        "change": "결제수단 switch 에 KAKAO_PAY 분기",
+        "evidence": "src/main/java/com/example/shop/payment/PaymentService.java:26",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+        "change": "supports 조건 재검토(카카오페이 제외)",
+        "evidence": "src/main/java/com/example/shop/payment/CardPaymentGateway.java:12",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-ORD-003",
+        "change": "결제수단 라디오에 카카오페이 추가",
+        "evidence": "src/main/resources/templates/order/form.html:13",
+        "newItem": false
+      },
+      {
+        "kind": "TABLE",
+        "target": "TB_ORDER",
+        "change": "CK_PAYMENT_METHOD 에 KAKAO_PAY 추가",
+        "evidence": "src/main/resources/db/schema.sql:39",
+        "newItem": false
+      },
+      {
+        "kind": "CODE",
+        "target": "PAYMENT_METHOD",
+        "change": "공통코드 KAKAO_PAY 추가",
+        "evidence": "src/main/resources/db/data.sql:14",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/payment/KakaoPayGateway.java",
+        "change": "카카오페이 연동 게이트웨이 신규",
+        "evidence": null,
+        "newItem": true
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "NEW",
+    "requirementIds": [],
+    "quotes": [],
+    "rationale": "REQ-ORD-006 은 신용카드·계좌이체만 정의 — 신규 결제수단 연동은 신규 개발"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "결제수단 enum 과 공통코드 일원화",
+        "detail": "결제수단 추가 시 enum·CHECK·공통코드·화면 4곳을 함께 바꿔야 합니다. 공통코드 기준으로 모으세요."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "NEW",
+    "risk": "MEDIUM",
+    "artifacts": {
+      "requirements": [
+        "REQ-ORD-006"
+      ],
+      "screens": [
+        "SCR-ORD-003"
+      ],
+      "tcs": [
+        "TC-ORD-009",
+        "TC-ORD-010"
+      ]
+    },
+    "modifyTargets": [
+      "codes:PAYMENT_METHOD",
+      "screens:SCR-ORD-003",
+      "sources:src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+      "sources:src/main/java/com/example/shop/payment/PaymentMethod.java",
+      "sources:src/main/java/com/example/shop/payment/PaymentService.java",
+      "tables:TB_ORDER"
+    ],
+    "newTargets": [
+      "sources:src/main/java/com/example/shop/payment/KakaoPayGateway.java"
+    ]
+  }
+}

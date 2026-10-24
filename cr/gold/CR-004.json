@@ -1,0 +1,139 @@
+{
+  "crId": "CR-004",
+  "intent": {
+    "changeTypes": [
+      "NEW_FEATURE",
+      "FIELD_ADD"
+    ],
+    "keywords": [
+      "정기배송",
+      "구독",
+      "subscription",
+      "주문",
+      "order",
+      "결제"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": null,
+    "newPolicyValue": null,
+    "externalSystems": [],
+    "questions": [
+      "회차별 자동 결제 실패 시 처리(재시도·해지) 정책",
+      "정기배송 할인 적용 여부"
+    ]
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/order/OrderService.java",
+        "change": "회차 주문 생성 진입점 분리(placeOrder 재사용)",
+        "evidence": "src/main/java/com/example/shop/order/OrderService.java:56",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/payment/PaymentService.java",
+        "change": "자동결제(빌링) 호출 추가",
+        "evidence": "src/main/java/com/example/shop/payment/PaymentService.java:16",
+        "newItem": false
+      },
+      {
+        "kind": "SQL",
+        "target": "OrderMapper.insertOrder",
+        "change": "구독 회차 ID 컬럼 추가",
+        "evidence": "src/main/resources/mapper/OrderMapper.xml:43",
+        "newItem": false
+      },
+      {
+        "kind": "TABLE",
+        "target": "TB_ORDER",
+        "change": "SUBSCRIPTION_ID 컬럼 추가",
+        "evidence": "src/main/resources/db/schema.sql:27",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-ORD-003",
+        "change": "정기배송 선택 옵션 추가",
+        "evidence": "src/main/resources/templates/order/form.html:11",
+        "newItem": false
+      },
+      {
+        "kind": "TABLE",
+        "target": "TB_SUBSCRIPTION",
+        "change": "구독 테이블 신설",
+        "evidence": null,
+        "newItem": true
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/subscription/SubscriptionService.java",
+        "change": "구독 서비스·회차 생성 배치 신규",
+        "evidence": null,
+        "newItem": true
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/subscription/SubscriptionController.java",
+        "change": "구독 관리 컨트롤러 신규",
+        "evidence": null,
+        "newItem": true
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-SUB-001",
+        "change": "구독 목록 화면 신규",
+        "evidence": null,
+        "newItem": true
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "NEW",
+    "requirementIds": [],
+    "quotes": [],
+    "rationale": "기준선에 정기배송·구독 관련 요구사항 없음 — 신규 기능"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "결제 대행사 빌링키 확인",
+        "detail": "자동결제는 대행사 빌링 계약이 필요합니다. 외부 협의를 먼저 진행하세요."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "NEW",
+    "risk": "HIGH",
+    "artifacts": {
+      "requirements": [
+        "REQ-ORD-003",
+        "REQ-ORD-006"
+      ],
+      "screens": [
+        "SCR-ORD-003"
+      ],
+      "tcs": [
+        "TC-ORD-003",
+        "TC-ORD-009",
+        "TC-ORD-010"
+      ]
+    },
+    "modifyTargets": [
+      "screens:SCR-ORD-003",
+      "sources:src/main/java/com/example/shop/order/OrderService.java",
+      "sources:src/main/java/com/example/shop/payment/PaymentService.java",
+      "sql:OrderMapper.insertOrder",
+      "tables:TB_ORDER"
+    ],
+    "newTargets": [
+      "screens:SCR-SUB-001",
+      "sources:src/main/java/com/example/shop/subscription/SubscriptionController.java",
+      "sources:src/main/java/com/example/shop/subscription/SubscriptionService.java",
+      "tables:TB_SUBSCRIPTION"
+    ]
+  }
+}

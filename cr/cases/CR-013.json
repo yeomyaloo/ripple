@@ -1,0 +1,12 @@
+{
+  "crId": "CR-013",
+  "title": "주문 목록 한 번에 더 많이, 금액순 정렬",
+  "requestDate": "2026-10-14",
+  "department": "정산팀",
+  "requester": "가상요청자13",
+  "content": "주문 목록이 20건씩이라 넘기기 힘들어요. 50건씩 보이게 하고, 결제금액 큰 순으로도 정렬할 수 있게 해 주세요.",
+  "reason": "정산 검토 효율",
+  "desiredDate": "2026-11-30",
+  "urgency": "하",
+  "attachments": ""
+}

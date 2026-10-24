@@ -1,0 +1,97 @@
+{
+  "crId": "CR-012",
+  "intent": {
+    "changeTypes": [
+      "QUERY_CHANGE",
+      "SCREEN_CHANGE"
+    ],
+    "keywords": [
+      "배송 목록",
+      "delivery",
+      "주문자",
+      "주문일"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": null,
+    "newPolicyValue": null,
+    "externalSystems": [],
+    "questions": []
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SQL",
+        "target": "DeliveryMapper.selectDeliveries",
+        "change": "TB_ORDER·TB_MEMBER 조인 추가",
+        "evidence": "src/main/resources/mapper/DeliveryMapper.xml:5",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/delivery/Delivery.java",
+        "change": "memberName·orderedAt 필드 추가",
+        "evidence": "src/main/java/com/example/shop/delivery/Delivery.java:10",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-DLV-001",
+        "change": "컬럼 2개 추가",
+        "evidence": "src/main/resources/templates/delivery/list.html:17",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/delivery/DeliveryService.java",
+        "change": "변경 없음 — 조회 결과 전달만",
+        "evidence": "src/main/java/com/example/shop/delivery/DeliveryService.java:14",
+        "newItem": false
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "CHANGE",
+    "requirementIds": [
+      "REQ-DLV-001"
+    ],
+    "quotes": [
+      {
+        "requirementId": "REQ-DLV-001",
+        "text": "관리자는 배송 상태별로 배송 목록을 조회할 수 있다."
+      }
+    ],
+    "rationale": "목록 표시 항목 추가 — 화면설계 변경"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "조인 성능",
+        "detail": "TB_DELIVERY.ORDER_ID 인덱스를 확인하세요."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "CHANGE",
+    "risk": "LOW",
+    "artifacts": {
+      "requirements": [
+        "REQ-DLV-001"
+      ],
+      "screens": [
+        "SCR-DLV-001"
+      ],
+      "tcs": [
+        "TC-DLV-001"
+      ]
+    },
+    "modifyTargets": [
+      "screens:SCR-DLV-001",
+      "sources:src/main/java/com/example/shop/delivery/Delivery.java",
+      "sources:src/main/java/com/example/shop/delivery/DeliveryService.java",
+      "sql:DeliveryMapper.selectDeliveries"
+    ],
+    "newTargets": []
+  }
+}

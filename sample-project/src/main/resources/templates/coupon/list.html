@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('쿠폰 목록')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<h1>쿠폰 목록</h1>
+<table>
+    <thead><tr><th>코드</th><th>쿠폰명</th><th>할인율</th><th>최대 할인</th><th>만료일</th><th>재사용</th></tr></thead>
+    <tbody>
+    <tr th:each="c : ${coupons}">
+        <td th:text="${c.couponCode}"></td>
+        <td th:text="${c.name}"></td>
+        <td th:text="${c.discountRate} + '%'"></td>
+        <td th:text="${#numbers.formatInteger(c.maxDiscount, 0, 'COMMA')} + '원'"></td>
+        <td th:text="${c.expireDate}"></td>
+        <td th:text="${c.reusable} ? '가능' : '1회용'"></td>
+    </tr>
+    </tbody>
+</table>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

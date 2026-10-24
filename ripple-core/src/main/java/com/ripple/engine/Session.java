@@ -1,0 +1,46 @@
+package com.ripple.engine;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** 분석 세션 상태 — work/sessions/{id}.json 으로 저장된다. */
+public class Session {
+    public String id;
+    public String crId;
+    public String mode;
+    public String specHash;
+    public String createdAt;
+    public String completedAt;
+    public long startedMillis;
+    public long durationMillis;
+    public String phase;
+    public List<String> completedPhases = new ArrayList<>();
+    public JsonNode cr;
+    public JsonNode intent;
+    public JsonNode trace;
+    public JsonNode scope;
+    public JsonNode improve;
+    public JsonNode candidates;
+    public JsonNode evidenceLevels;
+    public JsonNode artifacts;
+    public JsonNode risk;
+    public JsonNode effort;
+    public JsonNode coherence;
+    public JsonNode accuracy;
+    public String reportPath;
+    public String journalPath;
+    public int submissions;
+    public Map<String, Integer> rejections = new LinkedHashMap<>();
+    public List<String> rejectionLog = new ArrayList<>();
+
+    public boolean isComplete() {
+        return "DONE".equals(phase);
+    }
+
+    public int totalRejections() {
+        return rejections.values().stream().mapToInt(Integer::intValue).sum();
+    }
+}

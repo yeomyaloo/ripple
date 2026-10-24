@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('회원 상세')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<h1>회원 상세</h1>
+<dl th:object="${member}">
+    <dt>아이디</dt><dd th:text="*{loginId}"></dd>
+    <dt>이름</dt><dd th:text="*{name}"></dd>
+    <dt>이메일</dt><dd th:text="*{email}"></dd>
+    <dt>연락처</dt><dd th:text="*{phone}"></dd>
+    <dt>등급</dt>
+    <dd th:switch="*{grade.name()}">
+        <span th:case="'GOLD'" class="badge badge-gold">골드</span>
+        <span th:case="'SILVER'" class="badge badge-silver">실버</span>
+        <span th:case="'BRONZE'" class="badge badge-bronze">브론즈</span>
+    </dd>
+    <dt>누적 주문금액</dt><dd th:text="${#numbers.formatInteger(member.totalOrderAmount, 0, 'COMMA')} + '원'"></dd>
+    <dt>다음 등급까지</dt><dd th:text="${#numbers.formatInteger(remaining, 0, 'COMMA')} + '원'"></dd>
+    <dt>포인트</dt><dd th:text="*{pointBalance} + 'P'"></dd>
+</dl>
+<a th:href="@{/orders(memberId=${member.memberId})}">주문 내역</a>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

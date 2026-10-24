@@ -1,0 +1,160 @@
+package com.ripple.cli;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.ripple.api.ApiOrchestrator;
+import com.ripple.engine.RippleEngine;
+import com.ripple.engine.Session;
+import com.ripple.graph.GraphQueries;
+import com.ripple.mcp.McpServer;
+import com.ripple.spec.Spec;
+import com.ripple.tools.RippleTools;
+import com.ripple.util.Files2;
+import com.ripple.util.Json;
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Ripple CLI 진입점. */
+public final class Main {
+    public static final String VERSION = "0.2.0";
+
+    private Main() {
+    }
+
+    public static void main(String[] argv) throws Exception {
+        List<String> args = new ArrayList<>(List.of(argv));
+        String root = option(args, "--root");
+        String work = option(args, "--work");
+        String cmd = args.isEmpty() ? "help" : args.remove(0);
+        if ("help".equals(cmd) || "-h".equals(cmd) || "--help".equals(cmd)) {
+            help();
+            return;
+        }
+        Path rootPath = root != null ? Path.of(root) : findRoot();
+        if ("manifest".equals(cmd)) {
+            Path specDir = rootPath.resolve("ripple-spec");
+            String content = Spec.renderManifest(specDir);
+            if (args.contains("--write")) {
+                Files2.write(specDir.resolve("manifest.yaml"), content);
+                System.out.println("manifest.yaml 갱신 — specHash " + new Spec(rootPath).specHash);
+            } else {
+                List<String> errs = new Spec(rootPath).verifyManifest();
+                System.out.println(errs.isEmpty() ? "매니페스트 일치" : String.join("\n", errs));
+                System.exit(errs.isEmpty() ? 0 : 1);
+            }
+            return;
+        }
+        Spec spec = new Spec(rootPath);
+        RippleEngine engine = work == null ? new RippleEngine(spec)
+                : new RippleEngine(spec, Path.of(work), Clock.system(ZoneId.of("Asia/Seoul")));
+        switch (cmd) {
+            case "verify" -> {
+                boolean ok = new Verifier(engine, System.out).run();
+                System.exit(ok ? 0 : 1);
+            }
+            case "replay" -> {
+                String target = args.isEmpty() ? "all" : args.get(0);
+                List<String> ids = new ArrayList<>();
+                if ("all".equals(target)) {
+                    try (var s = Files.list(spec.crPath("gold"))) {
+                        s.map(p -> p.getFileName().toString().replace(".json", "")).sorted().forEach(ids::add);
+                    }
+                } else {
+                    ids.add(target);
+                }
+                for (String id : ids) {
+                    Session s = Replayer.replay(engine, id, "replay");
+                    System.out.printf("%s  범위=%s  위험도=%s(%d점)  참고소요=%s~%s MD  경고 %d  → %s%n", id,
+                            Json.text(s.scope, "decision"), s.risk.path("level").asText(), s.risk.path("score").asInt(),
+                            s.effort.path("min").asText(), s.effort.path("max").asText(), s.coherence.path("warnings").size(),
+                            s.reportPath);
+                }
+            }
+            case "validate-cr" -> {
+                if (args.isEmpty()) {
+                    throw new IllegalArgumentException("사용법: ripple validate-cr <CR-001 | 파일.xlsx | 파일.json>");
+                }
+                JsonNode cr = engine.crValidator().load(args.get(0));
+                List<String> errors = engine.crValidator().validate(cr);
+                System.out.println(Json.pretty(cr));
+                if (errors.isEmpty()) {
+                    System.out.println("양식 검증 통과");
+                } else {
+                    errors.forEach(System.out::println);
+                    System.exit(1);
+                }
+            }
+            case "candidates" -> {
+                String id = args.get(0);
+                JsonNode gold = Replayer.gold(engine, id);
+                for (GraphQueries.Candidate c : engine.queries().candidates(RippleEngine.intentInput(gold.get("intent")))) {
+                    System.out.println((c.enforced ? "* " : "  ") + c.key + "  " + c.evidence + "  " + c.reasons);
+                }
+            }
+            case "export-skill" -> System.out.println("생성: " + SkillExporter.write(spec) + " (spec " + spec.specHash + ")");
+            case "mcp" -> {
+                System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8));
+                new McpServer(new RippleTools(engine, "chat"), VERSION)
+                        .run(System.in, new FileOutputStream(FileDescriptor.out));
+            }
+            case "api" -> {
+                if (args.isEmpty()) {
+                    throw new IllegalArgumentException("사용법: ripple api CR-001");
+                }
+                System.out.println(Json.pretty(new ApiOrchestrator(engine).run(args.get(0))));
+            }
+            default -> {
+                System.err.println("알 수 없는 명령: " + cmd);
+                help();
+                System.exit(2);
+            }
+        }
+    }
+
+    private static String option(List<String> args, String name) {
+        int i = args.indexOf(name);
+        if (i >= 0 && i + 1 < args.size()) {
+            String v = args.get(i + 1);
+            args.remove(i + 1);
+            args.remove(i);
+            return v;
+        }
+        return null;
+    }
+
+    /** 현재 폴더에서 위로 올라가며 ripple-spec 이 있는 저장소 루트를 찾는다. */
+    public static Path findRoot() {
+        Path p = Path.of("").toAbsolutePath();
+        while (p != null) {
+            if (Files.isDirectory(p.resolve("ripple-spec"))) {
+                return p;
+            }
+            p = p.getParent();
+        }
+        return Path.of("").toAbsolutePath();
+    }
+
+    private static void help() {
+        System.out.println("""
+                Ripple %s — 변경요청(CR) 영향도 자동 분석 하네스
+
+                사용법: java -jar ripple.jar <명령> [--root 저장소경로] [--work 작업폴더]
+
+                  verify               설정·양식·정답셋·그래프·게이트를 실제 실행해 검증하고 지표 출력
+                  replay [CR-001|all]  정답셋을 에이전트 단계에 넣고 하네스 전 단계 실행 → 분석서 생성
+                  validate-cr <파일>   CR 요청서(xlsx/json) 양식 검증
+                  candidates CR-001    정답 INTENT 로 그래프 영향 후보 출력(필수 후보 *)
+                  export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성
+                  manifest [--write]   스펙 매니페스트 지문 확인/갱신
+                  mcp                  MCP stdio 서버 (채팅 모드, API 키 불필요)
+                  api CR-001           API 모드 자동 실행 (환경변수 ANTHROPIC_API_KEY)
+                """.formatted(VERSION));
+    }
+}

@@ -1,0 +1,86 @@
+# MCP 도구 12종 — 채팅 모드(MCP)와 API 모드가 같은 정의·같은 구현(RippleTools)을 쓴다.
+version: "1.0"
+tools:
+  - name: ripple_list_crs
+    description: 분석 가능한 CR 목록(번호·제목·긴급도)을 돌려준다.
+    input: {type: object, properties: {}}
+  - name: ripple_start_session
+    description: CR 분석 세션을 시작한다. INTAKE(양식 검증)를 하네스가 수행하고 다음 단계(INTENT)와 CR 원문을 돌려준다.
+    input:
+      type: object
+      properties:
+        crId: {type: string, description: "CR 번호 (예: CR-001) 또는 xlsx/json 파일 경로"}
+      required: [crId]
+  - name: ripple_get_status
+    description: 세션의 현재 단계, 완료 단계, 거부 횟수, 단계 지시문(prompt)을 돌려준다.
+    input:
+      type: object
+      properties:
+        sessionId: {type: string}
+      required: [sessionId]
+  - name: ripple_submit
+    description: 현재 에이전트 단계(INTENT/TRACE/SCOPE/IMPROVE)의 결과를 제출한다. 게이트에서 거부되면 사유 목록을 돌려주니 고쳐서 다시 제출한다. 하네스 단계는 자동 실행된다.
+    input:
+      type: object
+      properties:
+        sessionId: {type: string}
+        phase: {type: string, enum: [INTENT, TRACE, SCOPE, IMPROVE]}
+        payload: {type: object, description: "schemas/analysis.schema.json 의 해당 단계 형식"}
+      required: [sessionId, phase, payload]
+  - name: ripple_impact_candidates
+    description: INTENT 결과로 정적 분석 그래프에서 영향 후보를 뽑는다. enforced=true 인 필수 후보는 TRACE 에 넣거나 excluded 에 사유를 적어야 통과한다.
+    input:
+      type: object
+      properties:
+        sessionId: {type: string}
+      required: [sessionId]
+  - name: ripple_find_references
+    description: 심볼(클래스·메서드·상수·값·테이블·컬럼)을 참조하는 위치와 호출자→화면 역추적 결과를 돌려준다.
+    input:
+      type: object
+      properties:
+        symbol: {type: string, description: "예: MemberGrade, GOLD, CANCEL_LIMIT_DAYS, TB_MEMBER, OrderService.placeOrder"}
+      required: [symbol]
+  - name: ripple_get_screen
+    description: 화면ID 의 수직 단면(템플릿·컨트롤러·서비스·SQL·테이블·하드코딩 값)을 돌려준다.
+    input:
+      type: object
+      properties:
+        screenId: {type: string}
+      required: [screenId]
+  - name: ripple_search_code
+    description: 샘플 프로젝트에서 문자열을 검색해 파일:줄과 내용을 돌려준다(최대 50건).
+    input:
+      type: object
+      properties:
+        query: {type: string}
+      required: [query]
+  - name: ripple_read_file
+    description: 샘플 프로젝트 파일을 줄 번호와 함께 읽는다.
+    input:
+      type: object
+      properties:
+        path: {type: string, description: "sample-project 기준 상대 경로"}
+        fromLine: {type: integer}
+        toLine: {type: integer}
+      required: [path]
+  - name: ripple_get_requirements
+    description: 요구사항 기준선을 돌려준다. query 가 있으면 ID·분류·내용으로 거른다. 인용은 여기서 받은 원문 그대로 써야 한다.
+    input:
+      type: object
+      properties:
+        query: {type: string}
+  - name: ripple_get_artifacts
+    description: 화면설계서·프로그램목록·테이블정의서·TC·RTM 색인을 요약해 돌려준다(kind 로 선택).
+    input:
+      type: object
+      properties:
+        kind: {type: string, enum: [screens, programs, tables, testcases, rtm]}
+      required: [kind]
+  - name: ripple_get_report
+    description: 완료된 세션의 영향도 분석서(Markdown)와 지표를 돌려준다.
+    input:
+      type: object
+      properties:
+        sessionId: {type: string}
+      required: [sessionId]

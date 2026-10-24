@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.shop.stat.StatMapper">
+
+    <select id="selectGradeStats" resultType="com.example.shop.stat.GradeStat">
+        SELECT CASE M.GRADE
+                   WHEN 'BRONZE' THEN '브론즈'
+                   WHEN 'SILVER' THEN '실버'
+                   WHEN 'GOLD' THEN '골드'
+               END AS GRADE_NAME,
+               COUNT(DISTINCT M.MEMBER_ID) AS MEMBER_COUNT,
+               COALESCE(SUM(O.PAY_AMOUNT), 0) AS ORDER_AMOUNT
+          FROM TB_MEMBER M
+          LEFT JOIN TB_ORDER O ON O.MEMBER_ID = M.MEMBER_ID AND O.STATUS &lt;&gt; 'CANCELLED'
+         GROUP BY M.GRADE
+         ORDER BY M.GRADE
+    </select>
+
+    <select id="selectDailySales" resultType="map">
+        SELECT CAST(ORDERED_AT AS DATE) AS SALES_DATE, COUNT(*) AS ORDER_COUNT, SUM(PAY_AMOUNT) AS SALES_AMOUNT
+          FROM TB_ORDER
+         WHERE STATUS &lt;&gt; 'CANCELLED'
+         GROUP BY CAST(ORDERED_AT AS DATE)
+         ORDER BY SALES_DATE DESC
+         LIMIT 30
+    </select>
+</mapper>

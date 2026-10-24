@@ -1,0 +1,678 @@
+package com.ripple.graph;
+
+import com.ripple.graph.CodeGraph.Check;
+import com.ripple.graph.CodeGraph.CodeGroup;
+import com.ripple.graph.CodeGraph.ConstDef;
+import com.ripple.graph.CodeGraph.EnumConst;
+import com.ripple.graph.CodeGraph.JavaClass;
+import com.ripple.graph.CodeGraph.Occurrence;
+import com.ripple.graph.CodeGraph.SqlStmt;
+import com.ripple.graph.CodeGraph.Table;
+import com.ripple.graph.CodeGraph.Template;
+import com.ripple.graph.CodeGraph.ValueSet;
+import com.ripple.index.ArtifactIndex;
+import com.ripple.spec.Spec;
+import com.ripple.util.Files2;
+import com.sun.source.tree.AnnotationTree;
+import com.sun.source.tree.CaseTree;
+import com.sun.source.tree.ClassTree;
+import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.LineMap;
+import com.sun.source.tree.LiteralTree;
+import com.sun.source.tree.MemberSelectTree;
+import com.sun.source.tree.MethodInvocationTree;
+import com.sun.source.tree.MethodTree;
+import com.sun.source.tree.NewClassTree;
+import com.sun.source.tree.ParameterizedTypeTree;
+import com.sun.source.tree.ReturnTree;
+import com.sun.source.tree.Tree;
+import com.sun.source.tree.VariableTree;
+import com.sun.source.util.JavacTask;
+import com.sun.source.util.SourcePositions;
+import com.sun.source.util.TreeScanner;
+import com.sun.source.util.Trees;
+import java.io.IOException;
+import java.io.StringReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import javax.lang.model.element.Modifier;
+import javax.tools.JavaCompiler;
+import javax.tools.JavaFileObject;
+import javax.tools.StandardJavaFileManager;
+import javax.tools.ToolProvider;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+import org.xml.sax.InputSource;
+
+/**
+ * 정적 분석 그래프 빌더. 외부 라이브러리 없이 JDK 내장 javac 파서(com.sun.source)로 구문 트리를 만들고,
+ * Mapper XML·템플릿·DDL·공통코드는 텍스트로 분석한다.
+ */
+public final class GraphBuilder {
+    private static final Pattern TABLE_REF = Pattern.compile("\\b(TB_[A-Z0-9_]+)\\b");
+    private static final Pattern SQL_LITERAL = Pattern.compile("'([^'\\s%]{1,40})'");
+    private static final Pattern TPL_VALUE = Pattern.compile("(?:value=\"([A-Z][A-Z0-9_]+)\")|(?:'([A-Z][A-Z0-9_]+)')");
+    private static final Pattern TPL_FIELD = Pattern.compile("\\*\\{(\\w+)}|\\$\\{\\w+\\.(\\w+)}");
+    private static final Pattern CHECK = Pattern.compile(
+            "CONSTRAINT\\s+(\\w+)\\s+CHECK\\s*\\(\\s*(\\w+)\\s+IN\\s*\\(([^)]*)\\)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern CODE_INSERT = Pattern.compile(
+            "INSERT INTO (\\w+) \\([^)]*\\) VALUES \\('([^']*)', '([^']*)', '([^']*)'", Pattern.CASE_INSENSITIVE);
+
+    private final Spec spec;
+    private final ArtifactIndex index;
+    private final CodeGraph g = new CodeGraph();
+
+    public GraphBuilder(Spec spec, ArtifactIndex index) {
+        this.spec = spec;
+        this.index = index;
+    }
+
+    public CodeGraph build() {
+        long t0 = System.currentTimeMillis();
+        g.sourceRoot = spec.sourceRoot();
+        parseJava();
+        resolveMemberRefs();
+        parseDdl();
+        parseCodes();
+        parseMappers();
+        parseTemplates();
+        buildValueSets();
+        collectOtherFiles();
+        g.buildMillis = System.currentTimeMillis() - t0;
+        return g;
+    }
+
+    private String rel(Path p) {
+        return Files2.slash(g.sourceRoot.relativize(p));
+    }
+
+    private List<Path> walk(Path dir, String suffix) {
+        if (!Files.isDirectory(dir)) {
+            return List.of();
+        }
+        try (Stream<Path> s = Files.walk(dir)) {
+            return s.filter(p -> p.toString().endsWith(suffix)).sorted().toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    // ================================================================== Java
+
+    /** 멤버 선택(X.Y) 원시 기록 — 클래스 정보가 다 모인 뒤 enum 참조/상수 참조로 해석한다. */
+    private record RawSelect(String file, int line, String owner, String member, String site, String className) {
+    }
+
+    private final List<RawSelect> rawSelects = new ArrayList<>();
+
+    private void parseJava() {
+        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+        if (compiler == null) {
+            throw new IllegalStateException("JDK 의 javac 를 찾을 수 없습니다. JRE 가 아닌 JDK 17 이상으로 실행하세요.");
+        }
+        List<Path> files = walk(g.sourceRoot.resolve(spec.projectPath("javaRoot")), ".java");
+        try (StandardJavaFileManager fm = compiler.getStandardFileManager(d -> { }, Locale.KOREA, StandardCharsets.UTF_8)) {
+            Iterable<? extends JavaFileObject> objs = fm.getJavaFileObjectsFromPaths(files);
+            JavacTask task = (JavacTask) compiler.getTask(null, fm, d -> { }, List.of("-proc:none"), null, objs);
+            Trees trees = Trees.instance(task);
+            SourcePositions pos = trees.getSourcePositions();
+            for (CompilationUnitTree unit : task.parse()) {
+                Path file = Path.of(unit.getSourceFile().toUri());
+                String rel = rel(file);
+                int lineCount = Files2.lines(file).size();
+                new JavaScanner(unit, pos, rel, lineCount).scan(unit, null);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private final class JavaScanner extends TreeScanner<Void, Void> {
+        private final CompilationUnitTree unit;
+        private final SourcePositions pos;
+        private final LineMap lines;
+        private final String file;
+        private final int lineCount;
+        private final Deque<JavaClass> classStack = new ArrayDeque<>();
+        private String method = "<init>";
+
+        JavaScanner(CompilationUnitTree unit, SourcePositions pos, String file, int lineCount) {
+            this.unit = unit;
+            this.pos = pos;
+            this.lines = unit.getLineMap();
+            this.file = file;
+            this.lineCount = lineCount;
+        }
+
+        private int line(Tree t) {
+            long p = pos.getStartPosition(unit, t);
+            return p < 0 ? 0 : (int) lines.getLineNumber(p);
+        }
+
+        private int endLine(Tree t) {
+            long p = pos.getEndPosition(unit, t);
+            return p < 0 ? 0 : (int) lines.getLineNumber(p);
+        }
+
+        private JavaClass cur() {
+            return classStack.peek();
+        }
+
+        private String site() {
+            return cur() == null ? file : cur().name + "#" + method;
+        }
+
+        @Override
+        public Void visitClass(ClassTree node, Void v) {
+            JavaClass c = new JavaClass();
+            c.name = node.getSimpleName().toString();
+            c.path = file;
+            c.line = line(node);
+            c.lineCount = lineCount;
+            switch (node.getKind()) {
+                case ENUM -> c.kind = "enum";
+                case INTERFACE -> c.kind = "interface";
+                default -> c.kind = "class";
+            }
+            for (AnnotationTree a : node.getModifiers().getAnnotations()) {
+                c.annotations.add(simple(a.getAnnotationType().toString()));
+            }
+            g.classes.putIfAbsent(c.name, c);
+            classStack.push(c);
+            String saved = method;
+            method = "<class>";
+            for (Tree member : node.getMembers()) {
+                if (member instanceof VariableTree vt) {
+                    visitField(c, vt);
+                }
+            }
+            super.visitClass(node, v);
+            method = saved;
+            classStack.pop();
+            return null;
+        }
+
+        private void visitField(JavaClass c, VariableTree vt) {
+            String name = vt.getName().toString();
+            ExpressionTree init = vt.getInitializer();
+            if ("enum".equals(c.kind) && init instanceof NewClassTree nc
+                    && simple(nc.getIdentifier().toString()).equals(c.name)) {
+                String label = null;
+                for (ExpressionTree arg : nc.getArguments()) {
+                    if (arg instanceof LiteralTree lt && lt.getValue() instanceof String s) {
+                        label = s;
+                        break;
+                    }
+                }
+                c.enumConsts.add(new EnumConst(name, label, line(vt)));
+                g.occurrences.add(new Occurrence("ENUM_DEF", file, line(vt), name, c.name + "#<enum>", "sources:" + file));
+                return;
+            }
+            Set<Modifier> flags = vt.getModifiers().getFlags();
+            String type = typeName(vt.getType());
+            if (type != null) {
+                c.fieldTypes.put(name, type);
+            }
+            if (flags.contains(Modifier.STATIC) && flags.contains(Modifier.FINAL) && init instanceof LiteralTree lt
+                    && lt.getValue() != null) {
+                Object val = lt.getValue();
+                boolean numeric = val instanceof Number;
+                c.constants.put(name, new ConstDef(c.name, name, String.valueOf(val), numeric, line(vt)));
+            }
+        }
+
+        @Override
+        public Void visitMethod(MethodTree node, Void v) {
+            String saved = method;
+            method = node.getName().toString();
+            JavaClass c = cur();
+            if (c != null) {
+                String key = method;
+                int n = 2;
+                while (c.methods.containsKey(key)) {
+                    key = method + "~" + n++;
+                }
+                c.methods.put(key, new int[]{line(node), endLine(node)});
+            }
+            super.visitMethod(node, v);
+            method = saved;
+            return null;
+        }
+
+        @Override
+        public Void visitVariable(VariableTree node, Void v) {
+            JavaClass c = cur();
+            if (c != null && !"<class>".equals(method)) {
+                String type = typeName(node.getType());
+                if (type != null) {
+                    c.fieldTypes.putIfAbsent("local:" + method + ":" + node.getName(), type);
+                }
+            }
+            return super.visitVariable(node, v);
+        }
+
+        @Override
+        public Void visitCase(CaseTree node, Void v) {
+            for (ExpressionTree e : node.getExpressions()) {
+                String val = null;
+                if (e instanceof IdentifierTree id) {
+                    val = id.getName().toString();
+                } else if (e instanceof LiteralTree lt && lt.getValue() != null) {
+                    val = String.valueOf(lt.getValue());
+                }
+                if (val != null) {
+                    g.occurrences.add(new Occurrence("SWITCH_CASE", file, line(e), val, site(), "sources:" + file));
+                }
+            }
+            return super.visitCase(node, v);
+        }
+
+        @Override
+        public Void visitLiteral(LiteralTree node, Void v) {
+            if (node.getValue() instanceof String s && cur() != null) {
+                g.occurrences.add(new Occurrence("STRING_LITERAL", file, line(node), s, site(), "sources:" + file));
+            }
+            return super.visitLiteral(node, v);
+        }
+
+        @Override
+        public Void visitMemberSelect(MemberSelectTree node, Void v) {
+            if (node.getExpression() instanceof IdentifierTree id && cur() != null) {
+                rawSelects.add(new RawSelect(file, line(node), id.getName().toString(), node.getIdentifier().toString(),
+                        site(), cur().name));
+            }
+            return super.visitMemberSelect(node, v);
+        }
+
+        @Override
+        public Void visitMethodInvocation(MethodInvocationTree node, Void v) {
+            JavaClass c = cur();
+            if (c != null) {
+                ExpressionTree sel = node.getMethodSelect();
+                if (sel instanceof MemberSelectTree ms && ms.getExpression() instanceof IdentifierTree recv) {
+                    String r = recv.getName().toString();
+                    String type = c.fieldTypes.get(r);
+                    if (type == null) {
+                        type = c.fieldTypes.get("local:" + method + ":" + r);
+                    }
+                    if (type == null && Character.isUpperCase(r.charAt(0))) {
+                        type = r;
+                    }
+                    if (type != null) {
+                        g.calls.add(new CodeGraph.CallEdge(c.name, method, type, ms.getIdentifier().toString(), line(node)));
+                    }
+                } else if (sel instanceof IdentifierTree id) {
+                    g.calls.add(new CodeGraph.CallEdge(c.name, method, c.name, id.getName().toString(), line(node)));
+                }
+            }
+            return super.visitMethodInvocation(node, v);
+        }
+
+        @Override
+        public Void visitReturn(ReturnTree node, Void v) {
+            JavaClass c = cur();
+            if (c != null && node.getExpression() instanceof LiteralTree lt && lt.getValue() instanceof String s
+                    && c.annotations.contains("Controller") && !s.contains(":")) {
+                c.methodTemplates.computeIfAbsent(method, k -> new ArrayList<>()).add(s + ".html");
+            }
+            return super.visitReturn(node, v);
+        }
+    }
+
+    private static String simple(String s) {
+        int i = s.lastIndexOf('.');
+        return i < 0 ? s : s.substring(i + 1);
+    }
+
+    private static String typeName(Tree t) {
+        if (t == null) {
+            return null;
+        }
+        if (t instanceof ParameterizedTypeTree pt) {
+            String raw = simple(pt.getType().toString());
+            if ((raw.equals("List") || raw.equals("Set") || raw.equals("Collection")) && pt.getTypeArguments().size() == 1) {
+                return simple(pt.getTypeArguments().get(0).toString());
+            }
+            return raw;
+        }
+        String s = t.toString();
+        if (s.isEmpty() || !Character.isUpperCase(simple(s).charAt(0))) {
+            return null;
+        }
+        return simple(s);
+    }
+
+    private void resolveMemberRefs() {
+        for (RawSelect r : rawSelects) {
+            JavaClass owner = g.classes.get(r.owner());
+            if (owner == null) {
+                continue;
+            }
+            if ("enum".equals(owner.kind) && owner.enumConsts.stream().anyMatch(e -> e.name().equals(r.member()))) {
+                g.occurrences.add(new Occurrence("ENUM_REF", r.file(), r.line(), r.member(), r.site(), "sources:" + r.file()));
+            } else if (owner.constants.containsKey(r.member())) {
+                g.occurrences.add(new Occurrence("CONST_REF", r.file(), r.line(), r.member(), r.site(), "sources:" + r.file()));
+            }
+        }
+    }
+
+    // ================================================================== DDL · 공통코드
+
+    private void parseDdl() {
+        Path ddl = g.sourceRoot.resolve(spec.projectPath("ddl"));
+        g.ddlPath = rel(ddl);
+        List<String> lines = Files2.lines(ddl);
+        Table cur = null;
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i).trim();
+            int no = i + 1;
+            Matcher ct = Pattern.compile("CREATE TABLE (\\w+)", Pattern.CASE_INSENSITIVE).matcher(line);
+            if (ct.find()) {
+                cur = new Table();
+                cur.name = ct.group(1).toUpperCase(Locale.ROOT);
+                cur.line = no;
+                g.tables.put(cur.name, cur);
+                continue;
+            }
+            if (cur == null) {
+                continue;
+            }
+            if (line.startsWith(");")) {
+                cur = null;
+                continue;
+            }
+            Matcher ck = CHECK.matcher(line);
+            if (ck.find()) {
+                List<String> values = new ArrayList<>();
+                for (String s : ck.group(3).split(",")) {
+                    values.add(s.trim().replace("'", ""));
+                }
+                Check c = new Check(ck.group(1), cur.name, ck.group(2), values, no);
+                cur.checks.add(c);
+                for (String val : values) {
+                    g.occurrences.add(new Occurrence("CHECK_VALUE", g.ddlPath, no, val, "CHECK:" + c.name(), "tables:" + cur.name));
+                }
+                continue;
+            }
+            if (!line.isEmpty() && !line.startsWith("CONSTRAINT") && !line.startsWith("PRIMARY") && !line.startsWith("--")) {
+                String col = line.split("\\s+")[0];
+                if (col.matches("[A-Z_0-9]+")) {
+                    cur.columns.put(col, no);
+                }
+            }
+        }
+    }
+
+    private void parseCodes() {
+        Path data = g.sourceRoot.resolve(spec.projectPath("commonCodeData"));
+        g.codeDataPath = rel(data);
+        String codeTable = spec.projectPath("commonCodeTable");
+        List<String> lines = Files2.lines(data);
+        for (int i = 0; i < lines.size(); i++) {
+            Matcher m = CODE_INSERT.matcher(lines.get(i));
+            if (m.find() && m.group(1).equalsIgnoreCase(codeTable)) {
+                CodeGroup grp = g.codeGroups.computeIfAbsent(m.group(2), k -> new CodeGroup());
+                if (grp.group == null) {
+                    grp.group = m.group(2);
+                    grp.line = i + 1;
+                }
+                grp.codes.put(m.group(3), m.group(4));
+                grp.codeLines.put(m.group(3), i + 1);
+                g.occurrences.add(new Occurrence("CODE_VALUE", g.codeDataPath, i + 1, m.group(3), "CODE:" + grp.group,
+                        "codes:" + grp.group));
+            }
+        }
+    }
+
+    // ================================================================== Mapper XML
+
+    private void parseMappers() {
+        for (Path p : walk(g.sourceRoot.resolve(spec.projectPath("mapperDir")), ".xml")) {
+            String rel = rel(p);
+            List<String> lines = Files2.lines(p);
+            Document doc = parseXml(Files2.read(p));
+            Element root = doc.getDocumentElement();
+            String ns = root.getAttribute("namespace");
+            String mapper = simple(ns);
+            java.util.Map<String, String> fragments = new java.util.LinkedHashMap<>();
+            List<Element> stmts = new ArrayList<>();
+            NodeList children = root.getChildNodes();
+            for (int i = 0; i < children.getLength(); i++) {
+                if (children.item(i) instanceof Element e) {
+                    stmts.add(e);
+                    if ("sql".equals(e.getTagName())) {
+                        fragments.put(e.getAttribute("id"), flatText(e, fragments));
+                    }
+                }
+            }
+            for (Element e : stmts) {
+                SqlStmt s = new SqlStmt();
+                s.mapper = mapper;
+                s.id = e.getAttribute("id");
+                s.type = e.getTagName();
+                s.file = rel;
+                s.line = findLine(lines, "id=\"" + s.id + "\"", 0);
+                s.endLine = findLine(lines, "</" + s.type + ">", s.line - 1);
+                if (s.endLine == 0) {
+                    s.endLine = s.line;
+                }
+                s.text = flatText(e, fragments);
+                collectIncludes(e, s.includes);
+                Matcher tm = TABLE_REF.matcher(s.text.toUpperCase(Locale.ROOT));
+                while (tm.find()) {
+                    s.tables.add(tm.group(1));
+                }
+                String upper = s.text.toUpperCase(Locale.ROOT);
+                for (String t : s.tables) {
+                    Table table = g.tables.get(t);
+                    if (table != null) {
+                        for (String col : table.columns.keySet()) {
+                            if (Pattern.compile("\\b" + col + "\\b").matcher(upper).find()) {
+                                s.columns.add(t + "." + col);
+                            }
+                        }
+                    }
+                }
+                for (int ln = s.line; ln <= s.endLine && ln <= lines.size(); ln++) {
+                    Matcher lm = SQL_LITERAL.matcher(lines.get(ln - 1));
+                    while (lm.find()) {
+                        g.occurrences.add(new Occurrence("SQL_LITERAL", rel, ln, lm.group(1), "SQL:" + s.key(), "sql:" + s.key()));
+                    }
+                }
+                g.sql.put(s.key(), s);
+            }
+        }
+    }
+
+    private static Document parseXml(String xml) {
+        try {
+            DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
+            f.setValidating(false);
+            f.setNamespaceAware(false);
+            f.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            f.setExpandEntityReferences(false);
+            return f.newDocumentBuilder().parse(new InputSource(new StringReader(xml)));
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Mapper XML 파싱 실패: " + e.getMessage(), e);
+        }
+    }
+
+    private static String flatText(Element e, java.util.Map<String, String> fragments) {
+        StringBuilder sb = new StringBuilder();
+        NodeList ch = e.getChildNodes();
+        for (int i = 0; i < ch.getLength(); i++) {
+            Node n = ch.item(i);
+            if (n instanceof Element c) {
+                if ("include".equals(c.getTagName())) {
+                    sb.append(' ').append(fragments.getOrDefault(c.getAttribute("refid"), "")).append(' ');
+                } else {
+                    sb.append(' ').append(flatText(c, fragments)).append(' ');
+                }
+            } else if (n.getNodeType() == Node.TEXT_NODE || n.getNodeType() == Node.CDATA_SECTION_NODE) {
+                sb.append(n.getNodeValue());
+            }
+        }
+        return sb.toString();
+    }
+
+    private static void collectIncludes(Element e, List<String> out) {
+        NodeList inc = e.getElementsByTagName("include");
+        for (int i = 0; i < inc.getLength(); i++) {
+            out.add(((Element) inc.item(i)).getAttribute("refid"));
+        }
+    }
+
+    private static int findLine(List<String> lines, String needle, int from) {
+        for (int i = Math.max(0, from); i < lines.size(); i++) {
+            if (lines.get(i).contains(needle)) {
+                return i + 1;
+            }
+        }
+        return 0;
+    }
+
+    // ================================================================== 템플릿
+
+    private void parseTemplates() {
+        Path dir = g.sourceRoot.resolve(spec.projectPath("templateDir"));
+        for (Path p : walk(dir, ".html")) {
+            Template t = new Template();
+            t.rel = Files2.slash(dir.relativize(p));
+            t.path = rel(p);
+            t.screenId = index.screenOfTemplate(t.rel);
+            t.lines = Files2.lines(p);
+            String key = t.screenId != null ? "screens:" + t.screenId : "sources:" + t.path;
+            for (int i = 0; i < t.lines.size(); i++) {
+                String line = t.lines.get(i);
+                Matcher m = TPL_VALUE.matcher(line);
+                while (m.find()) {
+                    String v = m.group(1) != null ? m.group(1) : m.group(2);
+                    g.occurrences.add(new Occurrence("TEMPLATE_VALUE", t.path, i + 1, v, "TPL:" + t.rel, key));
+                }
+                Matcher f = TPL_FIELD.matcher(line);
+                while (f.find()) {
+                    t.fields.add((f.group(1) != null ? f.group(1) : f.group(2)).toLowerCase(Locale.ROOT));
+                }
+            }
+            g.templates.put(t.rel, t);
+        }
+    }
+
+    /** 템플릿 한 줄에서 태그를 걷어낸 화면 문구. */
+    public static String visibleText(String line) {
+        return line.replaceAll("<[^>]*>", " ");
+    }
+
+    // ================================================================== 값 집합
+
+    private void buildValueSets() {
+        for (JavaClass c : g.classes.values()) {
+            if ("enum".equals(c.kind) && c.enumConsts.size() >= 2) {
+                ValueSet vs = new ValueSet();
+                vs.id = c.name;
+                vs.enumClass = c.name;
+                vs.enumFile = c.path;
+                vs.enumLine = c.line;
+                for (EnumConst e : c.enumConsts) {
+                    vs.values.add(e.name());
+                    if (e.label() != null) {
+                        vs.labels.put(e.label(), e.name());
+                    }
+                }
+                g.valueSets.add(vs);
+            }
+        }
+        for (Table t : g.tables.values()) {
+            for (Check ck : t.checks) {
+                ValueSet best = bestOverlap(ck.values());
+                if (best != null) {
+                    best.checks.add(ck);
+                } else if (ck.values().size() >= 2) {
+                    ValueSet vs = new ValueSet();
+                    vs.id = ck.name();
+                    vs.values.addAll(ck.values());
+                    vs.checks.add(ck);
+                    g.valueSets.add(vs);
+                }
+            }
+        }
+        for (CodeGroup grp : g.codeGroups.values()) {
+            ValueSet best = bestOverlap(new ArrayList<>(grp.codes.keySet()));
+            if (best != null) {
+                best.codeGroups.add(grp);
+                grp.codes.forEach((code, name) -> best.labels.putIfAbsent(name, code));
+            } else if (grp.codes.size() >= 2) {
+                ValueSet vs = new ValueSet();
+                vs.id = grp.group;
+                vs.values.addAll(grp.codes.keySet());
+                grp.codes.forEach((code, name) -> vs.labels.put(name, code));
+                vs.codeGroups.add(grp);
+                g.valueSets.add(vs);
+            }
+        }
+        // 화면 문구 속 라벨(예: "골드") 출현 — 값 집합이 정해진 뒤 기록
+        for (Template t : g.templates.values()) {
+            String key = t.screenId != null ? "screens:" + t.screenId : "sources:" + t.path;
+            for (int i = 0; i < t.lines.size(); i++) {
+                String text = visibleText(t.lines.get(i));
+                for (ValueSet vs : g.valueSets) {
+                    for (Map.Entry<String, String> lab : vs.labels.entrySet()) {
+                        if (lab.getKey().length() >= 2 && text.contains(lab.getKey())) {
+                            g.occurrences.add(new Occurrence("TEMPLATE_LABEL", t.path, i + 1, lab.getKey(), "TPL:" + t.rel, key));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private ValueSet bestOverlap(List<String> values) {
+        ValueSet best = null;
+        int bestN = 1;
+        for (ValueSet vs : g.valueSets) {
+            if (vs.enumClass == null) {
+                continue;
+            }
+            Set<String> inter = new HashSet<>(vs.values);
+            inter.retainAll(values);
+            if (inter.size() > bestN) {
+                best = vs;
+                bestN = inter.size();
+            }
+        }
+        return best;
+    }
+
+    private void collectOtherFiles() {
+        Set<String> known = new LinkedHashSet<>();
+        g.classes.values().forEach(c -> known.add(c.path));
+        try (Stream<Path> s = Files.walk(g.sourceRoot)) {
+            s.filter(Files::isRegularFile)
+                    .map(this::rel)
+                    .filter(r -> !r.startsWith("target/") && !known.contains(r))
+                    .sorted()
+                    .forEach(g.otherFiles::add);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

@@ -1,0 +1,106 @@
+{
+  "crId": "CR-014",
+  "intent": {
+    "changeTypes": [
+      "POLICY_VALUE_CHANGE"
+    ],
+    "keywords": [
+      "무료배송",
+      "배송비",
+      "shipping"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": "FREE_SHIPPING_AMOUNT",
+    "newPolicyValue": "30000",
+    "externalSystems": [],
+    "questions": []
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/order/OrderPolicy.java",
+        "change": "FREE_SHIPPING_AMOUNT 50000→30000",
+        "evidence": "src/main/java/com/example/shop/order/OrderPolicy.java:8",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/resources/templates/fragments/layout.html",
+        "change": "공통 푸터 문구 수정",
+        "evidence": "src/main/resources/templates/fragments/layout.html:19",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-ORD-002",
+        "change": "배송비 안내 문구 수정",
+        "evidence": "src/main/resources/templates/order/detail.html:22",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-ORD-003",
+        "change": "혜택 안내 문구 수정",
+        "evidence": "src/main/resources/templates/order/form.html:19",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-PRD-001",
+        "change": "배너 문구 수정",
+        "evidence": "src/main/resources/templates/product/list.html:7",
+        "newItem": false
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "CHANGE",
+    "requirementIds": [
+      "REQ-ORD-005"
+    ],
+    "quotes": [
+      {
+        "requirementId": "REQ-ORD-005",
+        "text": "주문 상품금액이 50,000원 이상이면 배송비를 면제하고"
+      }
+    ],
+    "rationale": "기준선 정책값(50,000원) 변경"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "적용 시점 분기",
+        "detail": "적용일 이전 주문의 취소·재계산 시 옛 기준을 쓸지 정해야 합니다."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "CHANGE",
+    "risk": "MEDIUM",
+    "artifacts": {
+      "requirements": [
+        "REQ-ORD-005"
+      ],
+      "screens": [
+        "SCR-ORD-002",
+        "SCR-ORD-003",
+        "SCR-PRD-001"
+      ],
+      "tcs": [
+        "TC-ORD-007",
+        "TC-ORD-008"
+      ]
+    },
+    "modifyTargets": [
+      "screens:SCR-ORD-002",
+      "screens:SCR-ORD-003",
+      "screens:SCR-PRD-001",
+      "sources:src/main/java/com/example/shop/order/OrderPolicy.java",
+      "sources:src/main/resources/templates/fragments/layout.html"
+    ],
+    "newTargets": []
+  }
+}

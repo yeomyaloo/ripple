@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('주문서 작성')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<h1>주문서 작성</h1>
+<form id="orderForm" th:object="${request}">
+    <label>회원번호 <input type="number" th:field="*{memberId}" required></label>
+    <div id="items"></div>
+    <fieldset>
+        <legend>결제수단</legend>
+        <label><input type="radio" name="paymentMethod" value="CARD" checked> 신용카드</label>
+        <label><input type="radio" name="paymentMethod" value="BANK_TRANSFER"> 계좌이체</label>
+    </fieldset>
+    <label>쿠폰 코드 <input type="text" th:field="*{couponCode}"></label>
+    <ul class="help">
+        <li>등급 할인: 실버 3%, 골드 5% (브론즈 할인 없음)</li>
+        <li>포인트 적립: 브론즈 1%, 실버 2%, 골드 3%</li>
+        <li>50,000원 이상 주문 시 무료배송</li>
+    </ul>
+    <button type="submit">주문하기</button>
+</form>
+<script>
+document.getElementById('orderForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var body = {
+        memberId: Number(this.memberId.value),
+        paymentMethod: this.querySelector('input[name=paymentMethod]:checked').value,
+        couponCode: this.couponCode.value,
+        items: []
+    };
+    fetch('/orders', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+});
+</script>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

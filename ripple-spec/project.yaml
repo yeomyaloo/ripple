@@ -1,0 +1,22 @@
+# 분석 대상 프로젝트와 산출물 위치 (저장소 루트 기준)
+version: "1.0"
+name: 가상 회원·주문 관리 시스템
+sourceRoot: sample-project
+javaRoot: src/main/java
+mapperDir: src/main/resources/mapper
+templateDir: src/main/resources/templates
+ddl: src/main/resources/db/schema.sql
+commonCodeData: src/main/resources/db/data.sql
+commonCodeTable: TB_COMMON_CODE
+artifacts:
+  requirements: sample-artifacts/requirements-baseline.xlsx
+  screens: sample-artifacts/screen-design.xlsx
+  programs: sample-artifacts/program-list.xlsx
+  tables: sample-artifacts/table-definition.xlsx
+  testcases: sample-artifacts/test-cases.xlsx
+  rtm: sample-artifacts/rtm.xlsx
+cr:
+  cases: cr/cases
+  gold: cr/gold
+  eval: cr/eval/intent-keywords.json
+work: work

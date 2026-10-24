@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.shop.product.ProductMapper">
+
+    <select id="selectProducts" resultType="com.example.shop.product.Product">
+        SELECT PRODUCT_ID, NAME, CATEGORY, PRICE, STOCK, ON_SALE
+          FROM TB_PRODUCT
+        <where>
+            <if test="category != null and category != ''">CATEGORY = #{category}</if>
+        </where>
+         ORDER BY PRODUCT_ID
+    </select>
+
+    <select id="selectProduct" resultType="com.example.shop.product.Product">
+        SELECT PRODUCT_ID, NAME, CATEGORY, PRICE, STOCK, ON_SALE
+          FROM TB_PRODUCT
+         WHERE PRODUCT_ID = #{productId}
+    </select>
+
+    <insert id="insertProduct" useGeneratedKeys="true" keyProperty="productId">
+        INSERT INTO TB_PRODUCT (NAME, CATEGORY, PRICE, STOCK, ON_SALE)
+        VALUES (#{name}, #{category}, #{price}, #{stock}, #{onSale})
+    </insert>
+
+    <update id="updateProduct">
+        UPDATE TB_PRODUCT
+           SET NAME = #{name}, CATEGORY = #{category}, PRICE = #{price}, STOCK = #{stock}, ON_SALE = #{onSale}
+         WHERE PRODUCT_ID = #{productId}
+    </update>
+
+    <update id="decreaseStock">
+        UPDATE TB_PRODUCT SET STOCK = STOCK - #{quantity} WHERE PRODUCT_ID = #{productId}
+    </update>
+
+    <update id="increaseStock">
+        UPDATE TB_PRODUCT SET STOCK = STOCK + #{quantity} WHERE PRODUCT_ID = #{productId}
+    </update>
+</mapper>

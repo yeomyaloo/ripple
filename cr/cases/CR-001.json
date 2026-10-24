@@ -1,0 +1,12 @@
+{
+  "crId": "CR-001",
+  "title": "VIP 등급 만들어 주세요",
+  "requestDate": "2026-10-02",
+  "department": "마케팅팀",
+  "requester": "가상요청자01",
+  "content": "골드 위에 VIP 등급을 하나 더 만들어 주세요. 누적 구매 300만원 넘는 분들은 VIP로 올려 주시고, 할인은 7%, 적립은 5%로 해 주세요. 회원 목록, 상세, 통계 화면에서도 VIP가 보여야 합니다.",
+  "reason": "우수 고객 이탈 방지 프로모션",
+  "desiredDate": "2026-11-30",
+  "urgency": "상",
+  "attachments": ""
+}

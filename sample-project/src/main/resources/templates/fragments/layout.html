@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <title th:text="${title} + ' | 샘플 쇼핑몰 관리'">샘플 쇼핑몰 관리</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<nav th:fragment="nav">
+    <a href="/members">회원</a>
+    <a href="/orders">주문</a>
+    <a href="/products">상품</a>
+    <a href="/coupons">쿠폰</a>
+    <a href="/deliveries">배송</a>
+    <a href="/notices">공지</a>
+    <a href="/stats">통계</a>
+</nav>
+<footer th:fragment="footer">
+    <p>샘플 쇼핑몰 관리 시스템 (가상) · 50,000원 이상 구매 시 무료배송</p>
+</footer>
+</body>
+</html>

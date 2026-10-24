@@ -1,0 +1,143 @@
+{
+  "crId": "CR-015",
+  "intent": {
+    "changeTypes": [
+      "POLICY_VALUE_CHANGE",
+      "FIELD_ADD",
+      "DATA_MIGRATION"
+    ],
+    "keywords": [
+      "등급",
+      "grade",
+      "골드",
+      "이력",
+      "재산정"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": "GOLD_THRESHOLD",
+    "newPolicyValue": "1500000",
+    "externalSystems": [],
+    "questions": [
+      "재산정으로 강등되는 회원 안내(사전 고지) 필요 여부",
+      "이력 보관 기간"
+    ]
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/member/GradeService.java",
+        "change": "GOLD_THRESHOLD 상향, 변경 시 이력 저장",
+        "evidence": "src/main/java/com/example/shop/member/GradeService.java:10",
+        "newItem": false
+      },
+      {
+        "kind": "SQL",
+        "target": "MemberMapper.updateGrade",
+        "change": "등급 변경과 이력 저장 트랜잭션",
+        "evidence": "src/main/resources/mapper/MemberMapper.xml:59",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-MBR-002",
+        "change": "등급 변경 이력 표 추가",
+        "evidence": "src/main/resources/templates/member/detail.html:12",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/member/MemberController.java",
+        "change": "상세에 이력 모델 추가",
+        "evidence": "src/main/java/com/example/shop/member/MemberController.java:28",
+        "newItem": false
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/admin/AdminController.java",
+        "change": "일괄 재산정 실행 결과에 강등 건수 표시",
+        "evidence": "src/main/java/com/example/shop/admin/AdminController.java:25",
+        "newItem": false
+      },
+      {
+        "kind": "TABLE",
+        "target": "TB_GRADE_HIST",
+        "change": "등급 변경 이력 테이블 신설",
+        "evidence": null,
+        "newItem": true
+      },
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/member/GradeHistMapper.java",
+        "change": "이력 매퍼 신규",
+        "evidence": null,
+        "newItem": true
+      },
+      {
+        "kind": "SQL",
+        "target": "GradeHistMapper.insertHistory",
+        "change": "이력 저장 SQL 신규",
+        "evidence": null,
+        "newItem": true
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "CHANGE",
+    "requirementIds": [
+      "REQ-MBR-005",
+      "REQ-MBR-002"
+    ],
+    "quotes": [
+      {
+        "requirementId": "REQ-MBR-005",
+        "text": "100만원 이상은 골드로 한다."
+      },
+      {
+        "requirementId": "REQ-MBR-002",
+        "text": "회원 상세 화면에서 기본정보, 등급, 누적 주문금액"
+      }
+    ],
+    "rationale": "기준선 등급 기준 변경 + 상세 표시 항목 추가"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "재산정 리허설",
+        "detail": "운영 반영 전 사본 DB에서 강등 대상 수를 먼저 뽑아 영업 확인을 받으세요."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "CHANGE",
+    "risk": "HIGH",
+    "artifacts": {
+      "requirements": [
+        "REQ-MBR-002",
+        "REQ-MBR-005"
+      ],
+      "screens": [
+        "SCR-MBR-002"
+      ],
+      "tcs": [
+        "TC-MBR-003",
+        "TC-MBR-004",
+        "TC-MBR-007"
+      ]
+    },
+    "modifyTargets": [
+      "screens:SCR-MBR-002",
+      "sources:src/main/java/com/example/shop/admin/AdminController.java",
+      "sources:src/main/java/com/example/shop/member/GradeService.java",
+      "sources:src/main/java/com/example/shop/member/MemberController.java",
+      "sql:MemberMapper.updateGrade"
+    ],
+    "newTargets": [
+      "sources:src/main/java/com/example/shop/member/GradeHistMapper.java",
+      "sql:GradeHistMapper.insertHistory",
+      "tables:TB_GRADE_HIST"
+    ]
+  }
+}

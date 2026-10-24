@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('공지 등록')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<h1>공지 등록</h1>
+<form method="post" action="/notices" th:object="${notice}">
+    <label>제목 <input type="text" th:field="*{title}" required></label>
+    <label>작성자 <input type="text" th:field="*{writer}" required></label>
+    <label>내용 <textarea th:field="*{content}" rows="10"></textarea></label>
+    <button type="submit">등록</button>
+</form>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

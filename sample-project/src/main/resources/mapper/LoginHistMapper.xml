@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.shop.auth.LoginHistMapper">
+
+    <insert id="insertHistory" useGeneratedKeys="true" keyProperty="loginHistId">
+        INSERT INTO TB_LOGIN_HIST (LOGIN_ID, SUCCESS, IP, LOGIN_AT)
+        VALUES (#{loginId}, #{success}, #{ip}, #{loginAt})
+    </insert>
+
+    <select id="countRecentFailures" resultType="int">
+        SELECT COUNT(*) FROM TB_LOGIN_HIST
+         WHERE LOGIN_ID = #{loginId} AND SUCCESS = FALSE
+           AND LOGIN_AT &gt;= DATEADD('MINUTE', -#{minutes}, CURRENT_TIMESTAMP)
+    </select>
+
+    <delete id="deleteOlderThan">
+        DELETE FROM TB_LOGIN_HIST WHERE LOGIN_AT &lt; DATEADD('DAY', -#{days}, CURRENT_TIMESTAMP)
+    </delete>
+</mapper>

@@ -1,0 +1,16 @@
+# 빌드 산출물
+target/
+*.class
+
+# 분석 실행 결과 (세션·분석서·지표·저널·결정 기록) — 로컬에서 생성
+work/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# 비밀 정보 — API 키는 환경변수로만
+.env
+*.key

@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:shop;MODE=MySQL
+    username: sa
+    password:
+  sql:
+    init:
+      schema-locations: classpath:db/schema.sql
+      data-locations: classpath:db/data.sql
+  h2:
+    console:
+      enabled: true
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+server:
+  port: 8080

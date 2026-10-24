@@ -1,0 +1,109 @@
+{
+  "crId": "CR-007",
+  "intent": {
+    "changeTypes": [
+      "NEW_FEATURE",
+      "FIELD_ADD"
+    ],
+    "keywords": [
+      "공지",
+      "notice",
+      "상단 고정",
+      "pinned"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": null,
+    "newPolicyValue": null,
+    "externalSystems": [],
+    "questions": []
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SOURCE",
+        "target": "src/main/java/com/example/shop/notice/Notice.java",
+        "change": "pinned 필드 추가",
+        "evidence": "src/main/java/com/example/shop/notice/Notice.java:10",
+        "newItem": false
+      },
+      {
+        "kind": "SQL",
+        "target": "NoticeMapper.selectNotices",
+        "change": "고정 우선 정렬",
+        "evidence": "src/main/resources/mapper/NoticeMapper.xml:5",
+        "newItem": false
+      },
+      {
+        "kind": "SQL",
+        "target": "NoticeMapper.insertNotice",
+        "change": "PINNED 컬럼 저장",
+        "evidence": "src/main/resources/mapper/NoticeMapper.xml:17",
+        "newItem": false
+      },
+      {
+        "kind": "TABLE",
+        "target": "TB_NOTICE",
+        "change": "PINNED 컬럼 추가",
+        "evidence": "src/main/resources/db/schema.sql:75",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-NTC-001",
+        "change": "고정 표시·정렬",
+        "evidence": "src/main/resources/templates/notice/list.html:8",
+        "newItem": false
+      },
+      {
+        "kind": "SCREEN",
+        "target": "SCR-NTC-002",
+        "change": "상단 고정 체크박스 추가",
+        "evidence": "src/main/resources/templates/notice/form.html:9",
+        "newItem": false
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "NEW",
+    "requirementIds": [],
+    "quotes": [],
+    "rationale": "REQ-NTC-001 은 최신순 정렬만 정의 — 고정 기능은 기준선에 없음"
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "고정 개수 제한",
+        "detail": "고정 공지는 최대 3건 등으로 제한해 목록이 밀리지 않게 하세요."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "NEW",
+    "risk": "LOW",
+    "artifacts": {
+      "requirements": [
+        "REQ-NTC-001",
+        "REQ-NTC-002"
+      ],
+      "screens": [
+        "SCR-NTC-001",
+        "SCR-NTC-002"
+      ],
+      "tcs": [
+        "TC-NTC-001",
+        "TC-NTC-002"
+      ]
+    },
+    "modifyTargets": [
+      "screens:SCR-NTC-001",
+      "screens:SCR-NTC-002",
+      "sources:src/main/java/com/example/shop/notice/Notice.java",
+      "sql:NoticeMapper.insertNotice",
+      "sql:NoticeMapper.selectNotices",
+      "tables:TB_NOTICE"
+    ],
+    "newTargets": []
+  }
+}

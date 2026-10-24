@@ -1,0 +1,12 @@
+{
+  "crId": "CR-011",
+  "title": "전화번호로 회원 찾기",
+  "requestDate": "2026-10-12",
+  "department": "고객센터",
+  "requester": "가상요청자11",
+  "content": "고객이 전화로 문의하면 번호로 찾아야 하는데 지금은 이름이랑 아이디로만 검색됩니다. 연락처로도 검색되게 해 주세요.",
+  "reason": "상담 응대",
+  "desiredDate": "2026-11-15",
+  "urgency": "중",
+  "attachments": ""
+}

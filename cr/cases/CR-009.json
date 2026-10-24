@@ -1,0 +1,12 @@
+{
+  "crId": "CR-009",
+  "title": "회원 목록 엑셀로 받고 싶어요",
+  "requestDate": "2026-10-10",
+  "department": "마케팅팀",
+  "requester": "가상요청자09",
+  "content": "검색한 회원 목록을 엑셀 파일로 내려받을 수 있게 버튼 하나 달아 주세요.",
+  "reason": "캠페인 대상자 추출",
+  "desiredDate": "2026-11-20",
+  "urgency": "중",
+  "attachments": ""
+}

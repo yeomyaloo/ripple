@@ -1,0 +1,7 @@
+# 단가표 — 비워 둔다. 금액은 담당자가 계약 단가로 직접 확정한다(도구는 계산하지 않음).
+version: "1.0"
+currency: KRW
+roles:
+  - {id: DEV, name: 개발, unitPricePerMd: null}
+  - {id: QA, name: 테스트, unitPricePerMd: null}
+  - {id: PM, name: PM·산출물, unitPricePerMd: null}

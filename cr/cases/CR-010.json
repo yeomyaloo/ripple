@@ -1,0 +1,12 @@
+{
+  "crId": "CR-010",
+  "title": "로그인 기록을 6개월 보관",
+  "requestDate": "2026-10-11",
+  "department": "정보보호팀",
+  "requester": "가상요청자10",
+  "content": "보안 점검 기준이 바뀌어서 로그인 이력을 90일이 아니라 180일 보관해야 합니다.",
+  "reason": "내부 보안 지침 개정",
+  "desiredDate": "2026-11-30",
+  "urgency": "중",
+  "attachments": ""
+}

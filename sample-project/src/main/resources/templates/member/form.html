@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('회원 등록')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<h1>회원 등록/수정</h1>
+<form method="post" action="/members" th:object="${member}">
+    <input type="hidden" th:field="*{memberId}">
+    <label>아이디 <input type="text" th:field="*{loginId}" required></label>
+    <label>이름 <input type="text" th:field="*{name}" required></label>
+    <label>이메일 <input type="email" th:field="*{email}"></label>
+    <label>연락처 <input type="text" th:field="*{phone}"></label>
+    <label>등급
+        <select th:field="*{grade}">
+            <option value="BRONZE">브론즈</option>
+            <option value="SILVER">실버</option>
+            <option value="GOLD">골드</option>
+        </select>
+    </label>
+    <p class="help">등급은 매월 1일 누적 주문금액 기준으로 자동 재산정됩니다.</p>
+    <button type="submit">저장</button>
+</form>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
