@@ -47,4 +47,20 @@ public class HarnessOrderTest {
         assertTrue(e.report(s.id).contains("## 5. 위험도"));
         assertEquals(e.spec.specHash, s.specHash);
     }
+
+    @Test
+    public void 저장된_세션은_재시작한_엔진에서도_이어서_진행된다() throws Exception {
+        RippleEngine e = TestSupport.engine();
+        JsonNode gold = Replayer.gold(e, "CR-003");
+        Session s = e.start("CR-003", "test");
+        assertTrue(e.submit(s.id, "INTENT", gold.get("intent")).accepted);
+        RippleEngine restarted = new RippleEngine(e.spec, e.workDir,
+                java.time.Clock.fixed(java.time.Instant.parse("2026-10-25T00:00:00Z"), java.time.ZoneId.of("Asia/Seoul")));
+        Session loaded = restarted.get(s.id);
+        assertEquals("TRACE", loaded.phase);
+        assertTrue(restarted.submit(s.id, "TRACE", gold.get("trace")).accepted);
+        assertTrue(restarted.submit(s.id, "SCOPE", gold.get("scope")).accepted);
+        assertTrue(restarted.submit(s.id, "IMPROVE", gold.get("improve")).accepted);
+        assertTrue(restarted.get(s.id).isComplete());
+    }
 }

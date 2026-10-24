@@ -104,6 +104,14 @@ public final class Main {
                 new McpServer(new RippleTools(engine, "chat"), VERSION)
                         .run(System.in, new FileOutputStream(FileDescriptor.out));
             }
+            case "dashboard" -> {
+                String portOpt = option(args, "--port");
+                int port = portOpt == null ? 8787 : Integer.parseInt(portOpt);
+                com.ripple.web.DashboardServer server = new com.ripple.web.DashboardServer(engine);
+                int actual = server.start(port);
+                System.out.println("Ripple 대시보드: http://localhost:" + actual + "  (종료: Ctrl+C)");
+                Thread.currentThread().join();
+            }
             case "api" -> {
                 if (args.isEmpty()) {
                     throw new IllegalArgumentException("사용법: ripple api CR-001");
@@ -153,6 +161,7 @@ public final class Main {
                   candidates CR-001    정답 INTENT 로 그래프 영향 후보 출력(필수 후보 *)
                   export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성
                   manifest [--write]   스펙 매니페스트 지문 확인/갱신
+                  dashboard [--port N] 대시보드 웹 화면 (기본 http://localhost:8787)
                   mcp                  MCP stdio 서버 (채팅 모드, API 키 불필요)
                   api CR-001           API 모드 자동 실행 (환경변수 ANTHROPIC_API_KEY)
                 """.formatted(VERSION));

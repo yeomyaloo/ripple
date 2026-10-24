@@ -10,7 +10,7 @@ import com.ripple.engine.SchemaValidator;
 import com.ripple.engine.Session;
 import com.ripple.engine.SubmitResult;
 import com.ripple.graph.CodeGraph;
-import com.ripple.graph.GraphQueries;
+import com.ripple.harness.CandidateQuality;
 import com.ripple.spec.Spec;
 import com.ripple.util.Json;
 import com.ripple.util.Yaml;
@@ -20,12 +20,9 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.stream.Stream;
 
 /** `ripple verify` — 설정·양식·정답셋·그래프·하네스를 실제로 실행해 검증하고 지표를 출력한다. */
@@ -193,56 +190,15 @@ public final class Verifier {
     }
 
     private void candidateQuality(List<String> crIds) {
-        Path evalFile = engine.spec.crPath("eval");
-        JsonNode eval = Files.exists(evalFile) ? Json.read(evalFile).path("cases") : Json.obj();
-        int goldTotal = 0;
-        int inCand = 0;
-        int enforcedHit = 0;
-        int enforcedTotal = 0;
-        for (String id : crIds) {
-            JsonNode gold = Replayer.gold(engine, id);
-            JsonNode intent = eval.has(id) ? eval.get(id) : gold.get("intent");
-            List<GraphQueries.Candidate> cands = engine.queries().candidates(RippleEngine.intentInput(intent));
-            Set<String> keys = new HashSet<>();
-            Set<String> enforced = new HashSet<>();
-            for (GraphQueries.Candidate c : cands) {
-                keys.add(c.key);
-                if (c.enforced) {
-                    enforced.add(c.key);
-                }
-            }
-            Set<String> goldKeys = new TreeSet<>(Json.strings(gold.path("expected"), "modifyTargets"));
-            Set<String> excluded = new HashSet<>();
-            gold.path("trace").path("excluded").forEach(x -> excluded.add(x.path("target").asText()));
-            int in = 0;
-            int enf = 0;
-            List<String> missed = new ArrayList<>();
-            for (String k : goldKeys) {
-                if (keys.contains(k)) {
-                    in++;
-                } else {
-                    missed.add(k);
-                }
-                if (enforced.contains(k)) {
-                    enf++;
-                }
-            }
-            int enfFp = 0;
-            for (String k : enforced) {
-                if (!goldKeys.contains(k) && !excluded.contains(k) && !excluded.contains(k.substring(k.indexOf(':') + 1))) {
-                    enfFp++;
-                }
-            }
-            goldTotal += goldKeys.size();
-            inCand += in;
-            enforcedHit += enf;
-            enforcedTotal += enforced.size();
-            out.printf("  %s  후보 %2d개(필수 %2d)  정답 수정대상 %2d개 중 후보 포함 %2d · 필수 포함 %2d  필수 오탐 %d%s%n", id, cands.size(),
-                    enforced.size(), goldKeys.size(), in, enf, enfFp, missed.isEmpty() ? "" : "  누락: " + missed);
+        CandidateQuality.Result r = CandidateQuality.compute(engine, crIds);
+        for (CandidateQuality.Row x : r.rows()) {
+            out.printf("  %s  후보 %2d개(필수 %2d)  정답 수정대상 %2d개 중 후보 포함 %2d · 필수 포함 %2d  필수 오탐 %d%s%n", x.crId(),
+                    x.candidates(), x.enforced(), x.goldTargets(), x.inCandidates(), x.enforcedHit(), x.enforcedFalse(),
+                    x.missed().isEmpty() ? "" : "  누락: " + x.missed());
         }
         out.printf("그래프 후보 재현율 %.2f (%d/%d) · 필수 후보가 바로 잡은 비율 %.2f · 필수 후보 정밀도 %.2f (%d/%d)%n",
-                goldTotal == 0 ? 0 : inCand * 1.0 / goldTotal, inCand, goldTotal, goldTotal == 0 ? 0 : enforcedHit * 1.0 / goldTotal,
-                enforcedTotal == 0 ? 1.0 : enforcedHit * 1.0 / enforcedTotal, enforcedHit, enforcedTotal);
+                r.recall(), r.inCandidates(), r.goldTotal(), r.enforcedCatchRatio(), r.enforcedPrecision(), r.enforcedHit(),
+                r.enforcedTotal());
     }
 
     private void gateScenarios() {

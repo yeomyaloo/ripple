@@ -43,6 +43,7 @@ SI 운영·유지보수에서 CR 이 들어오면 담당자가 소스·SQL·화�
 |---|---|---|---|
 | 채팅 | `java -jar ripple-core/target/ripple.jar mcp` | Claude 데스크톱 / Claude Code | 대화형 분석, **API 키 없이** 테스트 |
 | API | `java -jar ripple-core/target/ripple.jar api CR-001` | 환경변수 `ANTHROPIC_API_KEY` | 자동·일괄 처리, 토큰 사용량 기록 |
+| 대시보드 | `java -jar ripple-core/target/ripple.jar dashboard` → http://localhost:8787 | JDK 17+ | 지표·CR 목록·세션 상세·하네스 기록·CR 접수/실행 화면 |
 | CLI | `verify` / `replay` / `validate-cr` / `export-skill` | JDK 17+ | 검증·재생·양식 검사·스킬 생성 |
 
 모든 모드가 같은 정의 원본(`ripple-spec/`)·같은 엔진(`RippleEngine`)·같은 도구 구현(`RippleTools`)을 쓰고, 세션마다 **스펙 지문(specHash)** 을 기록해 같은 스펙으로 동작했음을 증명한다.
@@ -61,7 +62,7 @@ SI 운영·유지보수에서 CR 이 들어오면 담당자가 소스·SQL·화�
 | 필수 후보가 바로 잡은 비율 | 0.45 | 정답 중 규칙만으로 강제된 비율 (나머지는 에이전트 판단 + 후보 탐색) |
 | 산출물 매핑 정밀도 / 재현율 | 0.87 / 0.82 | rule-v1, 3주차 개선 대상 |
 | 게이트 시험 | 통과 | 순서 위반·하네스 단계 제출·허용 외 코드값·필수 후보 누락·없는 줄 번호·원문과 다른 인용을 모두 거부 |
-| 테스트 | 13건 통과 | 순서 강제, 하네스 단계 거부, 결정론, 누락 게이트, 근거 줄 검사, 인용 검사, 값 집합·정책값 후보, 정합성, 스펙 지문, CR 양식 |
+| 테스트 | 16건 통과 | 순서 강제, 하네스 단계 거부, 결정론, 누락 게이트, 근거 줄 검사, 인용 검사, 값 집합·정책값 후보, 정합성, 스펙 지문, CR 양식, 대시보드 API·지침, 재시작 후 세션 이어 하기 |
 
 예: CR-001(VIP 등급 신설) 필수 후보 11곳 = 정답 11곳 — enum, 등급 산정·할인·적립 switch, 통계 SQL CASE, 화면 4개(콤보·배지·선택·혜택 안내), CHECK 제약, 공통코드.
 
@@ -86,6 +87,32 @@ java -jar ripple-core/target/ripple.jar validate-cr cr/cases/CR-003.xlsx
 # 5) 채팅 모드: .mcp.json.example 을 .mcp.json 으로 복사 후 Claude Code 에서 "CR-003 영향도 분석해줘"
 ```
 
+## 대시보드
+
+```bash
+java -jar ripple-core/target/ripple.jar dashboard            # http://localhost:8787 (127.0.0.1 에만 열림)
+java -jar ripple-core/target/ripple.jar dashboard --port 9000
+```
+
+| 화면 | 내용 |
+|---|---|
+| 개요 | 위험도 규칙 일치율, 그래프 후보 재현율, 필수 후보 정밀도, 산출물 매핑, 근거 수준(L3) 비율, 거부 횟수 · 위험도 점수 규칙 vs 사람 차트 · 범위 판정 분포 · CR별 참고 소요 범위 · 후보 품질 표 |
+| CR 목록 | 검색·범위 판정·위험도 필터, CR별 최근 분석 결과, 건별/전체 정답 재생 |
+| 세션 상세 | 10단계 진행(거부 표시), 진행 중이면 '지금 할 일'(현재 단계 지시문·최근 거부 사유), 영향 범위(근거 수준·확인 후 제외·그래프 후보), 계약 범위(원문 인용), 위험도 요인·참고 소요·역할 배분, 산출물, 정합성·확인 필요, 하네스 기록, 분석서(Markdown 받기) |
+| CR 접수·실행 | xlsx/json 업로드 → INTAKE 양식 검증 → 정답 재생 / 세션 시작(채팅 모드로 이어서) / API 실행(키 있을 때) |
+| 하네스 기록 | `work/decisions.tsv` 검색·필터 |
+| 하네스 지침 | 원칙 6가지, 10단계별 지시문·게이트(설명 포함)·사용 도구, 위험도 요인·소요 단위표, 시스템 지시문, 허용 코드값, MCP 도구 12종 — 모두 `ripple-spec/` 원본 그대로 (`/api/guide`) |
+
+화면 소스는 `ripple-web/`(React + TypeScript + Vite)이고, 빌드 결과가 `ripple-core/src/main/resources/web/` 에 들어가 jar 에 포함된다.
+그래서 **Node 없이 `java -jar` 하나로** 화면까지 뜬다. 화면을 고칠 때만 Node 가 필요하다.
+
+```bash
+cd ripple-web
+npm install
+npm run dev     # http://localhost:5173 — /api 는 8787 의 ripple.jar dashboard 로 프록시
+npm run build   # → ripple-core/src/main/resources/web/ (커밋 대상) → ripple-core 다시 mvn package
+```
+
 Windows 에서는 `scripts\setup-and-push.bat` 으로 빌드 → 검증 → 커밋 → push 를 한 번에 할 수 있다.
 
 ## 폴더 구조
@@ -107,6 +134,8 @@ ripple/
 │     ├─ harness/  산출물 매핑·위험도·소요·정합성·분석서·정답 평가
 │     ├─ log/      결정 기록·분석 저널·지표
 │     ├─ tools/ mcp/ api/ cli/   도구 구현, MCP 서버, API 오케스트레이터, CLI
+│     ├─ web/      대시보드 API 서버 (JDK 내장 HttpServer, /api/*)
+├─ ripple-web/                 대시보드 화면 (React + TypeScript + Vite) → 빌드 결과는 ripple-core 리소스로
 ├─ sample-project/             가상 "회원·주문 관리" (Spring Boot + MyBatis + Thymeleaf + H2)
 ├─ sample-artifacts/           요구사항 기준선 26 · 화면설계서 16 · 프로그램목록 · 테이블정의서 · TC 34 · RTM (xlsx)
 ├─ cr/                         template(입력 양식 xlsx) · cases(가상 CR 15건) · gold(정답셋 15) · eval(INTENT 가정치)
@@ -121,7 +150,7 @@ ripple/
 | 주차 | 내용 | 상태 |
 |---|---|---|
 | 1주차 | 샘플 프로젝트·가상 산출물·가상 CR 15건·정답셋, 하네스 골격, 채팅 모드(MCP) | ✅ |
-| 2주차 | 정적 분석 그래프, 필수 후보·근거 유효 게이트, 정합성 점검, 근거 수준, 결정 기록·저널·스킬 생성 | ✅ |
+| 2주차 | 정적 분석 그래프, 필수 후보·근거 유효 게이트, 정합성 점검, 근거 수준, 결정 기록·저널·스킬 생성, 대시보드 화면 | ✅ |
 | 3주차 | 실제 LLM 으로 15건 채팅 모드 실행(키워드 가정치 교체), 산출물 매핑 정교화, 회사 양식 분석서, 담당자 피드백 연동, 위험도 규칙 보정 | 예정 |
 | 4주차 | API 모드 동등성 시험, 반복 실행 일치율, 설치 없이 실행(jpackage), 발표 자료 | 예정 |
 

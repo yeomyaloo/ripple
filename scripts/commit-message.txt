@@ -2,7 +2,8 @@
 
 - ripple-spec: 단일 정의 원본(10단계 워크플로, MCP 도구 12종, 스키마, 프롬프트, 위험도·소요 규칙, 매니페스트 지문)
 - ripple-core: 상태머신·게이트 7종·javac 기반 정적 분석 그래프·필수 후보 규칙·정합성 점검·분석서
-  CLI(verify/replay/validate-cr/export-skill/manifest), MCP stdio 서버, API 오케스트레이터, JUnit 13건
+  CLI(verify/replay/validate-cr/export-skill/manifest/dashboard), MCP stdio 서버, API 오케스트레이터, JUnit 16건
+- ripple-web: 대시보드 화면(React+TS+Vite) — 지표·CR 목록·세션 상세·하네스 기록·하네스 지침·CR 접수/실행, 빌드 결과를 jar 에 포함
 - sample-project: 가상 회원·주문 관리(Spring Boot·MyBatis·Thymeleaf·H2), 더미 회원·주문 각 1,000건
 - sample-artifacts / cr: 요구사항 기준선 26건 등 산출물 xlsx, 가상 CR 15건 + 정답셋
 

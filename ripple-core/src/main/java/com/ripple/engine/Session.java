@@ -1,5 +1,6 @@
 package com.ripple.engine;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -36,10 +37,12 @@ public class Session {
     public Map<String, Integer> rejections = new LinkedHashMap<>();
     public List<String> rejectionLog = new ArrayList<>();
 
+    @JsonIgnore
     public boolean isComplete() {
         return "DONE".equals(phase);
     }
 
+    @JsonIgnore
     public int totalRejections() {
         return rejections.values().stream().mapToInt(Integer::intValue).sum();
     }
