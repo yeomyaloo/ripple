@@ -84,6 +84,7 @@ public final class DashboardServer {
                 case "POST /api/start" -> start(required(q, "cr"));
                 case "POST /api/api-run" -> apiRun(required(q, "cr"));
                 case "POST /api/upload" -> upload(ex, q.getOrDefault("name", "upload.xlsx"));
+                case "POST /api/draft" -> draft(ex);
                 default -> null;
             };
             if (body == null) {
@@ -198,6 +199,7 @@ public final class DashboardServer {
         GATES.put("CANDIDATE_COVERAGE", "그래프 필수 후보는 impacts 에 넣거나 excluded 에 제외 사유 — 누락 방지");
         GATES.put("REQUIREMENT_EXISTS", "요구사항 ID 가 기준선에 존재");
         GATES.put("QUOTE_MATCH", "요구사항 원문 인용이 글자 그대로 일치, 범위 내·변경 판정은 인용 1건 이상");
+        GATES.put("KNOWLEDGE_QUOTE", "지식 문서 인용(knowledgeRefs) — 승인 문서, 실제 줄, 원문 글자 그대로 일치");
         GATES.put("ORDER", "단계 순서 — 현재 단계만 제출 가능, 하네스 단계는 에이전트 제출 불가");
     }
 
@@ -397,7 +399,40 @@ public final class DashboardServer {
         Session s = engine.start(resolveCr(cr), "dashboard");
         ObjectNode o = summary(s);
         o.put("next", "채팅 모드(Claude)에서 이 세션 ID 로 ripple_get_status → 단계별 ripple_submit 을 이어 가세요");
+        o.put("chatPrompt", com.ripple.mcp.McpServer.startPrompt(cr.matches("CR-\\d{3}") ? cr : Json.text(s.cr, "content")));
+        o.put("continuePrompt", continuePrompt(s));
         return o;
+    }
+
+    /** 자유 문장 접수 — {"text": "...", "department"?: ..., ...} → 요청서 초안 + 세션 시작 + Claude 에 붙여넣을 문구. */
+    private JsonNode draft(HttpExchange ex) throws IOException {
+        byte[] data;
+        try (InputStream in = ex.getRequestBody()) {
+            data = in.readNBytes(64 * 1024 + 1);
+        }
+        if (data.length > 64 * 1024) {
+            throw new IllegalArgumentException("요청 내용이 너무 깁니다 (최대 64KB)");
+        }
+        JsonNode body = Json.MAPPER.readTree(data.length == 0 ? "{}".getBytes() : data);
+        Map<String, String> hints = new LinkedHashMap<>();
+        for (String k : List.of("title", "department", "requester", "desiredDate", "urgency", "reason")) {
+            if (Json.text(body, k) != null) {
+                hints.put(k, Json.text(body, k));
+            }
+        }
+        Session s = engine.startFromText(Json.text(body, "text"), hints, "dashboard");
+        ObjectNode o = summary(s);
+        o.set("cr", s.cr);
+        o.put("instruction", s.prompts.get(s.phase));
+        o.put("continuePrompt", continuePrompt(s));
+        return o;
+    }
+
+    /** 이미 시작한 세션을 Claude(채팅 모드)에서 이어 가는 문구. */
+    private static String continuePrompt(Session s) {
+        return "리플(ripple MCP) 세션 " + s.id + " 을 이어서 분석해 줘. ripple_get_status(sessionId=\"" + s.id
+                + "\") 의 instruction 대로 단계별 ripple_submit 하고, 거부되면 사유대로 고쳐 다시 내. "
+                + "끝나면 ripple_get_report 로 분석서를 받아 영향 범위·계약 범위·위험도·참고 소요·확인 필요 사항을 요약해 줘.";
     }
 
     private JsonNode apiRun(String cr) throws Exception {

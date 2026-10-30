@@ -88,6 +88,7 @@ public final class ReportWriter {
         } else {
             md.append("관련 기준선 요구사항 없음 (신규).\n\n");
         }
+        knowledgeRefs(md, s.scope);
 
         md.append("## 4. 산출물 수정 대상 (").append(s.artifacts.path("rule").asText()).append(")\n\n");
         md.append("| 구분 | 대상 |\n|---|---|\n");
@@ -126,6 +127,27 @@ public final class ReportWriter {
                     .append(" | ").append(r.path("unitPricePerMd").isNull() ? "[단가 입력]" : r.path("unitPricePerMd").asText())
                     .append(" | [담당자 확정] |\n");
         }
+        JsonNode prec = s.effort.path("precedents");
+        md.append("\n**유사 과거 CR 실적** (근거 수준 PRECEDENT — 하네스가 지식 문서에서 자동 검색, 참고값)\n\n");
+        if (prec.path("n").asInt() == 0) {
+            md.append("- 유사 과거 CR 없음 — 실적 비교 불가\n");
+        } else {
+            md.append("| 과거 CR | 실적 MD | 사후 위험도 | 반영 후 결함 | 근거 |\n|---|---|---|---|---|\n");
+            for (JsonNode p : prec.path("items")) {
+                md.append("| ").append(p.path("docId").asText()).append(' ').append(cell(p.path("title").asText())).append(" | ")
+                        .append(p.path("actualMd").isNull() ? BLANK : fmt(p.path("actualMd").asDouble())).append(" | ")
+                        .append(RiskCalculator.label(p.path("risk").asText())).append(" | ")
+                        .append(p.path("defectsAfter").isNull() ? BLANK : p.path("defectsAfter").asInt() + "건").append(" | `")
+                        .append(p.path("evidence").asText()).append("` |\n");
+            }
+            md.append("\n- ").append(prec.path("note").asText()).append('\n');
+            for (JsonNode p : prec.path("items")) {
+                if (p.has("lesson")) {
+                    md.append("- 회고 ").append(p.path("docId").asText()).append(": ").append(p.path("lesson").asText())
+                            .append(" (`").append(p.path("lessonEvidence").asText()).append("`)\n");
+                }
+            }
+        }
         md.append("\n비용 근거\n\n");
         for (JsonNode b : s.effort.path("basis")) {
             md.append("- ").append(b.asText()).append('\n');
@@ -141,6 +163,7 @@ public final class ReportWriter {
             }
         }
         md.append('\n');
+        knowledgeRefs(md, s.improve);
 
         md.append("## 8. 정합성 점검\n\n");
         md.append("- 빈칸([확인 필요]): ").append(s.coherence.path("blanks").asInt()).append("건\n");
@@ -170,6 +193,22 @@ public final class ReportWriter {
                 .append(s.completedPhases.contains("REPORT") ? "" : " → REPORT").append('\n');
         md.append("- 결정 기록: `work/decisions.tsv`, 분석 저널: `").append(s.journalPath == null ? "" : s.journalPath).append("`\n");
         return md.toString();
+    }
+
+    /** 에이전트가 인용한 지식 문서 — KNOWLEDGE_QUOTE 게이트로 원문 일치가 확인된 것만 들어온다. */
+    private static void knowledgeRefs(StringBuilder md, JsonNode payload) {
+        if (payload == null || payload.path("knowledgeRefs").size() == 0) {
+            return;
+        }
+        md.append("참고한 지식 문서 (PRECEDENT, 원문 일치 확인됨)\n\n");
+        for (JsonNode r : payload.path("knowledgeRefs")) {
+            md.append("> **").append(Json.text(r, "docId")).append("** ").append(Json.text(r, "quote")).append(" — `")
+                    .append(Json.text(r, "evidence")).append('`');
+            if (Json.text(r, "use") != null) {
+                md.append(" · ").append(Json.text(r, "use"));
+            }
+            md.append("\n\n");
+        }
     }
 
     private static void row(StringBuilder md, String k, String v) {

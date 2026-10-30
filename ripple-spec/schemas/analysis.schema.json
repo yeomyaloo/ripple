@@ -6,34 +6,101 @@
   "phases": {
     "INTENT": {
       "type": "object",
-      "required": ["changeTypes", "keywords"],
+      "required": [
+        "changeTypes",
+        "keywords"
+      ],
       "properties": {
-        "changeTypes": {"type": "array", "minItems": 1, "items": {"type": "string", "enumRef": "taxonomy.changeTypes"}},
-        "keywords": {"type": "array", "minItems": 1, "items": {"type": "string"}},
-        "valueSet": {"type": ["string", "null"]},
-        "newValues": {"type": "array", "items": {"type": "string"}},
-        "policyConstant": {"type": ["string", "null"]},
-        "newPolicyValue": {"type": ["string", "null"]},
-        "externalSystems": {"type": "array", "items": {"type": "string"}},
-        "questions": {"type": "array", "items": {"type": "string"}}
+        "changeTypes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enumRef": "taxonomy.changeTypes"
+          }
+        },
+        "keywords": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "valueSet": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "newValues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "policyConstant": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "newPolicyValue": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "externalSystems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "TRACE": {
       "type": "object",
-      "required": ["impacts"],
+      "required": [
+        "impacts"
+      ],
       "properties": {
         "impacts": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["kind", "target", "change"],
+            "required": [
+              "kind",
+              "target",
+              "change"
+            ],
             "properties": {
-              "kind": {"type": "string", "enumRef": "taxonomy.impactKinds"},
-              "target": {"type": "string"},
-              "change": {"type": "string"},
-              "evidence": {"type": ["string", "null"], "pattern": "^.+:\\d+$"},
-              "newItem": {"type": "boolean"}
+              "kind": {
+                "type": "string",
+                "enumRef": "taxonomy.impactKinds"
+              },
+              "target": {
+                "type": "string"
+              },
+              "change": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^.+:\\d+$"
+              },
+              "newItem": {
+                "type": "boolean"
+              }
             }
           }
         },
@@ -41,39 +108,140 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["target", "reason"],
-            "properties": {"target": {"type": "string"}, "reason": {"type": "string", "minLength": 2}}
+            "required": [
+              "target",
+              "reason"
+            ],
+            "properties": {
+              "target": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 2
+              }
+            }
           }
         }
       }
     },
     "SCOPE": {
       "type": "object",
-      "required": ["decision", "rationale"],
+      "required": [
+        "decision",
+        "rationale"
+      ],
       "properties": {
-        "decision": {"type": "string", "enumRef": "taxonomy.scopeDecisions"},
-        "requirementIds": {"type": "array", "items": {"type": "string"}},
+        "decision": {
+          "type": "string",
+          "enumRef": "taxonomy.scopeDecisions"
+        },
+        "requirementIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "quotes": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["requirementId", "text"],
-            "properties": {"requirementId": {"type": "string"}, "text": {"type": "string"}}
+            "required": [
+              "requirementId",
+              "text"
+            ],
+            "properties": {
+              "requirementId": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
           }
         },
-        "rationale": {"type": "string", "minLength": 2}
+        "rationale": {
+          "type": "string",
+          "minLength": 2
+        },
+        "knowledgeRefs": {
+          "type": "array",
+          "description": "지식 문서(knowledge/) 인용 — ripple_search_docs·ripple_similar_crs 결과의 evidence·quote 를 그대로",
+          "items": {
+            "type": "object",
+            "required": [
+              "docId",
+              "evidence",
+              "quote"
+            ],
+            "properties": {
+              "docId": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "string",
+                "pattern": "^knowledge/.+:\\d+$"
+              },
+              "quote": {
+                "type": "string"
+              },
+              "use": {
+                "type": "string"
+              }
+            }
+          }
+        }
       }
     },
     "IMPROVE": {
       "type": "object",
-      "required": ["suggestions"],
+      "required": [
+        "suggestions"
+      ],
       "properties": {
         "suggestions": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["title", "detail"],
-            "properties": {"title": {"type": "string"}, "detail": {"type": "string"}}
+            "required": [
+              "title",
+              "detail"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "knowledgeRefs": {
+          "type": "array",
+          "description": "지식 문서(knowledge/) 인용 — ripple_search_docs·ripple_similar_crs 결과의 evidence·quote 를 그대로",
+          "items": {
+            "type": "object",
+            "required": [
+              "docId",
+              "evidence",
+              "quote"
+            ],
+            "properties": {
+              "docId": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "string",
+                "pattern": "^knowledge/.+:\\d+$"
+              },
+              "quote": {
+                "type": "string"
+              },
+              "use": {
+                "type": "string"
+              }
+            }
           }
         }
       }

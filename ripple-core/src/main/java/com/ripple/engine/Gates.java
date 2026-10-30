@@ -3,6 +3,7 @@ package com.ripple.engine;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.ripple.graph.CodeGraph;
 import com.ripple.index.ArtifactIndex;
+import com.ripple.knowledge.KnowledgeIndex;
 import com.ripple.spec.Spec;
 import com.ripple.util.Files2;
 import com.ripple.util.Json;
@@ -17,7 +18,7 @@ import java.util.Set;
 
 /**
  * 단계별 게이트 — 프롬프트 당부가 아니라 코드 검사로 강제한다.
- * SCHEMA, TARGET_EXISTS, EVIDENCE_EXISTS, EVIDENCE_VALID, CANDIDATE_COVERAGE, REQUIREMENT_EXISTS, QUOTE_MATCH.
+ * SCHEMA, TARGET_EXISTS, EVIDENCE_EXISTS, EVIDENCE_VALID, CANDIDATE_COVERAGE, REQUIREMENT_EXISTS, QUOTE_MATCH, KNOWLEDGE_QUOTE.
  */
 public final class Gates {
     public static final Map<String, String> KIND_PREFIX = Map.of(
@@ -28,12 +29,14 @@ public final class Gates {
     private final CodeGraph graph;
     private final SchemaValidator schema;
     private final Map<String, Integer> lineCounts = new LinkedHashMap<>();
+    private final java.util.function.Supplier<KnowledgeIndex> knowledge;
 
-    public Gates(Spec spec, ArtifactIndex index, CodeGraph graph) {
+    public Gates(Spec spec, ArtifactIndex index, CodeGraph graph, java.util.function.Supplier<KnowledgeIndex> knowledge) {
         this.spec = spec;
         this.index = index;
         this.graph = graph;
         this.schema = new SchemaValidator(spec);
+        this.knowledge = knowledge;
     }
 
     public static String key(JsonNode impact) {
@@ -54,6 +57,16 @@ public final class Gates {
         }
         if ("SCOPE".equals(phase)) {
             checkScope(payload, gates, errors);
+        }
+        if (gates.contains("KNOWLEDGE_QUOTE") && payload.path("knowledgeRefs").size() > 0) {
+            int i = 0;
+            for (JsonNode r : payload.path("knowledgeRefs")) {
+                String err = knowledge.get().quoteError(Json.text(r, "docId"), Json.text(r, "evidence"), Json.text(r, "quote"));
+                if (err != null) {
+                    errors.add("[KNOWLEDGE_QUOTE] knowledgeRefs[" + i + "] " + err);
+                }
+                i++;
+            }
         }
         return errors;
     }

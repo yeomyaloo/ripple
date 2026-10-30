@@ -187,6 +187,9 @@ public final class Verifier {
         }
         out.printf("산출물 매핑(rule-v1) 정밀도 %.2f / 재현율 %.2f%n", tp + fp == 0 ? 0 : tp * 1.0 / (tp + fp), tp + fn == 0 ? 0 : tp * 1.0 / (tp + fn));
 
+        h("6-2. 유사 과거 CR (RAG · 근거 수준 PRECEDENT)");
+        precedents(replays);
+
         h("7. 하네스 게이트 시험 (CR-001)");
         gateScenarios();
 
@@ -245,10 +248,55 @@ public final class Verifier {
         ObjectNode badScope = gold.get("scope").deepCopy();
         ((ObjectNode) badScope.get("quotes").get(0)).put("text", "회원 등급은 브론즈, 실버, 골드, VIP 4단계로 운영한다.");
         expect("요구사항 원문과 다른 인용", engine.submit(s.id, "SCOPE", badScope), "[QUOTE_MATCH]");
+        ObjectNode badRef = gold.get("scope").deepCopy();
+        ObjectNode ref = badRef.putArray("knowledgeRefs").addObject();
+        ref.put("docId", "CON-MAINT-2025");
+        ref.put("evidence", "knowledge/contracts/CON-MAINT-2025.md:17");
+        ref.put("quote", "기준선을 바꾸는 요청도 무상으로 처리한다");
+        expect("계약 조항을 바꿔 쓴 지식 인용", engine.submit(s.id, "SCOPE", badRef), "[KNOWLEDGE_QUOTE]");
         accept(engine.submit(s.id, "SCOPE", gold.get("scope")));
         accept(engine.submit(s.id, "IMPROVE", gold.get("improve")));
         Session done = engine.get(s.id);
         out.println("  정상 진행 → 완료, 거부 " + done.totalRejections() + "회 기록 " + done.rejections + " → " + done.reportPath);
+    }
+
+    /** 유사 CR 검색 적중률(정답셋 가정치) + 실적 중앙값이 참고 범위 안에 드는지. */
+    private void precedents(Map<String, Session> replays) {
+        java.nio.file.Path f = engine.spec.crPath("eval").resolveSibling("similar-crs.json");
+        JsonNode answers = java.nio.file.Files.exists(f) ? Json.read(f).path("answers") : Json.obj();
+        int judged = 0;
+        int hit1 = 0;
+        int hit3 = 0;
+        int found = 0;
+        int within = 0;
+        int warned = 0;
+        for (Map.Entry<String, Session> e : replays.entrySet()) {
+            Session s = e.getValue();
+            List<String> ok = Json.strings(answers, e.getKey());
+            var top = engine.knowledge().similarCrs(com.ripple.harness.PrecedentFinder.query(s.cr, s.intent),
+                    Json.strings(s.intent, "changeTypes"), 3);
+            List<String> ids = top.stream().map(x -> x.doc().id).toList();
+            boolean h1 = !ids.isEmpty() && ok.contains(ids.get(0));
+            boolean h3 = ids.stream().anyMatch(ok::contains);
+            if (!ok.isEmpty()) {
+                judged++;
+                hit1 += h1 ? 1 : 0;
+                hit3 += h3 ? 1 : 0;
+            }
+            JsonNode p = s.effort.path("precedents");
+            String gap = p.path("gap").asText();
+            found += p.path("n").asInt() > 0 ? 1 : 0;
+            within += "WITHIN".equals(gap) ? 1 : 0;
+            warned += "BELOW".equals(gap) || "ABOVE".equals(gap) ? 1 : 0;
+            out.printf("  %s  검색 1~3위 %s  %s  · 하네스 병기 %d건 %s%s%n", e.getKey(), ids, ok.isEmpty() ? "" : (h1 ? "1위 적중" : h3 ? "3위 내 적중" : "빗나감 ← " + ok),
+                    p.path("n").asInt(), gap, p.has("median") ? String.format(" (실적 중앙 %.1f MD / 참고 %.2f~%.2f)", p.path("median").asDouble(),
+                            s.effort.path("min").asDouble(), s.effort.path("max").asDouble()) : "");
+        }
+        out.printf("유사 CR 적중률(정답셋 가정치 %d건): 1위 %d/%d · 3위 내 %d/%d%n", judged, hit1, judged, hit3, judged);
+        out.printf("하네스 실적 병기 %d/%d CR · 실적 중앙값이 참고 범위 수준 %d건 · 차이 경고(C9) %d건%n", found, replays.size(), within, warned);
+        if (judged > 0 && hit3 * 1.0 / judged < 0.8) {
+            failures.add("유사 CR 3위 내 적중률이 80% 미만: " + hit3 + "/" + judged);
+        }
     }
 
     private void expect(String name, SubmitResult r, String code) {

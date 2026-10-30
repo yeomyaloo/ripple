@@ -46,7 +46,7 @@ public final class RippleTools {
         try {
             return switch (name) {
                 case "ripple_list_crs" -> listCrs();
-                case "ripple_start_session" -> start(Json.text(args, "crId"));
+                case "ripple_start_session" -> start(Json.text(args, "crId"), Json.text(args, "request"), args);
                 case "ripple_get_status" -> status(engine.get(req(args, "sessionId")));
                 case "ripple_submit" -> submit(req(args, "sessionId"), req(args, "phase"), args.get("payload"));
                 case "ripple_impact_candidates" -> candidates(engine.get(req(args, "sessionId")));
@@ -57,6 +57,8 @@ public final class RippleTools {
                 case "ripple_get_requirements" -> requirements(Json.text(args, "query"));
                 case "ripple_get_artifacts" -> artifacts(req(args, "kind"));
                 case "ripple_get_report" -> report(req(args, "sessionId"));
+                case "ripple_similar_crs" -> similarCrs(args);
+                case "ripple_search_docs" -> searchDocs(req(args, "query"), Json.text(args, "type"), args.path("k").asInt(5));
                 default -> error("알 수 없는 도구: " + name);
             };
         } catch (RuntimeException e) {
@@ -96,10 +98,27 @@ public final class RippleTools {
         return arr;
     }
 
-    private JsonNode start(String crId) {
-        Session s = engine.start(crId, mode);
+    private JsonNode start(String crId, String request, JsonNode args) {
+        Session s;
+        if (crId != null && !crId.isBlank()) {
+            s = engine.start(crId, mode);
+        } else if (request != null && !request.isBlank()) {
+            java.util.Map<String, String> hints = new java.util.LinkedHashMap<>();
+            for (String k : List.of("title", "department", "requester", "desiredDate", "urgency", "reason")) {
+                if (Json.text(args, k) != null) {
+                    hints.put(k, Json.text(args, k));
+                }
+            }
+            s = engine.startFromText(request, hints, mode);
+        } else {
+            return error("crId(예: CR-001) 또는 request(사용자가 말한 변경 요청 문장) 중 하나가 필요합니다");
+        }
         ObjectNode o = status(s);
         o.set("cr", s.cr);
+        if (s.cr.path("draft").asBoolean(false)) {
+            o.put("draftNote", "CR 번호가 없어 자유 문장으로 요청서 초안 " + s.crId + " 을 만들었습니다. 비어 있는 칸("
+                    + String.join(", ", Json.strings(s.cr, "missingFields")) + ")은 사용자에게 확인할 사항으로 남기세요");
+        }
         o.put("systemPrompt", engine.spec.prompts.get("system"));
         return o;
     }
@@ -113,7 +132,7 @@ public final class RippleTools {
         o.put("submissions", s.submissions);
         o.put("rejections", s.totalRejections());
         o.put("specHash", s.specHash);
-        o.put("instruction", s.isComplete() ? "분석 완료 — ripple_get_report" : engine.spec.promptFor(s.phase));
+        o.put("instruction", engine.instruction(s));
         return o;
     }
 
@@ -223,6 +242,64 @@ public final class RippleTools {
             case "rtm" -> Json.valueToTree(ix.rtm.values());
             default -> error("kind 는 screens/programs/tables/testcases/rtm 중 하나");
         };
+    }
+
+    private JsonNode similarCrs(JsonNode args) {
+        String sid = Json.text(args, "sessionId");
+        String text = Json.text(args, "text");
+        java.util.List<String> types = Json.strings(args, "changeTypes");
+        if (sid != null && !sid.isBlank()) {
+            Session s = engine.get(sid);
+            text = (text == null ? "" : text + " ") + com.ripple.harness.PrecedentFinder.query(s.cr, s.intent == null ? Json.obj() : s.intent);
+            if (types.isEmpty() && s.intent != null) {
+                types = Json.strings(s.intent, "changeTypes");
+            }
+        }
+        if (text == null || text.isBlank()) {
+            return error("sessionId 또는 text 중 하나는 필요합니다");
+        }
+        int k = Math.max(1, Math.min(10, args.path("k").asInt(5)));
+        ArrayNode arr = Json.arr();
+        for (com.ripple.knowledge.KnowledgeIndex.Hit h : engine.knowledge().similarCrs(text, types, k)) {
+            ObjectNode o = hit(h);
+            o.put("actualMd", h.doc().number("actualMd"));
+            o.put("risk", String.valueOf(h.doc().meta.getOrDefault("risk", "")));
+            o.put("defectsAfter", String.valueOf(h.doc().meta.getOrDefault("defectsAfter", "")));
+            o.set("changeTypes", Json.valueToTree(h.doc().strings("changeTypes")));
+            o.put("body", h.doc().body().strip());
+            arr.add(o);
+        }
+        ObjectNode o = Json.obj();
+        o.put("note", "참고 사례(PRECEDENT)입니다. 인용하려면 evidence·quote 를 그대로 knowledgeRefs 에 넣으세요. 소요 계산은 하네스가 합니다");
+        o.set("changeTypes", Json.valueToTree(types));
+        o.put("count", arr.size());
+        o.set("results", arr);
+        return o;
+    }
+
+    private JsonNode searchDocs(String query, String type, int k) {
+        ArrayNode arr = Json.arr();
+        for (com.ripple.knowledge.KnowledgeIndex.Hit h : engine.knowledge().search(query, type, Math.max(1, Math.min(10, k)))) {
+            arr.add(hit(h));
+        }
+        ObjectNode o = Json.obj();
+        o.put("query", query);
+        o.put("note", "승인(approved) 문서만 검색됩니다. 인용은 quote 를 그대로, 출처는 evidence 를 그대로 쓰세요 (KNOWLEDGE_QUOTE 게이트)");
+        o.put("count", arr.size());
+        o.set("results", arr);
+        return o;
+    }
+
+    private static ObjectNode hit(com.ripple.knowledge.KnowledgeIndex.Hit h) {
+        ObjectNode o = Json.obj();
+        o.put("docId", h.doc().id);
+        o.put("type", h.doc().type);
+        o.put("title", h.doc().title);
+        o.put("score", h.score());
+        o.put("evidence", h.evidence());
+        o.put("quote", h.quote());
+        o.set("matched", Json.valueToTree(h.matched()));
+        return o;
     }
 
     private JsonNode report(String sessionId) {

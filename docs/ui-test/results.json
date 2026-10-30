@@ -1,8 +1,8 @@
 {
-  "runAt": "2026-10-30 21:28",
-  "seconds": 16.2,
-  "passed": 24,
-  "total": 24,
+  "runAt": "2026-10-30 21:59",
+  "seconds": 16.8,
+  "passed": 26,
+  "total": 26,
   "playwright": "1.63.0",
   "browser": "153.0.8010.12",
   "results": [
@@ -12,7 +12,7 @@
       "name": "지표 카드·차트·CR별 정확도 표시",
       "ok": true,
       "detail": "지표 카드·차트 표시, 세션 링크 15개",
-      "ms": 2050
+      "ms": 2071
     },
     {
       "id": "UI-02",
@@ -20,7 +20,7 @@
       "name": "CR 15건 목록 표시",
       "ok": true,
       "detail": "CR 15건",
-      "ms": 318
+      "ms": 313
     },
     {
       "id": "UI-03",
@@ -28,7 +28,7 @@
       "name": "번호 검색",
       "ok": true,
       "detail": "CR-005 검색 → 1건",
-      "ms": 263
+      "ms": 276
     },
     {
       "id": "UI-04",
@@ -36,15 +36,15 @@
       "name": "위험도 필터",
       "ok": true,
       "detail": "위험도 상 4건만 표시",
-      "ms": 241
+      "ms": 250
     },
     {
       "id": "UI-05",
       "area": "세션 상세",
       "name": "목록 행 클릭 → 세션 상세 이동",
       "ok": true,
-      "detail": "/session/CR-001-20261030-212820-370",
-      "ms": 82
+      "detail": "/session/CR-001-20261030-215851-736",
+      "ms": 78
     },
     {
       "id": "UI-06a",
@@ -52,7 +52,7 @@
       "name": "탭 '영향 범위'",
       "ok": true,
       "detail": "본문 4855자",
-      "ms": 288
+      "ms": 289
     },
     {
       "id": "UI-06b",
@@ -60,15 +60,15 @@
       "name": "탭 '계약 범위'",
       "ok": true,
       "detail": "본문 1024자",
-      "ms": 289
+      "ms": 300
     },
     {
       "id": "UI-06c",
       "area": "세션 상세",
       "name": "탭 '위험도·소요'",
       "ok": true,
-      "detail": "본문 1879자",
-      "ms": 302
+      "detail": "본문 2319자",
+      "ms": 312
     },
     {
       "id": "UI-06d",
@@ -76,7 +76,7 @@
       "name": "탭 '산출물'",
       "ok": true,
       "detail": "본문 1071자",
-      "ms": 291
+      "ms": 285
     },
     {
       "id": "UI-06e",
@@ -84,23 +84,31 @@
       "name": "탭 '정합성·확인'",
       "ok": true,
       "detail": "본문 915자",
-      "ms": 282
+      "ms": 284
     },
     {
       "id": "UI-06f",
       "area": "세션 상세",
       "name": "탭 '하네스 기록'",
       "ok": true,
-      "detail": "본문 1520자",
-      "ms": 339
+      "detail": "본문 1769자",
+      "ms": 357
     },
     {
       "id": "UI-06g",
       "area": "세션 상세",
       "name": "탭 '분석서'",
       "ok": true,
-      "detail": "본문 4824자",
-      "ms": 285
+      "detail": "본문 5230자",
+      "ms": 294
+    },
+    {
+      "id": "UI-06h",
+      "area": "세션 상세",
+      "name": "유사 과거 CR 실적(PRECEDENT) 카드",
+      "ok": true,
+      "detail": "유사 과거 CR 1건 · 실적 vs 참고 범위 표시",
+      "ms": 97
     },
     {
       "id": "UI-07",
@@ -108,7 +116,7 @@
       "name": "결정 기록 표·필터",
       "ok": true,
       "detail": "기록 150행 중 하네스 계산 75행 필터",
-      "ms": 546
+      "ms": 558
     },
     {
       "id": "UI-08",
@@ -116,7 +124,15 @@
       "name": "단계별 지침 전환",
       "ok": true,
       "detail": "10단계 버튼 → TRACE 지침·게이트·도구 표시",
-      "ms": 546
+      "ms": 532
+    },
+    {
+      "id": "UI-09a",
+      "area": "CR 접수",
+      "name": "자유 문장 접수 → 초안·세션·복사 문구",
+      "ok": true,
+      "detail": "자유 문장 → 요청서 초안 CR-9xx + 붙여넣기 문구 + 맥락 조립 지시문(MemberGrade)",
+      "ms": 613
     },
     {
       "id": "UI-09",
@@ -124,7 +140,7 @@
       "name": "정상 요청서 업로드 → 검증 통과",
       "ok": true,
       "detail": "CR-001.xlsx → 양식 검증 통과",
-      "ms": 366
+      "ms": 380
     },
     {
       "id": "UI-10",
@@ -132,7 +148,7 @@
       "name": "잘못된 요청서 → 오류 사유 표시",
       "ok": true,
       "detail": "필수 칸 빠진 요청서 → 양식 오류 7건 표시",
-      "ms": 47
+      "ms": 71
     },
     {
       "id": "UI-11",
@@ -140,7 +156,7 @@
       "name": "다크 테마 전환",
       "ok": true,
       "detail": "다크 테마 배경 rgb(13, 13, 13)",
-      "ms": 523
+      "ms": 501
     },
     {
       "id": "UI-12a",
@@ -148,7 +164,7 @@
       "name": "개요 가로 넘침 없음",
       "ok": true,
       "detail": "scrollWidth=390, clientWidth=390",
-      "ms": 959
+      "ms": 932
     },
     {
       "id": "UI-12b",
@@ -156,7 +172,7 @@
       "name": "CR 목록 가로 넘침 없음",
       "ok": true,
       "detail": "scrollWidth=390, clientWidth=390",
-      "ms": 309
+      "ms": 312
     },
     {
       "id": "UI-12c",
@@ -164,7 +180,7 @@
       "name": "하네스 기록 가로 넘침 없음",
       "ok": true,
       "detail": "scrollWidth=390, clientWidth=390",
-      "ms": 322
+      "ms": 308
     },
     {
       "id": "UI-12d",
@@ -172,7 +188,7 @@
       "name": "하네스 지침 가로 넘침 없음",
       "ok": true,
       "detail": "scrollWidth=390, clientWidth=390",
-      "ms": 309
+      "ms": 310
     },
     {
       "id": "UI-12e",
@@ -245,6 +261,10 @@
     {
       "file": "09-harness-guide.png",
       "caption": "하네스 지침 — 10단계, 단계별 게이트·도구·지시문"
+    },
+    {
+      "file": "10b-intake-freetext.png",
+      "caption": "CR 접수 — 그냥 적으면 요청서 초안 + Claude 붙여넣기 문구 + 자동 조립 지시문"
     },
     {
       "file": "10-intake.png",

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, KIND_LABEL, SCOPE_LABEL, type Session } from '../api';
+import { api, KIND_LABEL, SCOPE_LABEL, type KnowledgeRef, type Level, type Precedents, type Session } from '../api';
 import { ErrorNote, HBarList, LevelBadge, Loading, Markdown, Match, ScopeBadge, StatTile, fmtMd, short, useAsync } from '../components/ui';
 import { DecisionTable } from './LogPage';
 
@@ -50,7 +50,7 @@ export function SessionPage({ id }: { id: string }) {
         </div>
       </div>
 
-      {!done && <CurrentInstruction phase={d.phase} rejections={d.rejectionLog} />}
+      {!done && <CurrentInstruction phase={d.phase} rejections={d.rejectionLog} composed={d.prompts?.[d.phase]} sessionId={d.id} />}
 
       {done && d.risk && d.effort && d.scope && (
         <div className="tiles" style={{ marginTop: 16 }}>
@@ -179,6 +179,7 @@ function ScopeTab({ d }: { d: Session }) {
             {d.scope.quotes.length > 0
               ? d.scope.quotes.map((q) => <div key={q.requirementId + q.text} className="quote"><b>{q.requirementId}</b>{q.text}</div>)
               : <p className="muted">관련 기준선 요구사항 없음 ({SCOPE_LABEL.NEW})</p>}
+            <KnowledgeRefs refs={d.scope.knowledgeRefs} />
           </>
         )}
       </div>
@@ -234,7 +235,62 @@ function RiskTab({ d }: { d: Session }) {
         </table>
         <ul style={{ paddingLeft: 18, color: 'var(--ink-2)', fontSize: 12.5 }}>{e.basis.map((b) => <li key={b}>{b}</li>)}</ul>
       </div>
+      {e.precedents && <PrecedentCard p={e.precedents} min={e.min} max={e.max} />}
     </div>
+  );
+}
+
+const GAP_LABEL: Record<string, string> = { WITHIN: '참고 범위와 같은 수준', BELOW: '실적이 크게 작음', ABOVE: '실적이 크게 큼', NONE: '유사 사례 없음' };
+
+/** 유사 과거 CR 실적 — 하네스가 지식 문서에서 자동으로 찾은 참고 사례(근거 수준 PRECEDENT). */
+function PrecedentCard({ p, min, max }: { p: Precedents; min: number; max: number }) {
+  const scale = Math.max(max, p.max ?? 0, 0.1) * 1.1;
+  return (
+    <div className="card" style={{ gridColumn: '1 / -1' }}>
+      <h2>유사 과거 CR 실적 <span className={`badge ${p.gap === 'WITHIN' ? 'ev-L3' : p.gap === 'NONE' ? '' : 'ev-L1'}`}>{GAP_LABEL[p.gap]}</span></h2>
+      <p className="sub">근거 수준 PRECEDENT — 하네스가 승인된 지식 문서(knowledge/past-crs)에서 BM25 로 자동 검색. 참고 범위 계산식은 바꾸지 않고 옆에 병기</p>
+      {p.n === 0 ? <p className="muted">{p.note}</p> : (
+        <>
+          <div className="prec-scale" aria-label="참고 범위와 과거 실적 비교">
+            <div className="prec-band" style={{ left: `${(min / scale) * 100}%`, width: `${((max - min) / scale) * 100}%` }} title={`참고 범위 ${fmtMd(min)}~${fmtMd(max)} MD`} />
+            {p.items.filter((x) => x.actualMd != null).map((x) => (
+              <div key={x.docId} className="prec-dot" style={{ left: `${((x.actualMd as number) / scale) * 100}%` }} title={`${x.docId} 실적 ${x.actualMd} MD`} />
+            ))}
+          </div>
+          <div className="prec-legend"><span><i className="prec-band-key" />참고 범위 {fmtMd(min)}~{fmtMd(max)} MD</span><span><i className="prec-dot-key" />과거 실적</span></div>
+          <div className="tbl-wrap">
+            <table>
+              <thead><tr><th>과거 CR</th><th className="num">실적 MD</th><th>사후 위험도</th><th className="num">반영 후 결함</th><th>회고</th><th>근거</th></tr></thead>
+              <tbody>
+                {p.items.map((x) => (
+                  <tr key={x.docId}>
+                    <td><b className="mono">{x.docId}</b> {x.title}</td>
+                    <td className="num">{x.actualMd ?? '[확인 필요]'}</td>
+                    <td><LevelBadge level={x.risk as Level} /></td>
+                    <td className="num">{x.defectsAfter ?? '—'}</td>
+                    <td style={{ fontSize: 12.5 }}>{x.lesson ?? '—'}</td>
+                    <td className="mono muted" style={{ fontSize: 11.5 }}>{short(x.evidence)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="ink2" style={{ fontSize: 12.5, marginTop: 8 }}>{p.note}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function KnowledgeRefs({ refs }: { refs?: KnowledgeRef[] }) {
+  if (!refs || refs.length === 0) return null;
+  return (
+    <>
+      <p className="sub" style={{ marginTop: 10 }}>참고한 지식 문서 — 원문 일치는 게이트(KNOWLEDGE_QUOTE)로 검사됨</p>
+      {refs.map((r) => (
+        <div key={r.evidence + r.quote} className="quote"><b>{r.docId}</b>{r.quote} <span className="muted mono" style={{ fontSize: 11.5 }}>{r.evidence}</span>{r.use && <span className="muted"> · {r.use}</span>}</div>
+      ))}
+    </>
   );
 }
 
@@ -283,6 +339,7 @@ function CoherenceTab({ d }: { d: Session }) {
           <>
             <h2 style={{ marginTop: 18 }}>개선 방향 (참고 의견)</h2>
             <ul style={{ paddingLeft: 18 }}>{d.improve.suggestions.map((s) => <li key={s.title}><b>{s.title}</b> — <span className="ink2">{s.detail}</span></li>)}</ul>
+            <KnowledgeRefs refs={d.improve.knowledgeRefs} />
           </>
         )}
       </div>
@@ -299,6 +356,18 @@ function HarnessTab({ d }: { d: Session }) {
         {d.rejectionLog.length === 0 ? <p className="ok">✓ 거부 없이 통과</p>
           : <ul className="warnlist">{d.rejectionLog.map((r, i) => <li key={i}><span className="ng">✕</span><span className="wrap-any">{r}</span></li>)}</ul>}
       </div>
+      {d.prompts && Object.keys(d.prompts).length > 0 && (
+        <div className="card">
+          <h2>AI 에게 준 지시문</h2>
+          <p className="sub">고정 지시문(ripple-spec/prompts) + 이번 CR 맥락(용어집·필수 후보·기준선 원문·계약 조항·과거 회고·거부 사유)을 하네스가 자동 조립 — 단계별 마지막 판</p>
+          {Object.entries(d.prompts).map(([ph, text]) => (
+            <details key={ph} className="prompt-block">
+              <summary><b>{ph}</b> <span className="muted">{text.length.toLocaleString()}자{text.includes('이번 CR 맥락') ? ' · 맥락 포함' : ''}</span></summary>
+              <Markdown text={text} />
+            </details>
+          ))}
+        </div>
+      )}
       <div className="card" style={{ padding: 0 }}>
         <div style={{ padding: '14px 18px 4px' }}><h2>결정 기록</h2><p className="sub">work/decisions.tsv — 한 줄 = 한 결정, 추가만(append-only)</p></div>
         <DecisionTable session={d.id} />
@@ -331,20 +400,44 @@ function ReportTab({ d }: { d: Session }) {
   );
 }
 
-function CurrentInstruction({ phase, rejections }: { phase: string; rejections: string[] }) {
+function CurrentInstruction({ phase, rejections, composed, sessionId }: { phase: string; rejections: string[]; composed?: string; sessionId: string }) {
   const g = useAsync(() => api.guide(), []);
   const p = g.data?.phases.find((x) => x.id === phase);
   if (!p) return null;
+  const cont = `리플(ripple MCP) 세션 ${sessionId} 을 이어서 분석해 줘. ripple_get_status(sessionId="${sessionId}") 의 instruction 대로 단계별 ripple_submit 하고, 거부되면 사유대로 고쳐 다시 내. 끝나면 ripple_get_report 로 분석서를 받아 요약해 줘.`;
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <h2>지금 할 일 — {p.id} {p.name}</h2>
-      <p className="sub">채팅 모드(Claude)에서 이 세션 ID 로 <code>ripple_submit</code>. 게이트: {p.gates.join(', ') || '없음'} · <a href="#/guide">전체 지침</a></p>
+      <p className="sub">Claude(채팅 모드)에 아래 문구를 붙여넣으면 이어서 분석합니다. 게이트: {p.gates.join(', ') || '없음'} · <a href="#/guide">전체 지침</a></p>
+      <CopyBox label="Claude 에 붙여넣기" text={cont} />
       {rejections.length > 0 && (
-        <div className="note err" style={{ marginBottom: 10 }}>
+        <div className="note err" style={{ margin: '10px 0' }}>
           최근 거부: {rejections[rejections.length - 1]}
         </div>
       )}
-      {p.prompt && <Markdown text={p.prompt} />}
+      <details style={{ marginTop: 10 }}>
+        <summary className="ink2" style={{ cursor: 'pointer' }}>AI 에게 줄 지시문 보기 {composed ? '(이번 CR 맥락 자동 조립)' : ''}</summary>
+        <Markdown text={composed ?? p.prompt ?? ''} />
+      </details>
+    </div>
+  );
+}
+
+export function CopyBox({ label, text }: { label: string; text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <div className="copybox">
+      <pre>{text}</pre>
+      <button className="btn sm primary" onClick={copy} aria-label={label}>{copied ? '✓ 복사됨' : `⧉ ${label}`}</button>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import com.ripple.util.Json;
 import java.util.List;
 
 /**
- * 정합성 점검(COHERENCE) — 단계 간 모순 8종과 [확인 필요] 빈칸 수. 거부하지 않고 경고만 한다.
+ * 정합성 점검(COHERENCE) — 단계 간 모순 9종과 [확인 필요] 빈칸 수. 거부하지 않고 경고만 한다.
  */
 public final class CoherenceChecker {
 
@@ -60,6 +60,10 @@ public final class CoherenceChecker {
         }
         if ("HIGH".equals(Json.text(s.risk, "level")) && s.effort.path("max").asDouble() < 3.0) {
             warn(warnings, "C8", "위험도 상인데 참고 소요 범위가 작습니다(최대 " + s.effort.path("max").asDouble() + " MD)");
+        }
+        String gap = s.effort.path("precedents").path("gap").asText("NONE");
+        if ("BELOW".equals(gap) || "ABOVE".equals(gap)) {
+            warn(warnings, "C9", s.effort.path("precedents").path("note").asText());
         }
         int blanks = 0;
         if (types.contains("POLICY_VALUE_CHANGE") && Json.text(s.intent, "newPolicyValue") == null) {

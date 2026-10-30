@@ -13,7 +13,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * MCP stdio 서버 (채팅 모드). 줄 단위 JSON-RPC 2.0 — initialize, tools/list, tools/call, ping.
+ * MCP stdio 서버 (채팅 모드). 줄 단위 JSON-RPC 2.0 — initialize, tools/list, tools/call, prompts/list, prompts/get, ping.
  * API 키 없이 Claude 데스크톱/Claude Code 에서 하네스를 그대로 쓴다. 로그는 stderr 로만.
  */
 public final class McpServer {
@@ -53,6 +53,28 @@ public final class McpServer {
         }
     }
 
+    static final String PROMPT_NAME = "analyze_change";
+
+    /** Claude 에게 주는 서버 안내 — 사용자가 리플을 몰라도 변경 요청을 말하면 리플을 쓰게. */
+    static final String INSTRUCTIONS = String.join("\n",
+            "Ripple(리플)은 변경요청(CR) 영향도 분석 하네스입니다.",
+            "- 사용자가 기능·화면·코드값·정책값을 바꾸고 싶다고 말하거나 '어디가 바뀌는지', '영향 범위', '공수', '유상인지' 를 물으면 리플을 쓰세요.",
+            "- CR 번호(CR-001 형식)가 있으면 ripple_start_session(crId), 없으면 사용자 문장 그대로 ripple_start_session(request) — 하네스가 요청서 초안을 만듭니다.",
+            "- 이후 각 응답의 instruction 대로 단계별 ripple_submit. instruction 에는 이번 CR 에 맞춘 후보·요구사항 원문·과거 사례가 이미 들어 있습니다.",
+            "- 거부되면 사유를 읽고 고쳐 다시 제출. 근거 없는 내용은 지어내지 말고 [확인 필요] 로 남기세요.",
+            "- 끝나면 ripple_get_report 로 분석서를 받아 사용자에게 요약해 주세요.");
+
+    /** 시작 문구 — MCP 프롬프트 메뉴와 대시보드 '복사' 버튼이 같은 문장을 쓴다. */
+    public static String startPrompt(String request) {
+        String r = request == null ? "" : request.strip();
+        boolean isId = r.matches("CR-\\d{3}");
+        return "리플(ripple MCP)로 아래 변경 요청의 영향도를 분석해 줘.\n\n"
+                + (isId ? "CR 번호: " + r + " → ripple_start_session(crId=\"" + r + "\")"
+                        : "요청: " + r + "\n→ ripple_start_session(request=위 문장 그대로)")
+                + "\n\n각 단계 instruction 을 따라 ripple_submit 으로 제출하고, 거부되면 사유대로 고쳐 다시 내. "
+                + "끝나면 ripple_get_report 로 분석서를 받아 영향 범위·계약 범위·위험도·참고 소요·확인 필요 사항을 요약해 줘.";
+    }
+
     /** 요청 하나 처리. 알림(id 없음)은 null. */
     public JsonNode handle(JsonNode req) {
         String method = Json.text(req, "method");
@@ -69,12 +91,41 @@ public final class McpServer {
                 ObjectNode result = resp.putObject("result");
                 String pv = Json.text(params, "protocolVersion");
                 result.put("protocolVersion", pv == null ? DEFAULT_PROTOCOL : pv);
-                result.putObject("capabilities").putObject("tools");
+                ObjectNode caps = result.putObject("capabilities");
+                caps.putObject("tools");
+                caps.putObject("prompts");
                 ObjectNode info = result.putObject("serverInfo");
                 info.put("name", "ripple");
                 info.put("version", version);
-                result.put("instructions", "Ripple CR 영향도 분석 하네스. ripple_list_crs → ripple_start_session → "
-                        + "ripple_get_status 의 instruction 대로 단계별 ripple_submit. 근거 없는 내용은 지어내지 마세요.");
+                result.put("instructions", INSTRUCTIONS);
+            }
+            case "prompts/list" -> {
+                ArrayNode list = resp.putObject("result").putArray("prompts");
+                ObjectNode pr = list.addObject();
+                pr.put("name", PROMPT_NAME);
+                pr.put("title", "리플: 변경 영향 분석");
+                pr.put("description", "바꾸고 싶은 내용을 한두 문장으로 적으면 영향 범위·계약 범위·위험도·소요 근거를 분석합니다. CR 번호·양식 몰라도 됩니다.");
+                ArrayNode a = pr.putArray("arguments");
+                ObjectNode arg = a.addObject();
+                arg.put("name", "request");
+                arg.put("description", "무엇을 어떻게 바꾸고 싶은지 (예: 골드 위에 VIP 등급을 하나 더 만들고 싶어요) 또는 CR 번호(CR-001)");
+                arg.put("required", true);
+            }
+            case "prompts/get" -> {
+                if (!PROMPT_NAME.equals(Json.text(params, "name"))) {
+                    ObjectNode e = resp.putObject("error");
+                    e.put("code", -32602);
+                    e.put("message", "없는 프롬프트: " + Json.text(params, "name"));
+                    break;
+                }
+                String request = Json.text(params.path("arguments"), "request");
+                ObjectNode result = resp.putObject("result");
+                result.put("description", "리플 변경 영향 분석");
+                ObjectNode msg = result.putArray("messages").addObject();
+                msg.put("role", "user");
+                ObjectNode c = msg.putObject("content");
+                c.put("type", "text");
+                c.put("text", startPrompt(request));
             }
             case "ping" -> resp.putObject("result");
             case "tools/list" -> {

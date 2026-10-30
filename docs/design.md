@@ -23,6 +23,7 @@
 | CANDIDATE_COVERAGE | TRACE | 필수 후보는 impacts 에 넣거나 excluded 에 사유 |
 | REQUIREMENT_EXISTS | SCOPE | 요구사항 ID 실존 |
 | QUOTE_MATCH | SCOPE | 인용이 기준선 원문의 일부와 정확히 일치, IN_SCOPE/CHANGE 는 1건 이상 |
+| KNOWLEDGE_QUOTE | SCOPE/IMPROVE | 지식 문서 인용(knowledgeRefs)이 승인 문서·실제 줄·원문 글자 그대로 |
 
 ## 위험도 (rules/risk-rules.yaml)
 

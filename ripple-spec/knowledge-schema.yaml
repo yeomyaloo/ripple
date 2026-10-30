@@ -19,3 +19,11 @@ search:
   titleBoost: 2.0                # 제목 토큰 가중
   metaBoost: 1.5                 # 메타데이터(aliases·codeTokens·changeTypes) 토큰 가중
   topK: 5
+
+# 유사 과거 CR — EFFORT_BASIS 에서 하네스가 자동으로 찾아 실적 범위를 병기 (참고값, 계산식은 바꾸지 않음)
+precedent:
+  k: 3                           # 최대 건수
+  minScore: 10.0                 # 이 점수 미만은 '유사 사례 없음'
+  relativeToTop: 0.6             # 1위 점수의 60% 미만은 버림 (억지 유사 방지)
+  gapWarnLow: 0.5                # 실적 중앙값 < 참고 최소 × 0.5 → 정합성 경고 C9
+  gapWarnHigh: 1.5               # 실적 중앙값 > 참고 최대 × 1.5 → 정합성 경고 C9

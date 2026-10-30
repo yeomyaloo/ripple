@@ -66,6 +66,12 @@ export interface Impact {
 }
 
 export interface RiskFactor { id: string; name: string; score: number; basis: string }
+export interface KnowledgeRef { docId: string; evidence: string; quote: string; use?: string }
+export interface Precedent {
+  docId: string; title: string; score: number; level: 'PRECEDENT'; changeTypes: string[];
+  actualMd: number | null; risk: string; defectsAfter: number | null; evidence: string; lesson?: string; lessonEvidence?: string;
+}
+export interface Precedents { items: Precedent[]; n: number; gap: 'WITHIN' | 'BELOW' | 'ABOVE' | 'NONE'; note: string; min?: number; max?: number; median?: number }
 export interface EffortLine { item: string; type: string; min: number; max: number }
 export interface Role { id: string; name: string; share: number; min: number; max: number; unitPricePerMd: string | null }
 
@@ -85,8 +91,8 @@ export interface Session {
     policyConstant?: string | null; newPolicyValue?: string | null; externalSystems?: string[]; questions?: string[];
   };
   trace?: { impacts: Impact[]; excluded: { target: string; reason: string }[] };
-  scope?: { decision: Scope; requirementIds: string[]; quotes: { requirementId: string; text: string }[]; rationale: string };
-  improve?: { suggestions: { title: string; detail: string }[] };
+  scope?: { decision: Scope; requirementIds: string[]; quotes: { requirementId: string; text: string }[]; rationale: string; knowledgeRefs?: KnowledgeRef[] };
+  improve?: { suggestions: { title: string; detail: string }[]; knowledgeRefs?: KnowledgeRef[] };
   candidates?: { key: string; kind: string; target: string; enforced: boolean; evidence: string; reasons: string[] }[];
   evidenceLevels?: Record<string, 'L1' | 'L2' | 'L3' | 'NEW'>;
   artifacts?: { rule: string; requirements: string[]; screens: string[]; tcs: string[]; regressionTcs: string[]; programs: string[] };
@@ -94,6 +100,7 @@ export interface Session {
   effort?: {
     lines: EffortLine[]; subtotalMin: number; subtotalMax: number; bufferMin: number; bufferMax: number;
     min: number; max: number; roles: Role[]; external: boolean; externalNote?: string; basis: string[];
+    precedents?: Precedents;
   };
   coherence?: { warnings: { code: string; message: string }[]; blanks: number };
   accuracy?: {
@@ -105,6 +112,7 @@ export interface Session {
   submissions: number;
   rejections: Record<string, number>;
   rejectionLog: string[];
+  prompts?: Record<string, string>;
   phases: Phase[];
 }
 
@@ -154,11 +162,14 @@ export interface UploadResult {
   hasGold: boolean;
 }
 
-async function call<T>(method: 'GET' | 'POST', path: string, body?: BodyInit): Promise<T> {
+export interface DraftInput { text: string; department?: string; requester?: string; desiredDate?: string; urgency?: string }
+export interface DraftResult extends SessionSummary { cr: Record<string, unknown>; instruction: string; continuePrompt: string }
+
+async function call<T>(method: 'GET' | 'POST', path: string, body?: BodyInit, contentType = 'application/octet-stream'): Promise<T> {
   const res = await fetch(path, {
     method,
     body,
-    headers: body ? { 'Content-Type': 'application/octet-stream' } : undefined,
+    headers: body ? { 'Content-Type': contentType } : undefined,
   });
   const json = await res.json().catch(() => ({ error: `응답을 읽을 수 없습니다 (${res.status})` }));
   if (!res.ok || (json && typeof json === 'object' && 'error' in json)) {
@@ -180,7 +191,8 @@ export const api = {
   decisions: (session?: string, limit = 300) =>
     call<Decision[]>('GET', `/api/decisions?limit=${limit}${session ? `&session=${q(session)}` : ''}`),
   replay: (cr: string) => call<{ count: number; sessions: SessionSummary[] }>('POST', `/api/replay?cr=${q(cr)}`),
-  start: (cr: string) => call<SessionSummary & { next: string }>('POST', `/api/start?cr=${q(cr)}`),
+  start: (cr: string) => call<SessionSummary & { next: string; chatPrompt: string; continuePrompt: string }>('POST', `/api/start?cr=${q(cr)}`),
+  draft: (body: DraftInput) => call<DraftResult>('POST', '/api/draft', JSON.stringify(body), 'application/json'),
   apiRun: (cr: string) => call<{ sessionId: string; completed: boolean; inputTokens: number; outputTokens: number }>(
     'POST', `/api/api-run?cr=${q(cr)}`),
   upload: (file: File) => call<UploadResult>('POST', `/api/upload?name=${q(file.name)}`, file),

@@ -1,16 +1,21 @@
-# MCP 도구 12종 — 채팅 모드(MCP)와 API 모드가 같은 정의·같은 구현(RippleTools)을 쓴다.
+# MCP 도구 14종 — 채팅 모드(MCP)와 API 모드가 같은 정의·같은 구현(RippleTools)을 쓴다.
 version: "1.0"
 tools:
   - name: ripple_list_crs
     description: 분석 가능한 CR 목록(번호·제목·긴급도)을 돌려준다.
     input: {type: object, properties: {}}
   - name: ripple_start_session
-    description: CR 분석 세션을 시작한다. INTAKE(양식 검증)를 하네스가 수행하고 다음 단계(INTENT)와 CR 원문을 돌려준다.
+    description: CR 분석 세션을 시작한다. CR 번호가 없으면 사용자가 말한 문장을 request 로 그대로 넘긴다 — 하네스가 요청서 초안(CR-901~)을 만든다. INTAKE 후 다음 단계(INTENT)의 지시문(이번 CR 맥락 포함)을 돌려준다.
     input:
       type: object
       properties:
         crId: {type: string, description: "CR 번호 (예: CR-001) 또는 xlsx/json 파일 경로"}
-      required: [crId]
+        request: {type: string, description: "CR 번호가 없을 때 — 사용자가 말한 변경 요청 문장 그대로"}
+        title: {type: string, description: "알면 — 요청 제목"}
+        department: {type: string, description: "알면 — 요청 부서"}
+        requester: {type: string, description: "알면 — 요청자"}
+        desiredDate: {type: string, description: "알면 — 희망 완료일 YYYY-MM-DD"}
+        urgency: {type: string, enum: [상, 중, 하]}
   - name: ripple_get_status
     description: 세션의 현재 단계, 완료 단계, 거부 횟수, 단계 지시문(prompt)을 돌려준다.
     input:
@@ -84,3 +89,21 @@ tools:
       properties:
         sessionId: {type: string}
       required: [sessionId]
+  - name: ripple_similar_crs
+    description: 유사 과거 CR(실적 MD·사후 위험도·반영 후 결함·회고)을 찾는다. sessionId 를 주면 CR 원문과 INTENT 로, text 를 주면 그 문장으로 찾는다. 결과의 evidence·quote 를 knowledgeRefs 에 그대로 쓴다.
+    input:
+      type: object
+      properties:
+        sessionId: {type: string}
+        text: {type: string}
+        changeTypes: {type: array, items: {type: string}}
+        k: {type: integer}
+  - name: ripple_search_docs
+    description: 승인된 지식 문서(과거 CR·용어집·회의록·계약)를 검색한다(BM25). 결과마다 출처 evidence(knowledge/...md:줄)와 원문 quote 를 준다. 인용은 quote 를 그대로 쓴다.
+    input:
+      type: object
+      properties:
+        query: {type: string}
+        type: {type: string, enum: [past-cr, glossary, minutes, contract]}
+        k: {type: integer}
+      required: [query]

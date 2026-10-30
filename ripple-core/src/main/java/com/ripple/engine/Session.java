@@ -36,6 +36,8 @@ public class Session {
     public int submissions;
     public Map<String, Integer> rejections = new LinkedHashMap<>();
     public List<String> rejectionLog = new ArrayList<>();
+    /** 단계별로 AI 에게 실제로 준 지시문 (PromptComposer 가 조립, 마지막 판). */
+    public Map<String, String> prompts = new LinkedHashMap<>();
 
     @JsonIgnore
     public boolean isComplete() {

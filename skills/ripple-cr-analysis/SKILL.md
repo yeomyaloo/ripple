@@ -3,7 +3,7 @@ name: ripple-cr-analysis
 description: 변경요청(CR) 요청서를 받아 영향 범위·계약 범위·위험도·추가 소요 근거를 담은 영향도 분석서를 만든다. Ripple MCP 서버(ripple.jar mcp)의 하네스가 단계 순서와 검증을 강제한다.
 ---
 
-<!-- 자동 생성: `java -jar ripple-core/target/ripple.jar export-skill` · spec eb44c2ba506c7d13 · 손으로 고치지 마세요 -->
+<!-- 자동 생성: `java -jar ripple-core/target/ripple.jar export-skill` · spec 6e122fe21771da89 · 손으로 고치지 마세요 -->
 
 # Ripple — CR 영향도 분석
 
@@ -29,18 +29,18 @@ MCP 서버 등록 (Claude 데스크톱 `claude_desktop_config.json` 또는 Claud
 | 1 | INTAKE CR 접수 | 하네스 | CR 표준 JSON | CR_TEMPLATE |
 | 2 | INTENT 의도 해석 | **나(에이전트)** | 변경유형·키워드·외부연계·확인사항 | SCHEMA |
 | 3 | TRACE 영향 추적 | **나(에이전트)** | 영향 소스·SQL·화면·테이블·공통코드 + 필수 후보 제외 사유 | SCHEMA, TARGET_EXISTS, EVIDENCE_EXISTS, EVIDENCE_VALID, CANDIDATE_COVERAGE |
-| 4 | SCOPE 계약 범위 판정 | **나(에이전트)** | IN_SCOPE/CHANGE/NEW + 요구사항 원문 인용 | SCHEMA, REQUIREMENT_EXISTS, QUOTE_MATCH |
+| 4 | SCOPE 계약 범위 판정 | **나(에이전트)** | IN_SCOPE/CHANGE/NEW + 요구사항 원문 인용 (+ 계약·회의록 인용) | SCHEMA, REQUIREMENT_EXISTS, QUOTE_MATCH, KNOWLEDGE_QUOTE |
 | 5 | ARTIFACT_MAP 산출물 매핑 | 하네스 | 수정 대상 요구사항·화면설계·TC·회귀 TC |  |
 | 6 | RISK 위험도 | 하네스 | 상/중/하 + 요인별 점수 |  |
-| 7 | EFFORT_BASIS 추가 소요 근거 | 하네스 | 참고 MD 범위·역할 배분·비용 근거 (총액은 사람이 확정) |  |
-| 8 | IMPROVE 개선 방향 | **나(에이전트)** | 개선 의견(참고) | SCHEMA |
-| 9 | COHERENCE 정합성 점검 | 하네스 | [확인 필요] 빈칸 수, 단계 간 모순 — 경고만 |  |
+| 7 | EFFORT_BASIS 추가 소요 근거 | 하네스 | 참고 MD 범위·역할 배분·비용 근거 + 유사 과거 CR 실적 (총액은 사람이 확정) |  |
+| 8 | IMPROVE 개선 방향 | **나(에이전트)** | 개선 의견(참고) — 과거 CR 회고 반영 | SCHEMA, KNOWLEDGE_QUOTE |
+| 9 | COHERENCE 정합성 점검 | 하네스 | [확인 필요] 빈칸 수, 단계 간 모순 9종(유사 실적 차이 포함) — 경고만 |  |
 | 10 | REPORT 영향도 분석서 | 하네스 | Markdown 분석서 + 지표 + 분석 저널 |  |
 
 ## 도구
 
 - `ripple_list_crs` — 분석 가능한 CR 목록(번호·제목·긴급도)을 돌려준다.
-- `ripple_start_session` — CR 분석 세션을 시작한다. INTAKE(양식 검증)를 하네스가 수행하고 다음 단계(INTENT)와 CR 원문을 돌려준다.
+- `ripple_start_session` — CR 분석 세션을 시작한다. CR 번호가 없으면 사용자가 말한 문장을 request 로 그대로 넘긴다 — 하네스가 요청서 초안(CR-901~)을 만든다. INTAKE 후 다음 단계(INTENT)의 지시문(이번 CR 맥락 포함)을 돌려준다.
 - `ripple_get_status` — 세션의 현재 단계, 완료 단계, 거부 횟수, 단계 지시문(prompt)을 돌려준다.
 - `ripple_submit` — 현재 에이전트 단계(INTENT/TRACE/SCOPE/IMPROVE)의 결과를 제출한다. 게이트에서 거부되면 사유 목록을 돌려주니 고쳐서 다시 제출한다. 하네스 단계는 자동 실행된다.
 - `ripple_impact_candidates` — INTENT 결과로 정적 분석 그래프에서 영향 후보를 뽑는다. enforced=true 인 필수 후보는 TRACE 에 넣거나 excluded 에 사유를 적어야 통과한다.
@@ -51,6 +51,8 @@ MCP 서버 등록 (Claude 데스크톱 `claude_desktop_config.json` 또는 Claud
 - `ripple_get_requirements` — 요구사항 기준선을 돌려준다. query 가 있으면 ID·분류·내용으로 거른다. 인용은 여기서 받은 원문 그대로 써야 한다.
 - `ripple_get_artifacts` — 화면설계서·프로그램목록·테이블정의서·TC·RTM 색인을 요약해 돌려준다(kind 로 선택).
 - `ripple_get_report` — 완료된 세션의 영향도 분석서(Markdown)와 지표를 돌려준다.
+- `ripple_similar_crs` — 유사 과거 CR(실적 MD·사후 위험도·반영 후 결함·회고)을 찾는다. sessionId 를 주면 CR 원문과 INTENT 로, text 를 주면 그 문장으로 찾는다. 결과의 evidence·quote 를 knowledgeRefs 에 그대로 쓴다.
+- `ripple_search_docs` — 승인된 지식 문서(과거 CR·용어집·회의록·계약)를 검색한다(BM25). 결과마다 출처 evidence(knowledge/...md:줄)와 원문 quote 를 준다. 인용은 quote 를 그대로 쓴다.
 
 ## 지시문
 
@@ -65,6 +67,7 @@ MCP 서버 등록 (Claude 데스크톱 `claude_desktop_config.json` 또는 Claud
 4. 위험도·소요·금액은 계산하지 않습니다. 하네스가 규칙으로 계산합니다.
 5. 거부되면 사유를 읽고 고쳐서 다시 제출합니다. 거부 횟수는 지표로 기록됩니다.
 6. 모르는 것은 지어내지 말고 `[확인 필요]` 로 남깁니다.
+7. 지식 문서(과거 CR·회의록·계약·용어집)는 `ripple_search_docs`·`ripple_similar_crs` 로 찾고, 인용할 때는 결과의 `evidence`·`quote` 를 **그대로** `knowledgeRefs` 에 넣습니다. 지식 문서는 참고 근거(PRECEDENT)이며, 계약 범위 판정의 주 근거는 요구사항 기준선입니다.
 
 ### INTENT — 의도 해석
 
@@ -97,14 +100,17 @@ CR 요청서(일상어)를 읽고 무엇을 바꾸려는지 정리합니다.
 - CHANGE: 기준선 요구사항 내용 변경
 - NEW: 기준선에 없는 기능
 
-제출 형식: `{decision, requirementIds, quotes: [{requirementId, text}], rationale}`
+제출 형식: `{decision, requirementIds, quotes: [{requirementId, text}], rationale, knowledgeRefs?}`
 - IN_SCOPE/CHANGE 는 근거 요구사항 원문 인용이 1건 이상 필요합니다. 인용은 원문의 일부를 **그대로** 복사합니다.
 - NEW 는 관련 요구사항이 없음을 rationale 에 적습니다.
+- 계약 조항(무상 하자보수 범위 등)이나 회의록 합의가 판정에 영향을 주면 `ripple_search_docs` 로 찾아 `knowledgeRefs: [{docId, evidence, quote, use}]` 로 덧붙입니다. `quote` 는 그 줄의 원문 그대로여야 합니다(KNOWLEDGE_QUOTE).
+- 비슷한 과거 CR 의 판정은 `ripple_similar_crs` 로 참고할 수 있습니다. 단, 판정의 주 근거는 기준선 원문입니다.
 
 ### IMPROVE — 개선 방향 (참고 의견)
 
 이번 변경을 하면서 함께 고려할 구조 개선·위험 완화를 1~3개 제안합니다.
-제출 형식: `{suggestions: [{title, detail}]}` — 사실(분석 결과)에 근거하고, 비용·일정은 쓰지 않습니다.
+제출 형식: `{suggestions: [{title, detail}], knowledgeRefs?}` — 사실(분석 결과)에 근거하고, 비용·일정은 쓰지 않습니다.
+- `ripple_similar_crs` 로 유사 과거 CR 의 **회고**(반영 후 결함 원인)를 확인하고, 같은 실수를 막는 제안을 우선합니다. 인용하면 `knowledgeRefs` 에 `evidence`·`quote` 를 그대로 넣습니다.
 
 ## 규칙 요약
 

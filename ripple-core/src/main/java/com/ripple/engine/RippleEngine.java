@@ -99,7 +99,7 @@ public final class RippleEngine {
 
     public synchronized Gates gates() {
         if (gates == null) {
-            gates = new Gates(spec, index(), graph());
+            gates = new Gates(spec, index(), graph(), this::knowledge);
         }
         return gates;
     }
@@ -139,9 +139,46 @@ public final class RippleEngine {
         s.completedPhases.add("INTAKE");
         s.phase = nextAfter("INTAKE");
         sessions.put(s.id, s);
-        decisions.record(now(), s.id, "INTAKE", "ACCEPT", "CR 양식 검증 통과", crRef, "다음 " + s.phase);
+        decisions.record(now(), s.id, "INTAKE", "ACCEPT", s.cr.path("draft").asBoolean(false)
+                ? "자유 문장 → 요청서 초안 (빈칸 " + s.cr.path("missingFields").size() + ")" : "CR 양식 검증 통과", crRef, "다음 " + s.phase);
+        instruction(s);
         persist(s);
         return s;
+    }
+
+    /**
+     * 자유 문장으로 시작 — 하네스가 요청서 초안(CR-901~)을 만들어 work/drafts 에 저장하고 같은 INTAKE 를 거친다.
+     * hints: 아는 칸(title·department·requester·desiredDate·urgency·reason)
+     */
+    public Session startFromText(String text, Map<String, String> hints, String mode) {
+        java.util.Set<String> used = new java.util.HashSet<>();
+        Path drafts = workDir.resolve("drafts");
+        for (Path dir : List.of(spec.crPath("cases"), drafts)) {
+            if (Files.isDirectory(dir)) {
+                try (var st = Files.list(dir)) {
+                    st.forEach(p -> used.add(p.getFileName().toString().replaceAll("\\.(json|xlsx)$", "")));
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }
+        }
+        ObjectNode cr = CrDrafter.draft(text, hints, ZonedDateTime.now(clock).toLocalDate(), used);
+        Path file = drafts.resolve(Json.text(cr, "crId") + ".json");
+        Json.write(file, cr);
+        return start(file.toString(), mode);
+    }
+
+    /** 현재 단계 지시문 — 고정 지시문 + 이번 CR 맥락 (조립해 세션에 남긴다). */
+    public String instruction(Session s) {
+        if (s.isComplete()) {
+            return "분석 완료 — ripple_get_report 로 분석서를 확인하세요";
+        }
+        if (!spec.isAgentPhase(s.phase)) {
+            return spec.promptFor(s.phase);
+        }
+        String text = new PromptComposer(this).compose(s.phase, s);
+        s.prompts.put(s.phase, text);
+        return text;
     }
 
     public Session get(String id) {
@@ -203,7 +240,8 @@ public final class RippleEngine {
             r.phase = phase;
             r.nextPhase = s.phase;
             r.completed = s.isComplete();
-            r.instruction = s.isComplete() ? "분석 완료 — ripple_get_report 로 분석서를 확인하세요" : spec.promptFor(s.phase);
+            r.instruction = instruction(s);
+            persist(s);
             r.reportPath = s.reportPath;
             r.warnings.addAll(warnings);
             return r;
@@ -219,8 +257,12 @@ public final class RippleEngine {
         }
         decisions.record(now(), s.id, phase, "REJECT", errors.get(0) + (errors.size() > 1 ? " 외 " + (errors.size() - 1) + "건" : ""),
                 "", "거부 " + s.totalRejections() + "회째");
+        SubmitResult r = SubmitResult.reject(s, errors);
+        if (phase != null && phase.equals(s.phase) && spec.isAgentPhase(phase)) {
+            r.instruction = instruction(s);   // 거부 사유가 들어간 지시문으로 다시 조립
+        }
         persist(s);
-        return SubmitResult.reject(s, errors);
+        return r;
     }
 
     private String nextAfter(String phase) {
@@ -237,8 +279,13 @@ public final class RippleEngine {
             switch (p) {
                 case "ARTIFACT_MAP" -> s.artifacts = new ArtifactMapper(index()).map(s.trace, s.scope);
                 case "RISK" -> s.risk = new RiskCalculator(spec.riskRules).calculate(s.intent, s.trace, s.candidates, s.artifacts);
-                case "EFFORT_BASIS" -> s.effort = new EffortCalculator(spec.effortReference, spec.rateCard)
-                        .calculate(s.intent, s.trace, s.artifacts);
+                case "EFFORT_BASIS" -> {
+                    ObjectNode e = new EffortCalculator(spec.effortReference, spec.rateCard).calculate(s.intent, s.trace, s.artifacts);
+                    ObjectNode prec = new com.ripple.harness.PrecedentFinder(knowledge(), spec.knowledgeSchema).find(s.cr, s.intent, e);
+                    e.set("precedents", prec);
+                    ((ArrayNode) e.get("basis")).add("유사 과거 CR(PRECEDENT): " + prec.path("note").asText());
+                    s.effort = e;
+                }
                 case "COHERENCE" -> {
                     s.coherence = new CoherenceChecker().check(s);
                     s.coherence.path("warnings").forEach(w -> warnings.add(w.path("message").asText()));
@@ -283,7 +330,8 @@ public final class RippleEngine {
             case "ARTIFACT_MAP" -> "요구사항 " + s.artifacts.path("requirements").size() + ", 화면 " + s.artifacts.path("screens").size()
                     + ", TC " + s.artifacts.path("tcs").size() + ", 회귀 " + s.artifacts.path("regressionTcs").size();
             case "RISK" -> s.risk.path("level").asText() + " (" + s.risk.path("score").asInt() + "점)";
-            case "EFFORT_BASIS" -> s.effort.path("min").asDouble() + "~" + s.effort.path("max").asDouble() + " MD";
+            case "EFFORT_BASIS" -> s.effort.path("min").asDouble() + "~" + s.effort.path("max").asDouble() + " MD, 유사 실적 "
+                    + s.effort.path("precedents").path("n").asInt() + "건 " + s.effort.path("precedents").path("gap").asText();
             case "COHERENCE" -> "빈칸 " + s.coherence.path("blanks").asInt() + ", 경고 " + s.coherence.path("warnings").size();
             case "REPORT" -> s.reportPath;
             default -> "";

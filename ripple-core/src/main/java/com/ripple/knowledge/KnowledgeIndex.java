@@ -235,6 +235,60 @@ public final class KnowledgeIndex {
         return out.size() > k ? new ArrayList<>(out.subList(0, k)) : out;
     }
 
+    /**
+     * 하네스용 유사 과거 CR — knowledge-schema.yaml precedent 설정(k, minScore, relativeToTop)으로 거른다.
+     * 1위 점수의 일정 비율 미만·절대 점수 미만은 버린다 (억지로 비슷한 사례를 만들지 않는다).
+     */
+    public List<Hit> precedents(String text, List<String> changeTypes) {
+        Map<String, Object> cfg = Yaml.map(schema, "precedent");
+        int k = (int) Yaml.num(cfg, "k", 3);
+        double minScore = Yaml.num(cfg, "minScore", 10.0);
+        double rel = Yaml.num(cfg, "relativeToTop", 0.6);
+        List<Hit> all = similarCrs(text, changeTypes, k);
+        if (all.isEmpty() || all.get(0).score() < minScore) {
+            return List.of();
+        }
+        double top = all.get(0).score();
+        return all.stream().filter(h -> h.score() >= minScore && h.score() >= top * rel).toList();
+    }
+
+    /**
+     * 지식 문서 인용 검사 (KNOWLEDGE_QUOTE) — 문제가 없으면 null.
+     * docId 가 승인 문서이고, evidence 가 그 문서의 실제 줄이며, quote 가 그 줄 원문의 일부인지.
+     */
+    public String quoteError(String docId, String evidence, String quote) {
+        KnowledgeDoc d = docId == null ? null : get(docId);
+        if (d == null) {
+            return "지식 문서가 없습니다: " + docId;
+        }
+        if (!indexed.contains(d)) {
+            return docId + " 는 승인(approved) 문서가 아닙니다 (상태 " + d.status + ") — 인용할 수 없습니다";
+        }
+        int c = evidence == null ? -1 : evidence.lastIndexOf(':');
+        if (c <= 0 || !evidence.substring(0, c).equals(d.path)) {
+            return "근거 경로가 " + docId + " 문서와 다릅니다 — " + d.path + ":줄 형식이어야 합니다 (받은 값 " + evidence + ")";
+        }
+        int line;
+        try {
+            line = Integer.parseInt(evidence.substring(c + 1).trim());
+        } catch (NumberFormatException e) {
+            return "줄 번호가 숫자가 아닙니다: " + evidence;
+        }
+        if (line < d.bodyStartLine || line > d.lines.size()) {
+            return "줄 번호 범위 오류: " + d.path + " 본문은 " + d.bodyStartLine + "~" + d.lines.size() + "줄인데 " + line + "줄을 근거로 들었습니다";
+        }
+        String original = d.lines.get(line - 1);
+        String nq = norm(quote);
+        if (nq.length() < 5 || !norm(original).contains(nq)) {
+            return evidence + " 인용이 원문과 다릅니다. 원문 그대로 옮겨 주세요 — 원문: \"" + original.replaceFirst("^[-*]\\s*", "").trim() + "\"";
+        }
+        return null;
+    }
+
+    private static String norm(String s) {
+        return s == null ? "" : s.replaceAll("\\s+", " ").trim();
+    }
+
     private static double round(double v) {
         return Math.round(v * 1000.0) / 1000.0;
     }

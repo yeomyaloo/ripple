@@ -1,6 +1,71 @@
 import { useRef, useState } from 'react';
-import { api, type UploadResult } from '../api';
-import { ErrorNote } from '../components/ui';
+import { api, type DraftResult, type UploadResult } from '../api';
+import { ErrorNote, Markdown } from '../components/ui';
+import { CopyBox } from './SessionPage';
+
+const EXAMPLES = [
+  '골드 위에 VIP 등급을 하나 더 만들 건데 어디어디 바뀌는지 찾아 주세요',
+  '무료배송 기준을 5만원에서 3만원으로 낮추려고 해요. 영향 범위랑 공수 좀 봐 주세요',
+  '회원 목록에서 엑셀로 내려받는 버튼이 있으면 좋겠어요',
+];
+
+/** 자유 문장 접수 — 양식·CR 번호 몰라도 한두 문장이면 하네스가 요청서 초안을 만들고 세션을 연다. */
+function FreeText() {
+  const [text, setText] = useState('');
+  const [dept, setDept] = useState('');
+  const [urgency, setUrgency] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [res, setRes] = useState<DraftResult | null>(null);
+  const submit = async () => {
+    setBusy(true);
+    setErr(null);
+    setRes(null);
+    try {
+      setRes(await api.draft({ text, department: dept || undefined, urgency: urgency || undefined }));
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const missing = (res?.cr.missingFields as string[] | undefined) ?? [];
+  return (
+    <div className="card freetext">
+      <h2>그냥 적어 주세요</h2>
+      <p className="sub">양식·CR 번호를 몰라도 됩니다. 무엇을 바꾸고 싶은지 한두 문장이면 하네스가 요청서 초안을 만들고 분석을 시작합니다. 모르는 칸은 [확인 필요]로 남깁니다.</p>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="예: 골드 위에 VIP 등급을 하나 더 만들 건데 어디어디 바뀌는지 찾아 주세요" aria-label="변경 요청" />
+      <div className="examples">
+        {EXAMPLES.map((x) => <button key={x} className="btn sm" onClick={() => setText(x)}>{x.length > 26 ? x.slice(0, 25) + '…' : x}</button>)}
+      </div>
+      <div className="row">
+        <input type="search" placeholder="요청 부서 (알면)" value={dept} onChange={(e) => setDept(e.target.value)} aria-label="요청 부서" />
+        <select value={urgency} onChange={(e) => setUrgency(e.target.value)} aria-label="긴급도">
+          <option value="">긴급도 (모르면 중)</option><option value="상">상</option><option value="중">중</option><option value="하">하</option>
+        </select>
+        <button className="btn primary" disabled={busy || text.trim().length < 10} onClick={submit}>
+          {busy ? <span className="spin" /> : '＋'} 요청서 초안 만들고 분석 시작
+        </button>
+      </div>
+      {err && <ErrorNote error={err} />}
+      {res && (
+        <div style={{ marginTop: 14 }}>
+          <div className="note okn">
+            ✓ 요청서 초안 <b>{res.crId}</b> “{String(res.cr.title)}” — 세션 <code>{res.sessionId}</code> 을 열었습니다.
+            {missing.length > 0 && <> 빈칸 [확인 필요]: {missing.join(', ')}</>}
+          </div>
+          <p className="sub" style={{ marginTop: 12 }}>Claude(채팅 모드, 리플 MCP 연결)에 붙여넣으면 이어서 분석합니다</p>
+          <CopyBox label="Claude 에 붙여넣기" text={res.continuePrompt} />
+          <details style={{ marginTop: 10 }}>
+            <summary className="ink2" style={{ cursor: 'pointer' }}>AI 에게 줄 첫 지시문 보기 (이번 CR 맥락 자동 조립)</summary>
+            <Markdown text={res.instruction} />
+          </details>
+          <p style={{ marginTop: 10 }}><a href={`#/session/${encodeURIComponent(res.sessionId)}`}>세션 화면 열기 →</a></p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const FIELDS: [string, string][] = [
   ['crId', 'CR 번호'], ['title', '제목'], ['department', '요청 부서'], ['requester', '요청자'], ['requestDate', '요청일'],
@@ -13,7 +78,7 @@ export function IntakePage({ apiKey }: { apiKey: boolean }) {
   const [res, setRes] = useState<UploadResult | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [started, setStarted] = useState<{ sessionId: string; next: string } | null>(null);
+  const [started, setStarted] = useState<{ sessionId: string; next: string; continuePrompt: string } | null>(null);
 
   const send = async (f?: File | null) => {
     if (!f) return;
@@ -40,7 +105,7 @@ export function IntakePage({ apiKey }: { apiKey: boolean }) {
         window.location.hash = `#/session/${encodeURIComponent(r.sessions[0].sessionId)}`;
       } else if (kind === 'start') {
         const r = await api.start(res.file);
-        setStarted({ sessionId: r.sessionId, next: r.next });
+        setStarted({ sessionId: r.sessionId, next: r.next, continuePrompt: r.continuePrompt });
       } else {
         const r = await api.apiRun(res.file);
         if (r.sessionId) window.location.hash = `#/session/${encodeURIComponent(r.sessionId)}`;
@@ -57,10 +122,13 @@ export function IntakePage({ apiKey }: { apiKey: boolean }) {
       <div className="head">
         <div>
           <h1>CR 접수·실행</h1>
-          <p>CR 요청서(xlsx 양식 또는 json)를 올리면 INTAKE 게이트로 양식을 검증하고 분석을 시작합니다.</p>
+          <p>그냥 문장으로 적거나, 요청서(xlsx 양식 또는 json)를 올리면 INTAKE 게이트로 검증하고 분석을 시작합니다.</p>
         </div>
       </div>
 
+      <FreeText />
+
+      <h2 style={{ fontSize: 15, margin: '22px 0 10px' }}>요청서 파일이 있으면</h2>
       <div className="grid g2">
         <div>
           <div
@@ -119,8 +187,8 @@ export function IntakePage({ apiKey }: { apiKey: boolean }) {
               </div>
               {started && (
                 <div className="note okn" style={{ marginTop: 12 }}>
-                  세션 <code>{started.sessionId}</code> 을 열었습니다 (현재 INTENT 단계).<br />
-                  {started.next}<br />
+                  세션 <code>{started.sessionId}</code> 을 열었습니다 (현재 INTENT 단계). Claude 에 아래 문구를 붙여넣으세요.<br />
+                  <div style={{ marginTop: 8 }}><CopyBox label="Claude 에 붙여넣기" text={started.continuePrompt} /></div>
                   <a href={`#/session/${encodeURIComponent(started.sessionId)}`}>세션 화면 열기 →</a>
                 </div>
               )}

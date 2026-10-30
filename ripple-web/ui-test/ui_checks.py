@@ -142,6 +142,16 @@ class Run:
             if t in files:
                 self.shot(page, files[t], f"세션 상세 — {t}", full=True)
 
+        def precedent():
+            page.get_by_role("tab", name="위험도·소요").click()
+            card = page.locator(".card", has_text="유사 과거 CR 실적")
+            card.wait_for(timeout=3000)
+            n = card.locator("tbody tr").count()
+            assert n >= 1, "유사 과거 CR 0건"
+            assert card.locator(".prec-dot").count() >= 1, "실적 점 없음"
+            return f"유사 과거 CR {n}건 · 실적 vs 참고 범위 표시"
+        self.check("UI-06h", "세션 상세", "유사 과거 CR 실적(PRECEDENT) 카드", precedent)
+
         def log():
             self.go(page, "#/log")
             total = page.locator("main tbody tr").count()
@@ -162,6 +172,21 @@ class Run:
             return "10단계 버튼 → TRACE 지침·게이트·도구 표시"
         self.check("UI-08", "하네스 지침", "단계별 지침 전환", guide)
         self.shot(page, "09-harness-guide.png", "하네스 지침 — 10단계, 단계별 게이트·도구·지시문", full=True)
+
+        def free_text():
+            self.go(page, "#/intake")
+            page.get_by_label("변경 요청").fill("골드 위에 VIP 등급을 하나 더 만들 건데 어디어디 바뀌는지 찾아 주세요")
+            page.get_by_role("button", name="요청서 초안 만들고 분석 시작").click()
+            page.get_by_text("요청서 초안").first.wait_for(timeout=8000)
+            page.locator(".note.okn", has_text="CR-9").wait_for(timeout=8000)
+            box = page.locator(".copybox pre").first.inner_text()
+            assert "ripple_get_status" in box, box[:80]
+            page.locator("summary", has_text="첫 지시문").click()
+            body = page.locator(".freetext").inner_text()
+            assert "MemberGrade" in body, "용어집 코드 용어가 지시문에 없음"
+            return "자유 문장 → 요청서 초안 CR-9xx + 붙여넣기 문구 + 맥락 조립 지시문(MemberGrade)"
+        self.check("UI-09a", "CR 접수", "자유 문장 접수 → 초안·세션·복사 문구", free_text)
+        self.shot(page, "10b-intake-freetext.png", "CR 접수 — 그냥 적으면 요청서 초안 + Claude 붙여넣기 문구 + 자동 조립 지시문", full=True)
 
         def intake_ok():
             self.go(page, "#/intake")
