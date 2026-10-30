@@ -40,6 +40,15 @@ export interface SessionSummary {
   riskScore?: number;
   effortMin?: number;
   effortMax?: number;
+  completedAt?: string;
+  draft?: boolean;
+  openQuestions?: number;
+  reviewStatus?: 'DRAFT' | 'APPROVED' | 'REJECTED';
+  reviewer?: string;
+  reviewedAt?: string;
+  finalScope?: Scope;
+  finalRisk?: Level;
+  finalMd?: number;
   impacts?: number;
   warnings?: number;
   blanks?: number;
@@ -113,6 +122,7 @@ export interface Session {
   rejections: Record<string, number>;
   rejectionLog: string[];
   prompts?: Record<string, string>;
+  review?: Review;
   phases: Phase[];
 }
 
@@ -162,6 +172,41 @@ export interface UploadResult {
   hasGold: boolean;
 }
 
+export interface Review {
+  status: 'DRAFT' | 'APPROVED' | 'REJECTED'; reviewer: string; at: string; customer?: string; note?: string;
+  scopeDecision?: Scope; scopeReason?: string; riskLevel?: Level; riskReason?: string; finalMd?: number;
+  unitPrices: Record<string, number>; answers: Record<string, string>;
+  history: { at: string; status: string; reviewer: string; changes: string }[];
+}
+export type ReviewInput = Partial<Omit<Review, 'history' | 'at'>>;
+
+export interface ClientReportData {
+  meta: {
+    project: string; customer: string; crId: string; title: string; department: string; requester: string; requestDate: string;
+    desiredDate: string; urgency: string; content: string; analyzedAt: string; sessionId: string; specHash: string;
+    status: 'DRAFT' | 'APPROVED' | 'REJECTED'; statusLabel: string; reviewer: string; reviewedAt: string; version: string; detail: boolean;
+  };
+  kpis: { key: string; label: string; value: string; unit: string; note: string }[];
+  charts: {
+    impactByKind: { label: string; count: number }[];
+    riskFactors: { name: string; score: number; basis: string }[];
+    effort: { min: number; max: number; final?: number; precedents: { label: string; md: number }[] };
+  };
+  impacts: { kind: string; label: string; items: { name: string; change: string; isNew: boolean; target?: string; evidence?: string; level?: string }[] }[];
+  scope: { decision: Scope; label: string; rationale: string; reviewReason?: string; quotes: { id: string; text: string }[] };
+  risk: { level: Level; label: string; score: number; reviewReason?: string };
+  effort: {
+    min: number; max: number; final?: number; priced: boolean; amountMin?: number; amountMax?: number; external: boolean; externalNote?: string;
+    roles: { name: string; share: number; mdMin: number; mdMax: number; unitPrice?: number; amountMin?: number; amountMax?: number }[];
+    precedents: { n: number; note: string; min?: number; max?: number; median?: number; items: { title: string; actualMd: number | null; docId?: string }[] };
+  };
+  artifacts: { requirements: string[]; screens: string[]; testcases: number; regression: number };
+  confirmations: { question: string; answer: string }[];
+  improvements: { title: string; detail: string }[];
+  note: string;
+  disclaimer: string;
+}
+
 export interface DraftInput { text: string; department?: string; requester?: string; desiredDate?: string; urgency?: string }
 export interface DraftResult extends SessionSummary { cr: Record<string, unknown>; instruction: string; continuePrompt: string }
 
@@ -192,6 +237,12 @@ export const api = {
     call<Decision[]>('GET', `/api/decisions?limit=${limit}${session ? `&session=${q(session)}` : ''}`),
   replay: (cr: string) => call<{ count: number; sessions: SessionSummary[] }>('POST', `/api/replay?cr=${q(cr)}`),
   start: (cr: string) => call<SessionSummary & { next: string; chatPrompt: string; continuePrompt: string }>('POST', `/api/start?cr=${q(cr)}`),
+  review: (id: string, body: ReviewInput) =>
+    call<SessionSummary & { review: Review }>('POST', `/api/review?id=${q(id)}`, JSON.stringify(body), 'application/json'),
+  clientReport: (id: string, detail: boolean) => call<ClientReportData>('GET', `/api/client-report?id=${q(id)}&detail=${detail ? 1 : 0}`),
+  exportUrl: (kind: 'pdf' | 'xlsx', id: string, detail: boolean, section = 'all') =>
+    `/api/export/${kind}?id=${q(id)}&detail=${detail ? 1 : 0}&section=${section}`,
+  logUrl: (id: string) => `/api/export/log?id=${q(id)}`,
   draft: (body: DraftInput) => call<DraftResult>('POST', '/api/draft', JSON.stringify(body), 'application/json'),
   apiRun: (cr: string) => call<{ sessionId: string; completed: boolean; inputTokens: number; outputTokens: number }>(
     'POST', `/api/api-run?cr=${q(cr)}`),

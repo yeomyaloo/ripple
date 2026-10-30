@@ -10,8 +10,8 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-27%20passed-1f8a4c)
-![UI tests](https://img.shields.io/badge/UI%20tests-26%2F26-1f8a4c?logo=playwright&logoColor=white)
+![Unit tests](https://img.shields.io/badge/unit%20tests-30%20passed-1f8a4c)
+![UI tests](https://img.shields.io/badge/UI%20tests-35%2F35-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-14%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
 ![Data](https://img.shields.io/badge/data-100%25%20synthetic-555)
@@ -33,6 +33,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 | "범위 내냐 유상이냐"가 **말싸움**이 된다 | 요구사항 기준선 **원문을 인용**해 판정하고, 인용이 원문과 다르면 거부한다 |
 | 공수가 사람마다 다르다 | 8개 요인 위험도·단위 MD 표로 **같은 CR 이면 같은 숫자** (단가·금액은 사람이 확정) |
 | 비슷한 일을 예전에 얼마나 들였는지 아무도 기억 못 한다 | 과거 CR 실적·회고를 **하네스가 자동으로 찾아 소요 옆에 병기**하고, 차이가 크면 경고한다 |
+| 고객에게 줄 보고서를 따로 만든다 | 담당자가 검토·승인하면 **KPI 화면이 들어간 PDF·엑셀**이 버튼 한 번에 나온다 |
 | 판단 과정이 남지 않는다 | 모든 제출·거부·계산을 **결정 기록·분석 저널**로 남기고, 화면에서 다시 본다 |
 
 ## 숫자로 보면
@@ -42,7 +43,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 <td align="center"><h2>0.98</h2>그래프 후보 재현율<br/><sub>정답 수정 대상 60곳 중 59곳</sub></td>
 <td align="center"><h2>1.00</h2>필수 후보 정밀도<br/><sub>강제한 27곳 모두 정답</sub></td>
 <td align="center"><h2>13/15</h2>위험도 규칙 일치<br/><sub>사람 판정 대비 87%</sub></td>
-<td align="center"><h2>26/26</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
+<td align="center"><h2>35/35</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
 </tr>
 </table>
 
@@ -52,18 +53,18 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![리플 동작 흐름 — 10단계 하네스](docs/assets/ripple-flow.png)
 
-<sub>순서를 건너뛰거나 하네스 단계를 에이전트가 내면 거부되고, 거부 사유가 에이전트에게 돌아가 스스로 고친다.</sub>
+<sub>AI 가 순서를 건너뛰거나 규칙을 어기면 리플이 이유와 함께 돌려보내고, AI 가 고쳐서 다시 냅니다.</sub>
 
 ## 화면
 
 | | |
 |---|---|
-| ![세션 상세](docs/screenshots/00-hero-session.png) | ![위험도·소요](docs/screenshots/thumbs/04-session-risk-effort.png) |
-| **세션 상세** — 10단계 진행, 판정 요약, 근거 수준(L3 그래프 확인) | **위험도·소요** — 8개 요인 점수, 참고 MD 범위, 역할 배분 |
-| ![CR 목록](docs/screenshots/thumbs/02-cr-list.png) | ![하네스 지침](docs/screenshots/thumbs/09-harness-guide.png) |
-| **CR 목록** — 범위 판정·위험도 필터, 건별 재생 | **하네스 지침** — 단계별 지시문·게이트·도구 (스펙 원본 그대로) |
-| ![CR 접수](docs/screenshots/thumbs/10b-intake-freetext.png) | ![다크 테마](docs/screenshots/11-overview-dark.png) |
-| **CR 접수** — 그냥 적으면 요청서 초안 + Claude 붙여넣기 문구 + 자동 조립 지시문 | **다크 테마** · 모바일 대응 |
+| ![고객 보고서](docs/screenshots/thumbs/12-client-report.png) | ![검토·승인](docs/screenshots/thumbs/07b-session-review.png) |
+| **고객 보고서** — KPI·차트 + 본문, 버튼 한 번에 PDF·엑셀 (탭별 내려받기도) | **검토·승인** — 판정 수정(사유 필수)·확정 공수·단가 → 승인하면 '확정' 도장 |
+| ![분석 상세](docs/screenshots/00-hero-session.png) | ![위험도·공수](docs/screenshots/thumbs/04-session-risk-effort.png) |
+| **분석 상세** — 진행 단계, 무상·유상·위험도·공수 요약 | **위험도·공수** — 위험 요인 점수, 공수 범위, 비슷한 과거 요청 실적 |
+| ![CR 접수](docs/screenshots/thumbs/10b-intake-freetext.png) | ![분석 규칙](docs/screenshots/thumbs/09-harness-guide.png) |
+| **CR 접수** — 그냥 적으면 요청서 초안 + Claude 붙여넣기 문구 | **분석 규칙**(개발자 메뉴) — 단계마다 리플이 자동 검사하는 것 |
 
 <sub>스크린샷은 화면 테스트가 자동으로 찍는다 → [화면 테스트 결과](docs/ui-test/ui-test-report.md) · [전체 스크린샷](docs/screenshots/)</sub>
 
@@ -71,9 +72,10 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 | 산출물 | 보기 |
 |---|---|
+| 📄 **고객 보고서 PDF** (승인된 확정본 샘플) | [CR-001 고객 보고서.pdf](docs/samples/CR-001-고객보고서.pdf) — KPI·차트·영향 범위·무상유상·위험도·공수·금액·확인 요청·승인란 |
 | 📑 **영향도 분석서** (자동 생성 샘플) | [CR-001 VIP 등급 신설](docs/samples/CR-001-영향도분석서.md) · [CR-005 카카오페이 결제 추가](docs/samples/CR-005-영향도분석서.md) · [CR-009 회원 목록 엑셀 다운로드](docs/samples/CR-009-영향도분석서.md) |
 | 🖥️ **대시보드** | `java -jar ripple-core/target/ripple.jar dashboard` → http://localhost:8787 · [화면 안내](docs/dashboard.md) |
-| ✅ **화면 테스트 결과** | [26개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
+| ✅ **화면 테스트 결과** | [35개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
 | 🧩 **스킬셋 2종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
 | 📐 **설계·하네스 상세** | [설계 요약](docs/design.md) · [하네스·게이트·지표](docs/harness.md) · [지식 검색(RAG)](docs/knowledge-rag.md) · [채팅 모드](docs/chat-mode.md) |
 

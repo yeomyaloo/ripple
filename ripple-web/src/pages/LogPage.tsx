@@ -3,7 +3,7 @@ import { api } from '../api';
 import { ErrorNote, Loading, useAsync } from '../components/ui';
 
 const DECISION_STYLE: Record<string, string> = { ACCEPT: 'ok', REJECT: 'ng', HARNESS: 'ink2' };
-const DECISION_LABEL: Record<string, string> = { ACCEPT: '✓ 통과', REJECT: '✕ 거부', HARNESS: '⚙ 하네스' };
+const DECISION_LABEL: Record<string, string> = { ACCEPT: '✓ 통과', REJECT: '✕ AI 답변 반려', HARNESS: '⚙ 리플 계산', APPROVED: '✓ 승인', REJECTED: '✕ 반려', DRAFT: '임시 저장', PDF: 'PDF', XLSX: '엑셀' };
 
 export function DecisionTable({ session, filter = '', decision = '' }: { session?: string; filter?: string; decision?: string }) {
   const r = useAsync(() => api.decisions(session, 500), [session]);
@@ -17,7 +17,7 @@ export function DecisionTable({ session, filter = '', decision = '' }: { session
   return (
     <div className="tbl-wrap">
       <table>
-        <thead><tr><th>시각</th>{!session && <th>세션</th>}<th>단계</th><th>결정</th><th>이유</th><th>근거</th><th>결과</th></tr></thead>
+        <thead><tr><th>시각</th>{!session && <th>분석 건</th>}<th>단계</th><th>결정</th><th>이유</th><th>근거</th><th>결과</th></tr></thead>
         <tbody>
           {rows.map((x, i) => (
             <tr key={i}>
@@ -44,16 +44,16 @@ export function LogPage({ session }: { session?: string }) {
     <>
       <div className="head">
         <div>
-          <h1>하네스 기록</h1>
-          <p>모든 접수·제출·거부·계산을 하네스가 자동 기록 (work/decisions.tsv, 최근 500건)</p>
+          <h1>처리 기록</h1>
+          <p>요청 접수부터 AI 판단, 반려, 리플 계산, 담당자 승인, 파일 출력까지 누가 언제 무엇을 했는지 자동으로 남긴 기록입니다 (최근 500건, 지울 수 없음)</p>
         </div>
         <div className="row">
-          <input type="search" placeholder="세션·단계·사유 검색" value={q} onChange={(e) => setQ(e.target.value)} aria-label="기록 검색" />
+          <input type="search" placeholder="CR 번호·단계·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} aria-label="기록 검색" />
           <select value={decision} onChange={(e) => setDecision(e.target.value)} aria-label="결정 필터">
             <option value="">결정 전체</option>
             <option value="ACCEPT">통과</option>
             <option value="REJECT">거부</option>
-            <option value="HARNESS">하네스 계산</option>
+            <option value="HARNESS">리플 계산</option>
           </select>
         </div>
       </div>

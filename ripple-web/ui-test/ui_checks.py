@@ -30,13 +30,15 @@ class Run:
         self.console = []          # 콘솔 error/warning, pageerror
         self.api_fail = []         # /api 4xx·5xx
         self.screens = []          # {file, caption}
+        self.expect_400 = False    # 일부러 잘못 넣는 시험(반려 확인) 동안만 400 응답을 오류로 세지 않음
 
     # ------------------------------------------------------------ 공통
     def watch(self, page: Page):
-        page.on("console", lambda m: self.console.append(f"[{m.type}] {m.text}") if m.type in ("error", "warning") else None)
+        page.on("console", lambda m: self.console.append(f"[{m.type}] {m.text}")
+                if m.type in ("error", "warning") and not (self.expect_400 and "400" in m.text) else None)
         page.on("pageerror", lambda e: self.console.append(f"[pageerror] {e}"))
         page.on("response", lambda r: self.api_fail.append(f"{r.status} {r.request.method} {r.url}")
-                if "/api/" in r.url and r.status >= 400 and not r.url.endswith("/api/upload") else None)
+                if "/api/" in r.url and r.status >= 400 and not r.url.endswith("/api/upload") and not (self.expect_400 and r.status == 400) else None)
 
     def go(self, page: Page, hash_: str):
         page.goto(f"{self.base}/{hash_}")
@@ -49,7 +51,7 @@ class Run:
             detail = fn() or ""
             ok = True
         except Exception as e:  # noqa: BLE001 — 실패 사유를 보고서에 그대로 남긴다
-            ok, detail = False, f"{type(e).__name__}: {str(e).splitlines()[0][:200]}"
+            ok, detail = False, f"{type(e).__name__}: {(str(e).splitlines() or [repr(e)])[0][:200]}"
         self.results.append({"id": id_, "area": area, "name": name, "ok": ok,
                              "detail": str(detail), "ms": int((time.time() - t0) * 1000)})
         print(("  PASS " if ok else "  FAIL ") + f"{id_} {name} {detail}")
@@ -73,17 +75,41 @@ class Run:
     def desktop(self, page: Page):
         print("[데스크톱 1440×900]")
 
-        def overview():
+        def home():
             self.go(page, "#/")
-            assert page.locator("main h1").first.inner_text().strip() == "개요"
-            for h in ["위험도 점수 — 규칙 vs 사람 판정", "계약 범위 판정", "CR별 정확도"]:
+            assert page.locator("main h1").first.inner_text().strip() == "홈"
+            for h in ["지금 할 일", "무상·유상 · 위험도", "최근 분석"]:
                 assert page.get_by_role("heading", name=h).count() > 0, f"'{h}' 영역 없음"
-            n = page.locator("main a[href^='#/session/']").count()
-            assert n >= 15, f"세션 링크 {n}개"
-            return f"지표 카드·차트 표시, 세션 링크 {n}개"
-        self.check("UI-01", "개요", "지표 카드·차트·CR별 정확도 표시", overview)
-        self.shot(page, "00-hero-overview.png", "개요 — 첫 화면")
-        self.shot(page, "01-overview.png", "개요 — 정확도 지표와 위험도 규칙 vs 사람 판정", full=True)
+            kpi = page.locator(".home-kpi").count()
+            assert kpi == 6, f"KPI {kpi}개"
+            todo = page.locator(".todo li").count()
+            assert todo >= 1, "할 일 없음"
+            assert page.locator("main a[href^='#/report/']").count() >= 1, "보고서 링크 없음"
+            body = page.locator("main").inner_text()
+            for word in ["하네스", "INTENT", "TRACE", "재현율", "게이트"]:
+                assert word not in body, f"업무 화면에 개발 용어 '{word}'"
+            return f"업무 KPI {kpi}개 · 할 일 {todo}건 · 개발 용어 없음"
+        self.check("UI-01", "홈", "업무 현황(KPI·할 일·최근 분석), 개발 용어 없음", home)
+        self.shot(page, "00-hero-overview.png", "홈 — 업무 현황")
+        self.shot(page, "01-overview.png", "홈 — 할 일·무상/유상·위험도·최근 분석", full=True)
+
+        def dev_menu():
+            nav = page.locator(".side")
+            assert nav.get_by_text("처리 기록").count() == 0 or not nav.get_by_text("처리 기록").first.is_visible(), "개발자 메뉴가 펼쳐져 있음"
+            nav.get_by_role("button", name="개발자").click()
+            for t in ["처리 기록", "분석 규칙", "품질 지표"]:
+                assert nav.get_by_text(t).first.is_visible(), f"{t} 메뉴 없음"
+            return "개발자 묶음(처리 기록·분석 규칙·품질 지표) 접힘 → 펼침"
+        self.check("UI-01b", "공통", "개발자 메뉴 묶음", dev_menu)
+
+        def quality():
+            self.go(page, "#/quality")
+            for h in ["위험도 — 리플 계산 vs 담당자 판단", "CR별 판정 비교", "수정 위치 찾기 — CR별"]:
+                assert page.get_by_role("heading", name=h).count() > 0, f"'{h}' 영역 없음"
+            assert page.get_by_text("읽는 법").count() > 0
+            return "품질 지표 — 쉬운 설명·읽는 법"
+        self.check("UI-01c", "품질 지표", "정확도 지표를 쉬운 말로", quality)
+        self.shot(page, "01b-quality.png", "품질 지표 — 리플이 얼마나 정확한지 (개발자 메뉴)", full=True)
 
         def crlist():
             self.go(page, "#/crs")
@@ -120,13 +146,14 @@ class Run:
             page.wait_for_load_state("networkidle")
             assert "#/session/" in page.url, page.url
             return page.url.split("#")[1]
-        self.check("UI-05", "세션 상세", "목록 행 클릭 → 세션 상세 이동", open_session)
-        self.shot(page, "00-hero-session.png", "세션 상세 — 첫 화면 (10단계 진행·판정 요약)")
+        self.check("UI-05", "분석 상세", "목록 행 클릭 → 분석 상세 이동", open_session)
+        self.session_hash = page.url.split("#")[1]
+        self.shot(page, "00-hero-session.png", "분석 상세 — 첫 화면 (진행 단계·판정 요약)")
 
-        tabs = ["영향 범위", "계약 범위", "위험도·소요", "산출물", "정합성·확인", "하네스 기록", "분석서"]
-        files = {"영향 범위": "03-session-impact.png", "위험도·소요": "04-session-risk-effort.png",
-                 "계약 범위": "05-session-scope.png", "분석서": "06-session-report.png",
-                 "하네스 기록": "07-session-harness.png"}
+        tabs = ["영향 범위", "무상·유상", "위험도·공수", "고칠 문서", "확인 필요", "검토·승인", "처리 기록", "분석서"]
+        files = {"영향 범위": "03-session-impact.png", "위험도·공수": "04-session-risk-effort.png",
+                 "무상·유상": "05-session-scope.png", "분석서": "06-session-report.png",
+                 "처리 기록": "07-session-harness.png", "검토·승인": "07b-session-review.png"}
 
         def each_tab(t):
             def f():
@@ -138,19 +165,93 @@ class Run:
                 return f"본문 {len(body)}자"
             return f
         for i, t in enumerate(tabs):
-            self.check(f"UI-06{chr(97 + i)}", "세션 상세", f"탭 '{t}'", each_tab(t))
+            self.check(f"UI-06{chr(97 + i)}", "분석 상세", f"탭 '{t}'", each_tab(t))
             if t in files:
-                self.shot(page, files[t], f"세션 상세 — {t}", full=True)
+                self.shot(page, files[t], f"분석 상세 — {t}", full=True)
 
         def precedent():
-            page.get_by_role("tab", name="위험도·소요").click()
+            page.get_by_role("tab", name="위험도·공수").click()
             card = page.locator(".card", has_text="유사 과거 CR 실적")
             card.wait_for(timeout=3000)
             n = card.locator("tbody tr").count()
             assert n >= 1, "유사 과거 CR 0건"
             assert card.locator(".prec-dot").count() >= 1, "실적 점 없음"
             return f"유사 과거 CR {n}건 · 실적 vs 참고 범위 표시"
-        self.check("UI-06h", "세션 상세", "유사 과거 CR 실적(PRECEDENT) 카드", precedent)
+        self.check("UI-06i", "분석 상세", "유사 과거 CR 실적 카드", precedent)
+
+        def tab_export():
+            page.get_by_role("tab", name="영향 범위").click()
+            bar = page.locator(".tab-export")
+            assert "영향 범위" in bar.inner_text()
+            with page.expect_download(timeout=15000) as dl:
+                bar.get_by_role("button", name="엑셀").click()
+            name = dl.value.suggested_filename
+            path = self.report_dir / "_tab.xlsx"
+            dl.value.save_as(str(path))
+            import zipfile
+            with zipfile.ZipFile(path) as z:
+                sheets = [n for n in z.namelist() if n.startswith("xl/worksheets/")]
+            path.unlink(missing_ok=True)
+            assert "영향범위" in name and len(sheets) == 2, f"{name} 시트 {len(sheets)}"
+            return f"'영향 범위' 탭 → {name} (요약 + 영향 범위 시트)"
+        self.check("UI-06j", "분석 상세", "탭별 내려받기(엑셀)", tab_export)
+
+        def review():
+            page.get_by_role("tab", name="검토·승인").click()
+            f = page.locator(".review-form").first
+            f.get_by_placeholder("이름").fill("가상검토자")
+            f.get_by_placeholder("예: 가상 고객사").fill("가상 고객사")
+            f.get_by_label("위험도").select_option("MEDIUM")
+            self.expect_400 = True
+            f.get_by_role("button", name="승인").click()
+            page.get_by_text("이유가 필요").or_(page.get_by_text("사유가 필요")).first.wait_for(timeout=5000)
+            page.wait_for_timeout(200)
+            self.expect_400 = False
+            inputs = f.locator("input:not([disabled])")
+            f.locator("input").nth(3).fill("과거 유사 사례 결함 이력 반영 (UI 시험)")
+            f.get_by_label("확정 공수").fill("10")
+            f.get_by_label("개발 단가").fill("500000")
+            f.get_by_label("테스트 단가").fill("400000")
+            f.get_by_label("PM·산출물 단가").fill("600000")
+            f.get_by_role("button", name="승인").click()
+            page.get_by_text("승인했습니다").wait_for(timeout=5000)
+            page.locator(".head .badge", has_text="확정").first.wait_for(timeout=5000)
+            return "사유 없이 위험도 수정 → 거부, 사유·공수·단가 입력 후 승인 → 확정"
+        self.check("UI-06k", "분석 상세", "검토·승인 (수정 사유 필수)", review)
+        self.shot(page, "07b-session-review.png", "분석 상세 — 담당자 검토·승인 (판정 수정·공수·단가·확인 답변)", full=True)
+
+        def report():
+            self.go(page, "#/report/" + self.session_hash.split("/session/")[1] + "/summary")
+            page.locator(".paper[data-ready]").wait_for(timeout=8000)
+            kpis = page.locator(".kpi").count()
+            stamp = page.locator(".stamp").inner_text()
+            amount = page.locator(".kpi.k-amount .kpi-value").inner_text()
+            assert kpis == 8 and stamp == "확정" and "4,950,000" in amount, f"KPI {kpis} · {stamp} · {amount}"
+            assert page.locator(".watermark").count() == 0
+            body = page.locator(".paper").inner_text()
+            for word in ["하네스", "세션", "게이트", "INTENT"]:
+                assert word not in body, f"보고서에 내부 용어 '{word}'"
+            return f"KPI {kpis}개 · 상태 {stamp} · 예상 금액 {amount} · 내부 용어 없음"
+        self.check("UI-12", "고객 보고서", "KPI·차트·확정 도장", report)
+        self.shot(page, "12-client-report.png", "고객 보고서 — KPI·차트 + 본문 (PDF·엑셀 출력)", full=True)
+
+        def export(kind):
+            def f():
+                with page.expect_download(timeout=90000) as dl:
+                    page.locator(".report-toolbar").get_by_role("button", name=kind.upper() if kind == "pdf" else "엑셀").click()
+                path = self.report_dir / f"_report.{kind}"
+                dl.value.save_as(str(path))
+                head = path.read_bytes()[:4]
+                size = path.stat().st_size
+                if kind == "pdf":
+                    import shutil
+                    shutil.copy(path, self.root / "docs" / "samples" / "CR-001-고객보고서.pdf")
+                path.unlink(missing_ok=True)
+                assert (head == b"%PDF") if kind == "pdf" else (head[:2] == b"PK"), head
+                return f"{dl.value.suggested_filename} {size // 1024}KB"
+            return f
+        self.check("UI-13a", "고객 보고서", "PDF 내려받기 (KPI 화면 포함)", export("pdf"))
+        self.check("UI-13b", "고객 보고서", "엑셀 내려받기", export("xlsx"))
 
         def log():
             self.go(page, "#/log")
@@ -161,17 +262,18 @@ class Run:
             assert 0 < h <= total, f"전체 {total}, 하네스 {h}"
             page.get_by_label("결정 필터").select_option("")
             return f"기록 {total}행 중 하네스 계산 {h}행 필터"
-        self.check("UI-07", "하네스 기록", "결정 기록 표·필터", log)
-        self.shot(page, "08-harness-log.png", "하네스 기록 — 모든 접수·제출·거부·계산 (decisions.tsv)")
+        self.check("UI-07", "처리 기록", "처리 기록 표·필터", log)
+        self.shot(page, "08-harness-log.png", "처리 기록 — 접수·AI 답변·반려·계산·승인·출력 (개발자 메뉴)")
 
         def guide():
             self.go(page, "#/guide")
-            page.locator("main button", has_text="TRACE").first.click()
+            page.locator("main button", has_text="영향 위치 찾기").first.click()
             page.wait_for_timeout(200)
-            assert page.get_by_role("heading", name="TRACE · 영향 추적").count() > 0
-            return "10단계 버튼 → TRACE 지침·게이트·도구 표시"
-        self.check("UI-08", "하네스 지침", "단계별 지침 전환", guide)
-        self.shot(page, "09-harness-guide.png", "하네스 지침 — 10단계, 단계별 게이트·도구·지시문", full=True)
+            assert page.get_by_role("heading", name="영향 위치 찾기").count() > 0
+            assert page.get_by_text("빠뜨린 곳 없나").count() > 0
+            return "단계 버튼 → '영향 위치 찾기' 설명·자동 검사 항목 표시"
+        self.check("UI-08", "분석 규칙", "단계별 규칙 전환", guide)
+        self.shot(page, "09-harness-guide.png", "분석 규칙 — 10단계, 단계마다 리플이 자동 검사하는 것 (개발자 메뉴)", full=True)
 
         def free_text():
             self.go(page, "#/intake")
@@ -194,7 +296,7 @@ class Run:
             page.get_by_text("양식 검증 통과").wait_for(timeout=5000)
             return "CR-001.xlsx → 양식 검증 통과"
         self.check("UI-09", "CR 접수", "정상 요청서 업로드 → 검증 통과", intake_ok)
-        self.shot(page, "10-intake.png", "CR 접수·실행 — xlsx 요청서 양식 검증 후 실행 방식 선택")
+        self.shot(page, "10-intake.png", "CR 접수 — 엑셀 요청서 형식 확인 후 분석 방식 선택")
 
         def intake_bad():
             bad = self.report_dir / "_invalid-cr.json"
@@ -220,27 +322,28 @@ class Run:
             bg = page.evaluate("getComputedStyle(document.body).backgroundColor")
             return f"다크 테마 배경 {bg}"
         self.check("UI-11", "공통", "다크 테마 전환", dark)
-        self.shot(page, "11-overview-dark.png", "개요 — 다크 테마")
+        self.shot(page, "11-overview-dark.png", "홈 — 다크 테마")
         page.evaluate("try{localStorage.removeItem('ripple-theme')}catch(e){}")
 
     def mobile(self, page: Page):
         print("[모바일 390×844]")
-        for i, (h, name, file) in enumerate([("#/", "개요", "12-mobile-overview.png"),
+        for i, (h, name, file) in enumerate([("#/", "홈", "12-mobile-overview.png"),
                                              ("#/crs", "CR 목록", "13-mobile-cr-list.png"),
-                                             ("#/log", "하네스 기록", None), ("#/guide", "하네스 지침", None),
-                                             ("#/intake", "CR 접수", None)]):
+                                             ("#/log", "처리 기록", None), ("#/guide", "분석 규칙", None),
+                                             ("#/intake", "CR 접수", None),
+                                             ("#/" + getattr(self, "session_hash", "/").lstrip("/").replace("session/", "report/", 1) + "/summary", "고객 보고서", "14-mobile-report.png")]):
             def f(h=h):
                 self.go(page, h)
                 return self.no_hscroll(page)
-            self.check(f"UI-12{chr(97 + i)}", "모바일", f"{name} 가로 넘침 없음", f)
+            self.check(f"UI-15{chr(97 + i)}", "모바일", f"{name} 가로 넘침 없음", f)
             if file:
                 self.shot(page, file, f"모바일 — {name}")
 
     # ------------------------------------------------------------ 보고서
     def finish(self, started: float, meta: dict):
-        self.check("UI-13", "공통", "브라우저 콘솔 오류 없음",
+        self.check("UI-16", "공통", "브라우저 콘솔 오류 없음",
                    lambda: (_ for _ in ()).throw(AssertionError("; ".join(self.console[:3]))) if self.console else "0건")
-        self.check("UI-14", "공통", "API 실패 응답 없음",
+        self.check("UI-17", "공통", "API 실패 응답 없음",
                    lambda: (_ for _ in ()).throw(AssertionError("; ".join(self.api_fail[:3]))) if self.api_fail else "0건")
         passed = sum(r["ok"] for r in self.results)
         total = len(self.results)

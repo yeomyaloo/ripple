@@ -38,6 +38,8 @@ public class Session {
     public List<String> rejectionLog = new ArrayList<>();
     /** 단계별로 AI 에게 실제로 준 지시문 (PromptComposer 가 조립, 마지막 판). */
     public Map<String, String> prompts = new LinkedHashMap<>();
+    /** 담당자 검토·승인 (분석 완료 후). 사람이 바꾼 판정·단가·확인 답변·승인 상태 + 이력. */
+    public JsonNode review;
 
     @JsonIgnore
     public boolean isComplete() {

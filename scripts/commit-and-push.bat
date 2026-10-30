@@ -17,6 +17,8 @@ echo.
 
 rem 화면 빌드는 이제 고정 파일명(assets\index.js·index.css) — 예전 해시 이름 파일(index-XXXX.js/css)은 정리
 del /q "ripple-core\src\main\resources\web\assets\index-*.js" "ripple-core\src\main\resources\web\assets\index-*.css" 2>nul
+rem 이름이 바뀌어 더 이상 쓰지 않는 파일 정리 (옛 개요 화면 → HomePage·QualityPage)
+del /q "ripple-web\src\pages\OverviewPage.tsx" 2>nul
 git add -A
 echo ---- 커밋할 변경 ----
 git status --short

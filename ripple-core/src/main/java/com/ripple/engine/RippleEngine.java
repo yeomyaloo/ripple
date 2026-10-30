@@ -168,6 +168,93 @@ public final class RippleEngine {
         return start(file.toString(), mode);
     }
 
+    /**
+     * 담당자 검토·승인 — 분석이 끝난 세션에만. AI·하네스 판정을 바꾸면 사유 필수, 승인은 검토자 이름 필수.
+     * 모든 변경은 결정 기록(REVIEW)에 남고, 세션 review.history 에 이력이 쌓인다.
+     */
+    public Session review(String sessionId, JsonNode in) {
+        Session s = get(sessionId);
+        synchronized (s) {
+            if (!s.isComplete()) {
+                throw new IllegalStateException("분석이 끝난 세션만 검토할 수 있습니다 (현재 " + s.phase + ")");
+            }
+            List<String> errors = new ArrayList<>();
+            String status = Json.text(in, "status") == null ? "DRAFT" : Json.text(in, "status");
+            if (!List.of("DRAFT", "APPROVED", "REJECTED").contains(status)) {
+                errors.add("status 는 DRAFT·APPROVED·REJECTED 중 하나입니다");
+            }
+            String reviewer = Json.text(in, "reviewer");
+            if (!"DRAFT".equals(status) && (reviewer == null || reviewer.isBlank())) {
+                errors.add("승인·반려는 검토자 이름이 필요합니다");
+            }
+            String scope = Json.text(in, "scopeDecision");
+            if (scope != null && !scope.equals(Json.text(s.scope, "decision"))) {
+                if (!spec.scopeDecisions().contains(scope)) {
+                    errors.add("범위 판정 값이 아닙니다: " + scope);
+                }
+                if (Json.text(in, "scopeReason") == null || Json.text(in, "scopeReason").strip().length() < 2) {
+                    errors.add("범위 판정을 바꾸려면 사유가 필요합니다");
+                }
+            }
+            String risk = Json.text(in, "riskLevel");
+            if (risk != null && !risk.equals(Json.text(s.risk, "level"))) {
+                if (!List.of("HIGH", "MEDIUM", "LOW").contains(risk)) {
+                    errors.add("위험도 값이 아닙니다: " + risk);
+                }
+                if (Json.text(in, "riskReason") == null || Json.text(in, "riskReason").strip().length() < 2) {
+                    errors.add("위험도를 바꾸려면 사유가 필요합니다");
+                }
+            }
+            if (in.has("finalMd") && !in.get("finalMd").isNull() && (!in.get("finalMd").isNumber() || in.get("finalMd").asDouble() <= 0)) {
+                errors.add("확정 공수(finalMd)는 0보다 큰 숫자여야 합니다");
+            }
+            in.path("unitPrices").fields().forEachRemaining(e -> {
+                if (!e.getValue().isNull() && (!e.getValue().isNumber() || e.getValue().asDouble() < 0)) {
+                    errors.add("단가는 0 이상 숫자여야 합니다: " + e.getKey());
+                }
+            });
+            if (!errors.isEmpty()) {
+                throw new IllegalArgumentException(String.join(" / ", errors));
+            }
+            ObjectNode r = Json.obj();
+            r.put("status", status);
+            r.put("reviewer", reviewer == null ? "" : reviewer.strip());
+            r.put("at", now());
+            for (String k : List.of("scopeDecision", "scopeReason", "riskLevel", "riskReason", "note", "customer")) {
+                if (Json.text(in, k) != null && !Json.text(in, k).isBlank()) {
+                    r.put(k, Json.text(in, k).strip());
+                }
+            }
+            if (in.has("finalMd") && in.get("finalMd").isNumber()) {
+                r.put("finalMd", in.get("finalMd").asDouble());
+            }
+            r.set("unitPrices", in.has("unitPrices") ? in.get("unitPrices").deepCopy() : Json.obj());
+            r.set("answers", in.has("answers") ? in.get("answers").deepCopy() : Json.obj());
+            ArrayNode history = s.review != null && s.review.has("history") ? (ArrayNode) s.review.get("history").deepCopy() : Json.arr();
+            ObjectNode h = history.addObject();
+            h.put("at", r.path("at").asText());
+            h.put("status", status);
+            h.put("reviewer", r.path("reviewer").asText());
+            List<String> changes = new ArrayList<>();
+            if (r.has("scopeDecision") && !r.path("scopeDecision").asText().equals(Json.text(s.scope, "decision"))) {
+                changes.add("범위 " + Json.text(s.scope, "decision") + "→" + r.path("scopeDecision").asText());
+            }
+            if (r.has("riskLevel") && !r.path("riskLevel").asText().equals(Json.text(s.risk, "level"))) {
+                changes.add("위험도 " + Json.text(s.risk, "level") + "→" + r.path("riskLevel").asText());
+            }
+            if (r.has("finalMd")) {
+                changes.add("확정 공수 " + r.path("finalMd").asDouble() + " MD");
+            }
+            h.put("changes", String.join(", ", changes));
+            r.set("history", history);
+            s.review = r;
+            decisions.record(now(), s.id, "REVIEW", status, changes.isEmpty() ? "판정 유지" : String.join(", ", changes),
+                    r.path("reviewer").asText(), "검토 " + history.size() + "회째");
+            persist(s);
+            return s;
+        }
+    }
+
     /** 현재 단계 지시문 — 고정 지시문 + 이번 CR 맥락 (조립해 세션에 남긴다). */
     public String instruction(Session s) {
         if (s.isComplete()) {

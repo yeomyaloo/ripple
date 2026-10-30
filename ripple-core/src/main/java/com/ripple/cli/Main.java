@@ -110,7 +110,7 @@ public final class Main {
                 int port = portOpt == null ? 8787 : Integer.parseInt(portOpt);
                 com.ripple.web.DashboardServer server = new com.ripple.web.DashboardServer(engine);
                 int actual = server.start(port);
-                System.out.println("Ripple 대시보드: http://localhost:" + actual + "  (종료: Ctrl+C)");
+                System.out.println("Ripple 대시보드: http://127.0.0.1:" + actual + "  (종료: Ctrl+C)");
                 Thread.currentThread().join();
             }
             case "api" -> {
@@ -195,7 +195,7 @@ public final class Main {
                   knowledge [search "질의" | similar CR-001]  지식 문서(RAG) 색인 확인·검색
                   export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성
                   manifest [--write]   스펙 매니페스트 지문 확인/갱신
-                  dashboard [--port N] 대시보드 웹 화면 (기본 http://localhost:8787)
+                  dashboard [--port N] 대시보드 웹 화면 (기본 http://127.0.0.1:8787)
                   mcp                  MCP stdio 서버 (채팅 모드, API 키 불필요)
                   api CR-001           API 모드 자동 실행 (환경변수 ANTHROPIC_API_KEY)
                 """.formatted(VERSION));

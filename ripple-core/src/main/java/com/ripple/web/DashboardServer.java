@@ -9,6 +9,7 @@ import com.ripple.engine.RippleEngine;
 import com.ripple.engine.Session;
 import com.ripple.graph.CodeGraph;
 import com.ripple.harness.CandidateQuality;
+import com.ripple.harness.ClientReport;
 import com.ripple.util.Files2;
 import com.ripple.util.Json;
 import com.ripple.util.Yaml;
@@ -46,12 +47,16 @@ public final class DashboardServer {
         this.engine = engine;
     }
 
+    private static final JsonNode NO_BODY = Json.obj();
+    private int port;
+
     public int start(int port) throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
-        server.setExecutor(Executors.newFixedThreadPool(4));
+        server.setExecutor(Executors.newFixedThreadPool(8));
         server.createContext("/", this::handle);
         server.start();
-        return server.getAddress().getPort();
+        this.port = server.getAddress().getPort();
+        return this.port;
     }
 
     public void stop() {
@@ -85,8 +90,25 @@ public final class DashboardServer {
                 case "POST /api/api-run" -> apiRun(required(q, "cr"));
                 case "POST /api/upload" -> upload(ex, q.getOrDefault("name", "upload.xlsx"));
                 case "POST /api/draft" -> draft(ex);
+                case "POST /api/review" -> review(ex, required(q, "id"));
+                case "GET /api/client-report" -> clientReport(required(q, "id"), "1".equals(q.get("detail")));
+                case "GET /api/export/xlsx" -> {
+                    exportXlsx(ex, required(q, "id"), "1".equals(q.get("detail")), section(q));
+                    yield NO_BODY;
+                }
+                case "GET /api/export/log" -> {
+                    exportLog(ex, required(q, "id"));
+                    yield NO_BODY;
+                }
+                case "GET /api/export/pdf" -> {
+                    exportPdf(ex, required(q, "id"), "1".equals(q.get("detail")), section(q));
+                    yield NO_BODY;
+                }
                 default -> null;
             };
+            if (body == NO_BODY) {
+                return;
+            }
             if (body == null) {
                 send(ex, 404, error("없는 경로: " + method + " " + path));
             } else {
@@ -180,27 +202,27 @@ public final class DashboardServer {
     }
 
     private static final String[][] PRINCIPLES = {
-        {"LLM 은 판단, 숫자는 코드", "의도 해석·영향 추적·범위 판정·개선 의견만 에이전트. 위험도·소요·산출물 매핑은 하네스 규칙이 계산"},
-        {"근거 없는 결과 금지", "영향 항목마다 파일:줄 근거(실존 검사), 범위 판정은 요구사항 원문 인용(글자 일치 검사)"},
-        {"순서·검증은 구조로 강제", "프롬프트 당부가 아니라 상태머신·게이트로 — 순서 위반·하네스 단계 제출·누락은 거부되고 사유가 돌아간다"},
-        {"모드가 달라도 같은 동작", "채팅(MCP)·API·대시보드가 같은 스펙(ripple-spec)·같은 엔진·같은 도구 구현을 쓰고 스펙 지문을 기록"},
-        {"모르면 [확인 필요]", "지어내지 않고 빈칸으로 남겨 개수를 지표화. 단가·총액은 담당자가 확정"},
-        {"모든 결정은 기록", "접수·제출·거부·계산을 decisions.tsv(append-only)·저널·지표에 남겨 피드백 원천으로"},
+        {"AI 는 판단만, 숫자는 리플이", "무엇을 바꾸려는지·어디가 바뀌는지·무상인지 유상인지는 AI 가 판단하고, 위험도·공수·고칠 문서는 정해진 규칙으로 리플이 계산합니다"},
+        {"근거 없는 결론은 받지 않음", "바꿀 곳마다 소스 위치(파일·줄)가 실제로 있는지, 계약 요구사항 인용이 원문과 똑같은지 리플이 확인합니다"},
+        {"순서와 검사는 리플이 강제", "AI 가 단계를 건너뛰거나 '꼭 고쳐야 할 곳'을 빠뜨리면 리플이 이유와 함께 돌려보내고, AI 가 고쳐서 다시 냅니다"},
+        {"누가 써도 같은 결과", "Claude 대화로 하든 자동으로 하든 같은 규칙·같은 계산을 쓰고, 어떤 규칙 버전으로 했는지 기록합니다"},
+        {"모르면 [확인 필요]", "요청서만으로 알 수 없는 것은 지어내지 않고 빈칸으로 남겨 담당자가 확인하게 합니다. 단가·금액은 담당자가 정합니다"},
+        {"모든 처리는 기록", "접수·AI 답변·반려·계산·승인·파일 출력까지 지울 수 없는 기록으로 남겨 나중에 확인하고 개선에 씁니다"},
     };
 
     private static final Map<String, String> GATES = new LinkedHashMap<>();
 
     static {
-        GATES.put("CR_TEMPLATE", "CR 양식 — 필수 항목, 번호·날짜 형식, 긴급도 허용 값, 길이");
-        GATES.put("SCHEMA", "제출 형식(analysis.schema.json) — 필수 필드, 허용 코드값(taxonomy)");
-        GATES.put("TARGET_EXISTS", "영향 대상 실존 — 파일·SQL(Mapper.id)·화면ID·테이블·공통코드. 새로 만드는 것은 newItem");
-        GATES.put("EVIDENCE_EXISTS", "기존 대상은 근거(파일:줄) 필수");
-        GATES.put("EVIDENCE_VALID", "근거 파일 실존·줄 번호 범위, 소스 항목은 같은 파일의 줄");
-        GATES.put("CANDIDATE_COVERAGE", "그래프 필수 후보는 impacts 에 넣거나 excluded 에 제외 사유 — 누락 방지");
-        GATES.put("REQUIREMENT_EXISTS", "요구사항 ID 가 기준선에 존재");
-        GATES.put("QUOTE_MATCH", "요구사항 원문 인용이 글자 그대로 일치, 범위 내·변경 판정은 인용 1건 이상");
-        GATES.put("KNOWLEDGE_QUOTE", "지식 문서 인용(knowledgeRefs) — 승인 문서, 실제 줄, 원문 글자 그대로 일치");
-        GATES.put("ORDER", "단계 순서 — 현재 단계만 제출 가능, 하네스 단계는 에이전트 제출 불가");
+        GATES.put("CR_TEMPLATE", "요청서 형식 — 꼭 써야 할 칸, 날짜 형식, 긴급도(상·중·하)");
+        GATES.put("SCHEMA", "AI 답의 형식 — 빠진 칸이 없는지, 정해진 값(변경 유형 등)만 썼는지");
+        GATES.put("TARGET_EXISTS", "AI 가 말한 화면·프로그램·DB 가 실제로 있는지 (새로 만들 것은 따로 표시)");
+        GATES.put("EVIDENCE_EXISTS", "기존 것을 바꾼다면 그 위치(파일·줄)를 반드시 근거로 댔는지");
+        GATES.put("EVIDENCE_VALID", "근거로 댄 파일·줄이 실제로 있는지");
+        GATES.put("CANDIDATE_COVERAGE", "리플이 찾은 '꼭 고쳐야 할 곳'을 AI 가 빠뜨리지 않았는지 (빼려면 이유 필요)");
+        GATES.put("REQUIREMENT_EXISTS", "근거로 든 요구사항 번호가 계약 문서에 실제로 있는지");
+        GATES.put("QUOTE_MATCH", "요구사항 문장을 원문 그대로 인용했는지 (무상·변경 판정은 인용 필수)");
+        GATES.put("KNOWLEDGE_QUOTE", "계약서·회의록·과거 CR 을 인용했다면 승인된 문서의 원문과 똑같은지");
+        GATES.put("ORDER", "단계 순서 — 지금 단계만 진행 가능, 리플 계산 단계는 AI 가 대신할 수 없음");
     }
 
     private JsonNode crs() {
@@ -241,6 +263,23 @@ public final class DashboardServer {
                 o.put("urgency", Json.text(e.getValue().cr, "urgency"));
                 o.put("hasGold", false);
                 o.set("latest", summary(e.getValue()));
+                Session r = running.get(e.getKey());
+                if (r != null && r.createdAt.compareTo(e.getValue().createdAt) >= 0) {
+                    o.set("running", summary(r));
+                }
+            }
+        }
+        // 자유 문장 초안 등 — 아직 분석 중이고 완료된 적 없는 CR
+        for (Map.Entry<String, Session> e : running.entrySet()) {
+            if (!crIds().contains(e.getKey()) && !latest.containsKey(e.getKey())) {
+                ObjectNode o = arr.addObject();
+                o.put("crId", e.getKey());
+                o.put("title", Json.text(e.getValue().cr, "title"));
+                o.put("department", Json.text(e.getValue().cr, "department"));
+                o.put("urgency", Json.text(e.getValue().cr, "urgency"));
+                o.put("requestDate", Json.text(e.getValue().cr, "requestDate"));
+                o.put("hasGold", false);
+                o.set("running", summary(e.getValue()));
             }
         }
         return arr;
@@ -428,6 +467,106 @@ public final class DashboardServer {
         return o;
     }
 
+    // ================================================================== 검토·고객 보고서·출력
+
+    private JsonNode review(HttpExchange ex, String id) throws IOException {
+        byte[] data;
+        try (InputStream in = ex.getRequestBody()) {
+            data = in.readNBytes(64 * 1024 + 1);
+        }
+        if (data.length > 64 * 1024) {
+            throw new IllegalArgumentException("검토 내용이 너무 깁니다");
+        }
+        Session s = engine.review(id, Json.MAPPER.readTree(data.length == 0 ? "{}".getBytes() : data));
+        ObjectNode o = summary(s);
+        o.set("review", s.review);
+        return o;
+    }
+
+    private JsonNode clientReport(String id, boolean detail) {
+        return new ClientReport(engine.spec, engine.index()).build(engine.get(id), detail);
+    }
+
+    private static final Map<String, String> SECTION_NAME = Map.of("all", "", "impact", "_영향범위", "scope", "_무상유상",
+            "risk", "_위험도공수", "artifacts", "_고칠문서", "confirm", "_확인요청");
+
+    private static String section(Map<String, String> q) {
+        String s = q.getOrDefault("section", "all");
+        if (!SECTION_NAME.containsKey(s)) {
+            throw new IllegalArgumentException("section 은 " + SECTION_NAME.keySet() + " 중 하나입니다");
+        }
+        return s;
+    }
+
+    private static String fileName(Session s, boolean detail, String ext) {
+        return fileName(s, detail, ext, "all");
+    }
+
+    private static String fileName(Session s, boolean detail, String ext, String section) {
+        String st = s.review == null ? "초안" : switch (s.review.path("status").asText()) {
+            case "APPROVED" -> "확정";
+            case "REJECTED" -> "반려";
+            default -> "초안";
+        };
+        return s.crId + "_영향도분석" + SECTION_NAME.get(section) + "_" + st + (detail ? "_상세" : "") + "." + ext;
+    }
+
+    private void exportXlsx(HttpExchange ex, String id, boolean detail, String section) throws IOException {
+        Session s = engine.get(id);
+        ClientReport cr = new ClientReport(engine.spec, engine.index());
+        byte[] b = cr.xlsx(cr.build(s, detail), section);
+        String name = fileName(s, detail, "xlsx", section);
+        sendFile(ex, b, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
+        engine.decisions().record(nowText(), s.id, "EXPORT", "XLSX", name, "", b.length + " bytes");
+    }
+
+    /** 이 CR 의 처리 기록(결정 기록)을 엑셀로. */
+    private void exportLog(HttpExchange ex, String id) throws IOException {
+        Session s = engine.get(id);
+        com.ripple.util.XlsxWriter w = new com.ripple.util.XlsxWriter();
+        com.ripple.util.XlsxWriter.Sheet sh = w.sheet("처리 기록").widths(18, 14, 12, 60, 30, 24).freeze(3);
+        sh.styled(com.ripple.util.XlsxWriter.TITLE, "처리 기록 — " + s.crId + " " + Json.text(s.cr, "title"));
+        sh.row("분석 번호 " + s.id);
+        sh.styled(com.ripple.util.XlsxWriter.HEADER, "시각", "단계", "결정", "내용", "근거", "결과");
+        for (JsonNode d : decisions(s.id, 2000)) {
+            sh.styled(com.ripple.util.XlsxWriter.WRAP, Json.text(d, "ts"), Json.text(d, "phase"), Json.text(d, "decision"), Json.text(d, "why"),
+                    Json.text(d, "evidence"), Json.text(d, "result"));
+        }
+        String name = s.crId + "_처리기록.xlsx";
+        sendFile(ex, w.toBytes(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
+    }
+
+    private static String nowText() {
+        return java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ');
+    }
+
+    private void exportPdf(HttpExchange ex, String id, boolean detail, String section) throws Exception {
+        Session s = engine.get(id);
+        new ClientReport(engine.spec, engine.index()).build(s, detail);   // 완료 여부 검사
+        String url = "http://127.0.0.1:" + port + "/?print=1#/report/" + java.net.URLEncoder.encode(id, StandardCharsets.UTF_8)
+                + "/" + (detail ? "detail" : "summary") + ("all".equals(section) ? "" : "/" + section);
+        byte[] b = PdfRenderer.render(url);
+        if (b == null) {
+            send(ex, 409, error("PDF 를 만들 브라우저(Edge·Chrome)를 찾지 못했습니다 — 화면의 인쇄 → 'PDF 로 저장' 을 쓰거나 "
+                    + "환경변수 RIPPLE_BROWSER 에 브라우저 경로를 지정하세요"));
+            return;
+        }
+        String name = fileName(s, detail, "pdf", section);
+        sendFile(ex, b, "application/pdf", name);
+        engine.decisions().record(nowText(), s.id, "EXPORT", "PDF", name, "", b.length + " bytes");
+    }
+
+    private static void sendFile(HttpExchange ex, byte[] b, String type, String name) throws IOException {
+        ex.getResponseHeaders().set("Content-Type", type);
+        ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"report." + name.substring(name.lastIndexOf('.') + 1)
+                + "\"; filename*=UTF-8''" + java.net.URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20"));
+        ex.getResponseHeaders().set("Cache-Control", "no-store");
+        ex.sendResponseHeaders(200, b.length);
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(b);
+        }
+    }
+
     /** 이미 시작한 세션을 Claude(채팅 모드)에서 이어 가는 문구. */
     private static String continuePrompt(Session s) {
         return "리플(ripple MCP) 세션 " + s.id + " 을 이어서 분석해 줘. ripple_get_status(sessionId=\"" + s.id
@@ -518,6 +657,33 @@ public final class DashboardServer {
         if (s.coherence != null) {
             o.put("warnings", s.coherence.path("warnings").size());
             o.put("blanks", s.coherence.path("blanks").asInt());
+        }
+        o.put("completedAt", s.completedAt);
+        o.put("draft", s.cr != null && s.cr.path("draft").asBoolean(false));
+        if (s.intent != null) {
+            int q = s.intent.path("questions").size() + (s.cr == null ? 0 : s.cr.path("missingFields").size());
+            int answered = 0;
+            if (s.review != null) {
+                var it = s.review.path("answers").fields();
+                while (it.hasNext()) {
+                    answered += it.next().getValue().asText("").isBlank() ? 0 : 1;
+                }
+            }
+            o.put("openQuestions", Math.max(0, q - answered));
+        }
+        if (s.review != null) {
+            o.put("reviewStatus", s.review.path("status").asText());
+            o.put("reviewer", s.review.path("reviewer").asText());
+            o.put("reviewedAt", s.review.path("at").asText());
+            if (s.review.has("scopeDecision")) {
+                o.put("finalScope", s.review.path("scopeDecision").asText());
+            }
+            if (s.review.has("riskLevel")) {
+                o.put("finalRisk", s.review.path("riskLevel").asText());
+            }
+            if (s.review.has("finalMd")) {
+                o.put("finalMd", s.review.path("finalMd").asDouble());
+            }
         }
         return o;
     }

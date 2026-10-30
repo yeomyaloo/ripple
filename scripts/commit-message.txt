@@ -1,26 +1,29 @@
-RAG 3단계 + 자유 문장 접수·단계 지시문 자동 조립
+고객 보고서(KPI)·PDF·엑셀 출력 + 검토·승인 + 쉬운 말 화면 개편 + Java 자동 준비
 
-[RAG 3단계 — 유사 과거 CR 실적 병기(PRECEDENT) + 지식 인용 게이트 + MCP 도구 2종]
-- EFFORT_BASIS: 하네스가 CR 원문·INTENT 키워드로 유사 과거 CR 을 자동 검색해 실적 MD·사후 위험도·결함·회고를
-  참고 범위 옆에 병기 (계산식은 그대로) — harness/PrecedentFinder, knowledge-schema.yaml precedent
-- COHERENCE C9: 유사 실적 중앙값과 참고 범위 차이가 크면 경고
-- 게이트 KNOWLEDGE_QUOTE (SCOPE·IMPROVE knowledgeRefs): 승인 문서·실제 줄·원문 글자 그대로
-- MCP 도구 12 → 14종: ripple_similar_crs, ripple_search_docs
-- 분석서 6절 "유사 과거 CR 실적", 대시보드 '위험도·소요' 탭 유사 과거 CR 카드
-- verify 6-2 유사 CR 적중률(정답셋 가정치 cr/eval/similar-crs.json) 1위 15/15·3위 내 15/15, 지식 인용 위조 거부 시험
+[고객 보고서·출력]
+- harness/ClientReport: 고객 제출용 데이터 — KPI 8개(무상·유상·위험도·공수·금액·바꿀 곳·고칠 문서·근거 확인율·확인 요청),
+  차트(영향 구성·위험 요인·공수 vs 과거 실적), 요약/상세(소스·근거), 내부 정보(반려·지시문·정답 비교) 제외
+- 화면 #/report/{분석번호}/{summary|detail}/{영역}: 종이형 A4 보고서, 승인 전 '초안' 워터마크, 승인란
+- PDF: PC 의 Edge·Chrome 을 headless 로 띄워 KPI 화면 그대로 인쇄(web/PdfRenderer, 설치 불필요, 없으면 인쇄 창)
+- 엑셀: util/XlsxWriter(외부 라이브러리 없음, 수식 주입 방지) — 전체 8시트 / 탭별(요약 + 해당 시트), 처리 기록 엑셀
+- 분석 상세 탭마다 "이 탭 내려받기 (PDF·엑셀, 소스·근거 포함 선택)"
 
-[자유 문장 접수 + 단계 지시문 자동 조립 — 사용자는 프롬프트를 쓰지 않는다]
-- 자유 문장 → 요청서 초안: engine/CrDrafter (CR-901~, 모르는 칸 [확인 필요]·missingFields, work/drafts)
-  RippleEngine.startFromText, ripple_start_session(request=...) — CR 번호·양식 몰라도 시작
-- 지시문 자동 조립: engine/PromptComposer — 고정 지시문 + 이번 CR 맥락
-  INTENT 용어집 업무어→코드 용어·허용 유형·유사 CR 유형 / TRACE 필수 후보·근거·과거 회고
-  SCOPE 관련 기준선 원문(낱말 겹침/√길이 + RTM 연결)·계약 조항 / IMPROVE 위험 요인·유사 실적·회고
-  거부 시 직전 거부 사유를 넣어 재조립, 단계별 결과를 세션 prompts 에 기록(결정론)
-- MCP: 서버 instructions(변경 요청이면 리플 사용), prompts 메뉴 "리플: 변경 영향 분석"(analyze_change)
-- 대시보드: 접수 화면 "그냥 적어 주세요"(POST /api/draft) + Claude 붙여넣기 복사 문구,
-  세션 '지금 할 일'에 이어 가기 문구·조립 지시문, 하네스 기록 탭 "AI 에게 준 지시문"
-- 테스트 27건(FreeTextPromptTest 3건), 화면 테스트 26/26(자유 문장 접수), 스펙 지문 6e122fe21771da89
-- 문서: chat-mode.md(그냥 말하기·자동 조립), README
+[검토·승인]
+- RippleEngine.review: 판정 수정 시 사유 필수, 승인·반려는 검토자 필수, 확정 공수·역할별 단가·확인 답변·고객사·메모, 이력 + 결정 기록(REVIEW)
+- 분석 상세 '검토·승인' 탭, 상태 배지(검토 전·확정·반려), 사람이 바꾼 값이 보고서·홈·목록에 반영
+
+[화면 개편 — 영업·기획·개발 누구나 알아듣게]
+- 홈(업무 현황): 받은 요청·검토 기다림·유상 건수·유상 예상 공수·위험도 높음·고객 확인 필요, 지금 할 일, 무상·유상·위험도 분포, 최근 분석
+- 메뉴: 홈·CR 목록·CR 접수 / 개발자 ▸ 처리 기록·분석 규칙·품질 지표 (접힘)
+- 단계·용어 쉬운 말로(요청 이해·영향 위치 찾기·무상·유상 판정…, 재현율→놓치지 않은 비율, 게이트→자동 검사, 세션→분석 건)
+- 품질 지표 화면(옛 개요): 숫자마다 무엇을 재는지·읽는 법
+
+[실행]
+- scripts/dashboard.bat: Java 17 없으면 자동 준비(scripts/ensure-java.ps1 → %LOCALAPPDATA%\ripple\jdk17, 관리자 권한 불필요),
+  서버 준비 후 http://127.0.0.1:8787 자동 열기 / scripts/java-env.bat 공용
+
+- 테스트 30건(ReviewReportTest 3건), 화면 테스트 35/35(검토·승인·보고서·PDF·엑셀·탭별 출력·모바일), 샘플 docs/samples/CR-001-고객보고서.pdf
+- 문서: README 갤러리·산출물, docs/dashboard.md 메뉴·출력
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_015J978nc8oRUr49ZGB3mKvL

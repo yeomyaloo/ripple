@@ -1,117 +1,148 @@
 # 화면 테스트 결과
 
-> 2026-10-30 21:59 · Playwright 1.63.0 · 헤드리스 Chromium · 16.8초
+> 2026-10-30 22:32 · Playwright 1.63.0 · 헤드리스 Chromium · 22.3초
 > 도구: [`webapp-testing` 스킬](../../skills/webapp-testing/SKILL.md) (`with_server.py` 로 서버 실행) + [`ripple-web/ui-test/`](../../ripple-web/ui-test/)
 
-## 요약: **26 / 26 통과** ✅
+## 요약: **35 / 35 통과** ✅
 
 | 영역 | 점검 | 결과 |
 |---|---|---|
-| 개요 | 1건 | 1/1 ✅ |
+| 홈 | 1건 | 1/1 ✅ |
+| 공통 | 4건 | 4/4 ✅ |
+| 품질 지표 | 1건 | 1/1 ✅ |
 | CR 목록 | 3건 | 3/3 ✅ |
-| 세션 상세 | 9건 | 9/9 ✅ |
-| 하네스 기록 | 1건 | 1/1 ✅ |
-| 하네스 지침 | 1건 | 1/1 ✅ |
+| 분석 상세 | 12건 | 12/12 ✅ |
+| 고객 보고서 | 3건 | 3/3 ✅ |
+| 처리 기록 | 1건 | 1/1 ✅ |
+| 분석 규칙 | 1건 | 1/1 ✅ |
 | CR 접수 | 3건 | 3/3 ✅ |
-| 공통 | 3건 | 3/3 ✅ |
-| 모바일 | 5건 | 5/5 ✅ |
+| 모바일 | 6건 | 6/6 ✅ |
 
 ## 상세
 
 | ID | 영역 | 시나리오 | 결과 | 확인 내용 |
 |---|---|---|---|---|
-| UI-01 | 개요 | 지표 카드·차트·CR별 정확도 표시 | PASS | 지표 카드·차트 표시, 세션 링크 15개 |
+| UI-01 | 홈 | 업무 현황(KPI·할 일·최근 분석), 개발 용어 없음 | PASS | 업무 KPI 6개 · 할 일 9건 · 개발 용어 없음 |
+| UI-01b | 공통 | 개발자 메뉴 묶음 | PASS | 개발자 묶음(처리 기록·분석 규칙·품질 지표) 접힘 → 펼침 |
+| UI-01c | 품질 지표 | 정확도 지표를 쉬운 말로 | PASS | 품질 지표 — 쉬운 설명·읽는 법 |
 | UI-02 | CR 목록 | CR 15건 목록 표시 | PASS | CR 15건 |
 | UI-03 | CR 목록 | 번호 검색 | PASS | CR-005 검색 → 1건 |
 | UI-04 | CR 목록 | 위험도 필터 | PASS | 위험도 상 4건만 표시 |
-| UI-05 | 세션 상세 | 목록 행 클릭 → 세션 상세 이동 | PASS | /session/CR-001-20261030-215851-736 |
-| UI-06a | 세션 상세 | 탭 '영향 범위' | PASS | 본문 4855자 |
-| UI-06b | 세션 상세 | 탭 '계약 범위' | PASS | 본문 1024자 |
-| UI-06c | 세션 상세 | 탭 '위험도·소요' | PASS | 본문 2319자 |
-| UI-06d | 세션 상세 | 탭 '산출물' | PASS | 본문 1071자 |
-| UI-06e | 세션 상세 | 탭 '정합성·확인' | PASS | 본문 915자 |
-| UI-06f | 세션 상세 | 탭 '하네스 기록' | PASS | 본문 1769자 |
-| UI-06g | 세션 상세 | 탭 '분석서' | PASS | 본문 5230자 |
-| UI-06h | 세션 상세 | 유사 과거 CR 실적(PRECEDENT) 카드 | PASS | 유사 과거 CR 1건 · 실적 vs 참고 범위 표시 |
-| UI-07 | 하네스 기록 | 결정 기록 표·필터 | PASS | 기록 150행 중 하네스 계산 75행 필터 |
-| UI-08 | 하네스 지침 | 단계별 지침 전환 | PASS | 10단계 버튼 → TRACE 지침·게이트·도구 표시 |
+| UI-05 | 분석 상세 | 목록 행 클릭 → 분석 상세 이동 | PASS | /session/CR-001-20261030-223145-076 |
+| UI-06a | 분석 상세 | 탭 '영향 범위' | PASS | 본문 5058자 |
+| UI-06b | 분석 상세 | 탭 '무상·유상' | PASS | 본문 1141자 |
+| UI-06c | 분석 상세 | 탭 '위험도·공수' | PASS | 본문 2438자 |
+| UI-06d | 분석 상세 | 탭 '고칠 문서' | PASS | 본문 1165자 |
+| UI-06e | 분석 상세 | 탭 '확인 필요' | PASS | 본문 1046자 |
+| UI-06f | 분석 상세 | 탭 '검토·승인' | PASS | 본문 1115자 |
+| UI-06g | 분석 상세 | 탭 '처리 기록' | PASS | 본문 1840자 |
+| UI-06h | 분석 상세 | 탭 '분석서' | PASS | 본문 5333자 |
+| UI-06i | 분석 상세 | 유사 과거 CR 실적 카드 | PASS | 유사 과거 CR 1건 · 실적 vs 참고 범위 표시 |
+| UI-06j | 분석 상세 | 탭별 내려받기(엑셀) | PASS | '영향 범위' 탭 → CR-001_영향도분석_영향범위_초안.xlsx (요약 + 영향 범위 시트) |
+| UI-06k | 분석 상세 | 검토·승인 (수정 사유 필수) | PASS | 사유 없이 위험도 수정 → 거부, 사유·공수·단가 입력 후 승인 → 확정 |
+| UI-12 | 고객 보고서 | KPI·차트·확정 도장 | PASS | KPI 8개 · 상태 확정 · 예상 금액 4,950,000원 · 내부 용어 없음 |
+| UI-13a | 고객 보고서 | PDF 내려받기 (KPI 화면 포함) | PASS | CR-001_영향도분석_확정.pdf 435KB |
+| UI-13b | 고객 보고서 | 엑셀 내려받기 | PASS | CR-001_영향도분석_확정.xlsx 9KB |
+| UI-07 | 처리 기록 | 처리 기록 표·필터 | PASS | 기록 154행 중 하네스 계산 75행 필터 |
+| UI-08 | 분석 규칙 | 단계별 규칙 전환 | PASS | 단계 버튼 → '영향 위치 찾기' 설명·자동 검사 항목 표시 |
 | UI-09a | CR 접수 | 자유 문장 접수 → 초안·세션·복사 문구 | PASS | 자유 문장 → 요청서 초안 CR-9xx + 붙여넣기 문구 + 맥락 조립 지시문(MemberGrade) |
 | UI-09 | CR 접수 | 정상 요청서 업로드 → 검증 통과 | PASS | CR-001.xlsx → 양식 검증 통과 |
 | UI-10 | CR 접수 | 잘못된 요청서 → 오류 사유 표시 | PASS | 필수 칸 빠진 요청서 → 양식 오류 7건 표시 |
 | UI-11 | 공통 | 다크 테마 전환 | PASS | 다크 테마 배경 rgb(13, 13, 13) |
-| UI-12a | 모바일 | 개요 가로 넘침 없음 | PASS | scrollWidth=390, clientWidth=390 |
-| UI-12b | 모바일 | CR 목록 가로 넘침 없음 | PASS | scrollWidth=390, clientWidth=390 |
-| UI-12c | 모바일 | 하네스 기록 가로 넘침 없음 | PASS | scrollWidth=390, clientWidth=390 |
-| UI-12d | 모바일 | 하네스 지침 가로 넘침 없음 | PASS | scrollWidth=390, clientWidth=390 |
-| UI-12e | 모바일 | CR 접수 가로 넘침 없음 | PASS | scrollWidth=390, clientWidth=390 |
-| UI-13 | 공통 | 브라우저 콘솔 오류 없음 | PASS | 0건 |
-| UI-14 | 공통 | API 실패 응답 없음 | PASS | 0건 |
+| UI-15a | 모바일 | 홈 가로 넘침 없음 | PASS | scrollWidth=390, clientWidth=390 |
+| UI-15b | 모바일 | CR 목록 가로 넘침 없음 | PASS | scrollWidth=390, clientWidth=390 |
+| UI-15c | 모바일 | 처리 기록 가로 넘침 없음 | PASS | scrollWidth=390, clientWidth=390 |
+| UI-15d | 모바일 | 분석 규칙 가로 넘침 없음 | PASS | scrollWidth=390, clientWidth=390 |
+| UI-15e | 모바일 | CR 접수 가로 넘침 없음 | PASS | scrollWidth=390, clientWidth=390 |
+| UI-15f | 모바일 | 고객 보고서 가로 넘침 없음 | PASS | scrollWidth=390, clientWidth=390 |
+| UI-16 | 공통 | 브라우저 콘솔 오류 없음 | PASS | 0건 |
+| UI-17 | 공통 | API 실패 응답 없음 | PASS | 0건 |
 
 ## 화면 캡처
 
-### 개요 — 첫 화면
+### 홈 — 업무 현황
 
-![개요 — 첫 화면](../screenshots/00-hero-overview.png)
+![홈 — 업무 현황](../screenshots/00-hero-overview.png)
 
-### 개요 — 정확도 지표와 위험도 규칙 vs 사람 판정
+### 홈 — 할 일·무상/유상·위험도·최근 분석
 
-![개요 — 정확도 지표와 위험도 규칙 vs 사람 판정](../screenshots/01-overview.png)
+![홈 — 할 일·무상/유상·위험도·최근 분석](../screenshots/01-overview.png)
+
+### 품질 지표 — 리플이 얼마나 정확한지 (개발자 메뉴)
+
+![품질 지표 — 리플이 얼마나 정확한지 (개발자 메뉴)](../screenshots/01b-quality.png)
 
 ### CR 목록 — 범위 판정·위험도·참고 소요
 
 ![CR 목록 — 범위 판정·위험도·참고 소요](../screenshots/02-cr-list.png)
 
-### 세션 상세 — 첫 화면 (10단계 진행·판정 요약)
+### 분석 상세 — 첫 화면 (진행 단계·판정 요약)
 
-![세션 상세 — 첫 화면 (10단계 진행·판정 요약)](../screenshots/00-hero-session.png)
+![분석 상세 — 첫 화면 (진행 단계·판정 요약)](../screenshots/00-hero-session.png)
 
-### 세션 상세 — 영향 범위
+### 분석 상세 — 영향 범위
 
-![세션 상세 — 영향 범위](../screenshots/03-session-impact.png)
+![분석 상세 — 영향 범위](../screenshots/03-session-impact.png)
 
-### 세션 상세 — 계약 범위
+### 분석 상세 — 무상·유상
 
-![세션 상세 — 계약 범위](../screenshots/05-session-scope.png)
+![분석 상세 — 무상·유상](../screenshots/05-session-scope.png)
 
-### 세션 상세 — 위험도·소요
+### 분석 상세 — 위험도·공수
 
-![세션 상세 — 위험도·소요](../screenshots/04-session-risk-effort.png)
+![분석 상세 — 위험도·공수](../screenshots/04-session-risk-effort.png)
 
-### 세션 상세 — 하네스 기록
+### 분석 상세 — 검토·승인
 
-![세션 상세 — 하네스 기록](../screenshots/07-session-harness.png)
+![분석 상세 — 검토·승인](../screenshots/07b-session-review.png)
 
-### 세션 상세 — 분석서
+### 분석 상세 — 처리 기록
 
-![세션 상세 — 분석서](../screenshots/06-session-report.png)
+![분석 상세 — 처리 기록](../screenshots/07-session-harness.png)
 
-### 하네스 기록 — 모든 접수·제출·거부·계산 (decisions.tsv)
+### 분석 상세 — 분석서
 
-![하네스 기록 — 모든 접수·제출·거부·계산 (decisions.tsv)](../screenshots/08-harness-log.png)
+![분석 상세 — 분석서](../screenshots/06-session-report.png)
 
-### 하네스 지침 — 10단계, 단계별 게이트·도구·지시문
+### 분석 상세 — 담당자 검토·승인 (판정 수정·공수·단가·확인 답변)
 
-![하네스 지침 — 10단계, 단계별 게이트·도구·지시문](../screenshots/09-harness-guide.png)
+![분석 상세 — 담당자 검토·승인 (판정 수정·공수·단가·확인 답변)](../screenshots/07b-session-review.png)
+
+### 고객 보고서 — KPI·차트 + 본문 (PDF·엑셀 출력)
+
+![고객 보고서 — KPI·차트 + 본문 (PDF·엑셀 출력)](../screenshots/12-client-report.png)
+
+### 처리 기록 — 접수·AI 답변·반려·계산·승인·출력 (개발자 메뉴)
+
+![처리 기록 — 접수·AI 답변·반려·계산·승인·출력 (개발자 메뉴)](../screenshots/08-harness-log.png)
+
+### 분석 규칙 — 10단계, 단계마다 리플이 자동 검사하는 것 (개발자 메뉴)
+
+![분석 규칙 — 10단계, 단계마다 리플이 자동 검사하는 것 (개발자 메뉴)](../screenshots/09-harness-guide.png)
 
 ### CR 접수 — 그냥 적으면 요청서 초안 + Claude 붙여넣기 문구 + 자동 조립 지시문
 
 ![CR 접수 — 그냥 적으면 요청서 초안 + Claude 붙여넣기 문구 + 자동 조립 지시문](../screenshots/10b-intake-freetext.png)
 
-### CR 접수·실행 — xlsx 요청서 양식 검증 후 실행 방식 선택
+### CR 접수 — 엑셀 요청서 형식 확인 후 분석 방식 선택
 
-![CR 접수·실행 — xlsx 요청서 양식 검증 후 실행 방식 선택](../screenshots/10-intake.png)
+![CR 접수 — 엑셀 요청서 형식 확인 후 분석 방식 선택](../screenshots/10-intake.png)
 
-### 개요 — 다크 테마
+### 홈 — 다크 테마
 
-![개요 — 다크 테마](../screenshots/11-overview-dark.png)
+![홈 — 다크 테마](../screenshots/11-overview-dark.png)
 
-### 모바일 — 개요
+### 모바일 — 홈
 
-![모바일 — 개요](../screenshots/12-mobile-overview.png)
+![모바일 — 홈](../screenshots/12-mobile-overview.png)
 
 ### 모바일 — CR 목록
 
 ![모바일 — CR 목록](../screenshots/13-mobile-cr-list.png)
+
+### 모바일 — 고객 보고서
+
+![모바일 — 고객 보고서](../screenshots/14-mobile-report.png)
 
 ## 다시 돌리기
 
