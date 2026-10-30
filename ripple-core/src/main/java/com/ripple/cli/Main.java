@@ -98,6 +98,7 @@ public final class Main {
                     System.out.println((c.enforced ? "* " : "  ") + c.key + "  " + c.evidence + "  " + c.reasons);
                 }
             }
+            case "knowledge" -> knowledge(engine, args);
             case "export-skill" -> System.out.println("생성: " + SkillExporter.write(spec) + " (spec " + spec.specHash + ")");
             case "mcp" -> {
                 System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8));
@@ -122,6 +123,38 @@ public final class Main {
                 System.err.println("알 수 없는 명령: " + cmd);
                 help();
                 System.exit(2);
+            }
+        }
+    }
+
+    /** ripple knowledge search "질의" [--type past-cr] | similar CR-001 | list */
+    private static void knowledge(RippleEngine engine, List<String> args) {
+        com.ripple.knowledge.KnowledgeIndex ix = engine.knowledge();
+        String type = option(args, "--type");
+        String sub = args.isEmpty() ? "list" : args.remove(0);
+        switch (sub) {
+            case "search" -> {
+                String q = String.join(" ", args);
+                for (var h : ix.search(q, type, 5)) {
+                    System.out.printf("%-14s %-9s %6.3f  %s%n      근거 %s  \"%s\"%n", h.doc().id, h.doc().type, h.score(), h.doc().title,
+                            h.evidence(), h.quote());
+                }
+            }
+            case "similar" -> {
+                String crId = args.get(0);
+                JsonNode cr = engine.crValidator().load(crId);
+                JsonNode gold = Replayer.gold(engine, crId);
+                String text = Json.text(cr, "title") + " " + Json.text(cr, "content");
+                for (var h : ix.similarCrs(text, Json.strings(gold.get("intent"), "changeTypes"), 5)) {
+                    System.out.printf("%-14s %6.3f  %-28s 실적 %s MD · 위험 %s · 결함 %s  유형 %s%n", h.doc().id, h.score(), h.doc().title,
+                            h.doc().number("actualMd"), h.doc().meta.get("risk"), h.doc().meta.get("defectsAfter"),
+                            h.doc().strings("changeTypes"));
+                }
+            }
+            default -> {
+                System.out.println("지식 문서 " + ix.all().size() + "건, 색인 " + ix.indexed().size() + "건 " + ix.countByType()
+                        + ", 어휘 " + ix.vocabularySize() + ", 빌드 " + ix.buildMillis + "ms");
+                ix.errors().forEach(e -> System.out.println("  ✗ " + e));
             }
         }
     }
@@ -159,6 +192,7 @@ public final class Main {
                   replay [CR-001|all]  정답셋을 에이전트 단계에 넣고 하네스 전 단계 실행 → 분석서 생성
                   validate-cr <파일>   CR 요청서(xlsx/json) 양식 검증
                   candidates CR-001    정답 INTENT 로 그래프 영향 후보 출력(필수 후보 *)
+                  knowledge [search "질의" | similar CR-001]  지식 문서(RAG) 색인 확인·검색
                   export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성
                   manifest [--write]   스펙 매니페스트 지문 확인/갱신
                   dashboard [--port N] 대시보드 웹 화면 (기본 http://localhost:8787)

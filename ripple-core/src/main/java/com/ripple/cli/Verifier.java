@@ -56,6 +56,17 @@ public final class Verifier {
         out.println("단계 " + spec.phaseIds().size() + "개 " + spec.phaseIds());
         out.println("도구(ready) " + Yaml.list(spec.tools, "tools").size() + "개");
 
+        h("1-2. 지식 문서 (RAG 색인)");
+        com.ripple.knowledge.KnowledgeIndex kx = engine.knowledge();
+        out.printf("지식 문서 %d건 → 색인 %d건 %s (approved 만, draft %d건 제외), 어휘 %d, 빌드 %dms%n", kx.all().size(),
+                kx.indexed().size(), kx.countByType(), kx.all().size() - kx.indexed().size(), kx.vocabularySize(), kx.buildMillis);
+        if (kx.errors().isEmpty()) {
+            out.println("메타데이터 검사: 오류 0건 (knowledge-schema.yaml)");
+        } else {
+            kx.errors().forEach(e -> out.println("  ✗ " + e));
+            failures.add("지식 문서 메타데이터 오류 " + kx.errors().size() + "건");
+        }
+
         h("2. CR 양식 검증");
         CrValidator cv = engine.crValidator();
         int crErr = 0;

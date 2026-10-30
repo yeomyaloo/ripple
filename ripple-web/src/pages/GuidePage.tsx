@@ -38,7 +38,7 @@ export function GuidePage() {
         </div>
       </div>
 
-      <div className="grid g2" style={{ marginTop: 16, gridTemplateColumns: 'minmax(0, 340px) minmax(0, 1fr)' }}>
+      <div className="grid g2 guide-split" style={{ marginTop: 16 }}>
         <div className="card" style={{ padding: 8 }}>
           {d.phases.map((p, i) => (
             <button key={p.id} onClick={() => setOpen(p.id)} className="btn"

@@ -44,6 +44,7 @@ public final class RippleEngine {
     private ArtifactIndex index;
     private CodeGraph graph;
     private GraphQueries queries;
+    private com.ripple.knowledge.KnowledgeIndex knowledge;
     private Gates gates;
     private final CrValidator crValidator;
     private final DecisionLog decisions;
@@ -86,6 +87,14 @@ public final class RippleEngine {
             queries = new GraphQueries(graph(), index(), spec.terms());
         }
         return queries;
+    }
+
+    /** 지식 문서 검색 색인 (RAG) — approved 문서만. */
+    public synchronized com.ripple.knowledge.KnowledgeIndex knowledge() {
+        if (knowledge == null) {
+            knowledge = new com.ripple.knowledge.KnowledgeIndex(spec);
+        }
+        return knowledge;
     }
 
     public synchronized Gates gates() {

@@ -14,5 +14,9 @@ export default defineConfig({
     outDir: '../ripple-core/src/main/resources/web',
     emptyOutDir: true,
     chunkSizeWarningLimit: 800,
+    // 고정 파일명 — 빌드할 때마다 이름이 바뀌어 옛 파일이 커밋에 쌓이지 않게 (서버가 no-store 로 내려 캐시 문제 없음)
+    rollupOptions: {
+      output: { entryFileNames: 'assets/index.js', chunkFileNames: 'assets/[name].js', assetFileNames: 'assets/[name][extname]' },
+    },
   },
 });

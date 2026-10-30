@@ -90,6 +90,7 @@ button { font: inherit; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .grid { display: grid; gap: 16px; }
 .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g2.guide-split { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
 .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
 
@@ -104,7 +105,8 @@ button { font: inherit; }
   .head .row { width: 100%; }
   .side .foot { display: none; }
   .main { padding: 16px; }
-  .g2, .g3 { grid-template-columns: 1fr; }
+  .g2, .g3, .g2.guide-split { grid-template-columns: minmax(0, 1fr); }
+  .warnlist li { flex-wrap: wrap; }
 }
 
 /* ---------- 카드·타일 */

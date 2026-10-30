@@ -1,0 +1,21 @@
+# 지식 문서(knowledge/) 메타데이터 규칙 — 검색 색인과 인용 검사가 이 정의를 쓴다.
+# 요구사항 기준선은 지식 문서가 아니다 (sample-artifacts 에서 ID 로 정확히 조회).
+version: "1.0"
+indexStatus: approved            # 이 상태만 색인 (draft 는 제외)
+types:
+  past-cr:  {name: 과거 CR 이력, required: [id, type, status, baseline, updated, title, changeTypes, risk], numeric: [actualMd, defectsAfter]}
+  glossary: {name: 용어집,       required: [id, type, status, baseline, updated, title, aliases, codeTokens]}
+  minutes:  {name: 회의록,       required: [id, type, status, baseline, updated, title]}
+  contract: {name: 계약 조항,    required: [id, type, status, baseline, updated, title]}
+# 메타데이터 칸별 책임 — 문서 등록(LLM 초안 → 게이트 → 승인) 단계에서 쓴다
+fieldOwners:
+  llm:     [title, changeTypes, requirementIds, screens, aliases, codeTokens]   # 문서 내용에서 판단
+  harness: [id, baseline, updated]                                               # 등록 시점·현재 기준선에서 계산
+  human:   [status, actualMd, defectsAfter, risk]                                # 확정·숫자는 사람 (비면 [확인 필요])
+search:
+  algorithm: bm25
+  k1: 1.2
+  b: 0.75
+  titleBoost: 2.0                # 제목 토큰 가중
+  metaBoost: 1.5                 # 메타데이터(aliases·codeTokens·changeTypes) 토큰 가중
+  topK: 5

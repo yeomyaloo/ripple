@@ -5,5 +5,6 @@ cd /d "%~dp0.."
 python scripts\gen_sample_data.py || exit /b 1
 python scripts\gen_artifacts.py || exit /b 1
 python scripts\gen_cr.py || exit /b 1
+python scripts\gen_knowledge.py || exit /b 1
 java -Dfile.encoding=UTF-8 -jar ripple-core\target\ripple.jar manifest --write || exit /b 1
 java -Dfile.encoding=UTF-8 -jar ripple-core\target\ripple.jar export-skill || exit /b 1

@@ -34,6 +34,7 @@ public final class Spec {
     public final Map<String, Object> riskRules;
     public final Map<String, Object> effortReference;
     public final Map<String, Object> rateCard;
+    public final Map<String, Object> knowledgeSchema;
     public final JsonNode schema;
     public final Map<String, String> prompts = new LinkedHashMap<>();
     public final String specHash;
@@ -60,6 +61,8 @@ public final class Spec {
         this.riskRules = Yaml.read(specDir.resolve("rules/risk-rules.yaml"));
         this.effortReference = Yaml.read(specDir.resolve("rules/effort-reference.yaml"));
         this.rateCard = Yaml.read(specDir.resolve("rules/rate-card.yaml"));
+        Path ks = specDir.resolve("knowledge-schema.yaml");
+        this.knowledgeSchema = Files.exists(ks) ? Yaml.read(ks) : Map.of();
         this.schema = Json.read(specDir.resolve("schemas/analysis.schema.json"));
         try (Stream<Path> s = Files.list(specDir.resolve("prompts"))) {
             s.sorted().forEach(p -> prompts.put(p.getFileName().toString().replace(".md", ""), Files2.read(p)));
@@ -203,6 +206,12 @@ public final class Spec {
 
     public Path artifact(String key) {
         return root.resolve(Yaml.str(Yaml.map(project, "artifacts"), key));
+    }
+
+    /** 지식 문서 폴더 (project.yaml 의 knowledge). 없으면 null. */
+    public Path knowledgeRoot() {
+        String k = Yaml.str(project, "knowledge");
+        return k == null ? null : root.resolve(k);
     }
 
     public Path crPath(String key) {

@@ -1,0 +1,266 @@
+{
+  "runAt": "2026-10-30 21:28",
+  "seconds": 16.2,
+  "passed": 24,
+  "total": 24,
+  "playwright": "1.63.0",
+  "browser": "153.0.8010.12",
+  "results": [
+    {
+      "id": "UI-01",
+      "area": "개요",
+      "name": "지표 카드·차트·CR별 정확도 표시",
+      "ok": true,
+      "detail": "지표 카드·차트 표시, 세션 링크 15개",
+      "ms": 2050
+    },
+    {
+      "id": "UI-02",
+      "area": "CR 목록",
+      "name": "CR 15건 목록 표시",
+      "ok": true,
+      "detail": "CR 15건",
+      "ms": 318
+    },
+    {
+      "id": "UI-03",
+      "area": "CR 목록",
+      "name": "번호 검색",
+      "ok": true,
+      "detail": "CR-005 검색 → 1건",
+      "ms": 263
+    },
+    {
+      "id": "UI-04",
+      "area": "CR 목록",
+      "name": "위험도 필터",
+      "ok": true,
+      "detail": "위험도 상 4건만 표시",
+      "ms": 241
+    },
+    {
+      "id": "UI-05",
+      "area": "세션 상세",
+      "name": "목록 행 클릭 → 세션 상세 이동",
+      "ok": true,
+      "detail": "/session/CR-001-20261030-212820-370",
+      "ms": 82
+    },
+    {
+      "id": "UI-06a",
+      "area": "세션 상세",
+      "name": "탭 '영향 범위'",
+      "ok": true,
+      "detail": "본문 4855자",
+      "ms": 288
+    },
+    {
+      "id": "UI-06b",
+      "area": "세션 상세",
+      "name": "탭 '계약 범위'",
+      "ok": true,
+      "detail": "본문 1024자",
+      "ms": 289
+    },
+    {
+      "id": "UI-06c",
+      "area": "세션 상세",
+      "name": "탭 '위험도·소요'",
+      "ok": true,
+      "detail": "본문 1879자",
+      "ms": 302
+    },
+    {
+      "id": "UI-06d",
+      "area": "세션 상세",
+      "name": "탭 '산출물'",
+      "ok": true,
+      "detail": "본문 1071자",
+      "ms": 291
+    },
+    {
+      "id": "UI-06e",
+      "area": "세션 상세",
+      "name": "탭 '정합성·확인'",
+      "ok": true,
+      "detail": "본문 915자",
+      "ms": 282
+    },
+    {
+      "id": "UI-06f",
+      "area": "세션 상세",
+      "name": "탭 '하네스 기록'",
+      "ok": true,
+      "detail": "본문 1520자",
+      "ms": 339
+    },
+    {
+      "id": "UI-06g",
+      "area": "세션 상세",
+      "name": "탭 '분석서'",
+      "ok": true,
+      "detail": "본문 4824자",
+      "ms": 285
+    },
+    {
+      "id": "UI-07",
+      "area": "하네스 기록",
+      "name": "결정 기록 표·필터",
+      "ok": true,
+      "detail": "기록 150행 중 하네스 계산 75행 필터",
+      "ms": 546
+    },
+    {
+      "id": "UI-08",
+      "area": "하네스 지침",
+      "name": "단계별 지침 전환",
+      "ok": true,
+      "detail": "10단계 버튼 → TRACE 지침·게이트·도구 표시",
+      "ms": 546
+    },
+    {
+      "id": "UI-09",
+      "area": "CR 접수",
+      "name": "정상 요청서 업로드 → 검증 통과",
+      "ok": true,
+      "detail": "CR-001.xlsx → 양식 검증 통과",
+      "ms": 366
+    },
+    {
+      "id": "UI-10",
+      "area": "CR 접수",
+      "name": "잘못된 요청서 → 오류 사유 표시",
+      "ok": true,
+      "detail": "필수 칸 빠진 요청서 → 양식 오류 7건 표시",
+      "ms": 47
+    },
+    {
+      "id": "UI-11",
+      "area": "공통",
+      "name": "다크 테마 전환",
+      "ok": true,
+      "detail": "다크 테마 배경 rgb(13, 13, 13)",
+      "ms": 523
+    },
+    {
+      "id": "UI-12a",
+      "area": "모바일",
+      "name": "개요 가로 넘침 없음",
+      "ok": true,
+      "detail": "scrollWidth=390, clientWidth=390",
+      "ms": 959
+    },
+    {
+      "id": "UI-12b",
+      "area": "모바일",
+      "name": "CR 목록 가로 넘침 없음",
+      "ok": true,
+      "detail": "scrollWidth=390, clientWidth=390",
+      "ms": 309
+    },
+    {
+      "id": "UI-12c",
+      "area": "모바일",
+      "name": "하네스 기록 가로 넘침 없음",
+      "ok": true,
+      "detail": "scrollWidth=390, clientWidth=390",
+      "ms": 322
+    },
+    {
+      "id": "UI-12d",
+      "area": "모바일",
+      "name": "하네스 지침 가로 넘침 없음",
+      "ok": true,
+      "detail": "scrollWidth=390, clientWidth=390",
+      "ms": 309
+    },
+    {
+      "id": "UI-12e",
+      "area": "모바일",
+      "name": "CR 접수 가로 넘침 없음",
+      "ok": true,
+      "detail": "scrollWidth=390, clientWidth=390",
+      "ms": 309
+    },
+    {
+      "id": "UI-13",
+      "area": "공통",
+      "name": "브라우저 콘솔 오류 없음",
+      "ok": true,
+      "detail": "0건",
+      "ms": 0
+    },
+    {
+      "id": "UI-14",
+      "area": "공통",
+      "name": "API 실패 응답 없음",
+      "ok": true,
+      "detail": "0건",
+      "ms": 0
+    }
+  ],
+  "console": [],
+  "apiFailures": [],
+  "screenshots": [
+    {
+      "file": "00-hero-overview.png",
+      "caption": "개요 — 첫 화면"
+    },
+    {
+      "file": "01-overview.png",
+      "caption": "개요 — 정확도 지표와 위험도 규칙 vs 사람 판정"
+    },
+    {
+      "file": "02-cr-list.png",
+      "caption": "CR 목록 — 범위 판정·위험도·참고 소요"
+    },
+    {
+      "file": "00-hero-session.png",
+      "caption": "세션 상세 — 첫 화면 (10단계 진행·판정 요약)"
+    },
+    {
+      "file": "03-session-impact.png",
+      "caption": "세션 상세 — 영향 범위"
+    },
+    {
+      "file": "05-session-scope.png",
+      "caption": "세션 상세 — 계약 범위"
+    },
+    {
+      "file": "04-session-risk-effort.png",
+      "caption": "세션 상세 — 위험도·소요"
+    },
+    {
+      "file": "07-session-harness.png",
+      "caption": "세션 상세 — 하네스 기록"
+    },
+    {
+      "file": "06-session-report.png",
+      "caption": "세션 상세 — 분석서"
+    },
+    {
+      "file": "08-harness-log.png",
+      "caption": "하네스 기록 — 모든 접수·제출·거부·계산 (decisions.tsv)"
+    },
+    {
+      "file": "09-harness-guide.png",
+      "caption": "하네스 지침 — 10단계, 단계별 게이트·도구·지시문"
+    },
+    {
+      "file": "10-intake.png",
+      "caption": "CR 접수·실행 — xlsx 요청서 양식 검증 후 실행 방식 선택"
+    },
+    {
+      "file": "11-overview-dark.png",
+      "caption": "개요 — 다크 테마"
+    },
+    {
+      "file": "12-mobile-overview.png",
+      "caption": "모바일 — 개요"
+    },
+    {
+      "file": "13-mobile-cr-list.png",
+      "caption": "모바일 — CR 목록"
+    }
+  ]
+}

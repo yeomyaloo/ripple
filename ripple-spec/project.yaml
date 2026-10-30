@@ -19,4 +19,5 @@ cr:
   cases: cr/cases
   gold: cr/gold
   eval: cr/eval/intent-keywords.json
+knowledge: knowledge
 work: work
