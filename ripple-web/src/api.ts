@@ -52,6 +52,32 @@ export interface SessionSummary {
   impacts?: number;
   warnings?: number;
   blanks?: number;
+  category?: 'APP' | 'INFRA' | 'SECURITY';
+  categoryLabel?: string;
+  downtime?: boolean;
+  releaseMin?: string;
+  releaseMax?: string;
+  scheduleStatus?: ScheduleStatus;
+}
+
+export type ScheduleStatus = 'OK' | 'TIGHT' | 'LATE' | 'NONE';
+export interface ScheduleStep { name: string; fromMin: string; toMin: string; fromMax: string; toMax: string; note: string }
+export interface Schedule {
+  start: string; emergency: boolean; mode: string; steps: ScheduleStep[]; windows: string[]; windowsMax: string[]; windowLabel: string;
+  releaseMin: string; releaseMax: string; completionMin: string; completionMax: string; calendarDaysMin: number; calendarDaysMax: number;
+  freezeMoved: boolean; freezeNote?: string; desiredDate?: string; status: ScheduleStatus; note: string; basis: string[];
+}
+export interface InfraServer {
+  id: string; env: string; role: string; isNew: boolean; action: string; actionLabel: string; changed: string[]; method: string; downtimeMinutes: number;
+}
+export interface InfraInfo {
+  isInfra: boolean; category: 'APP' | 'INFRA' | 'SECURITY'; categoryLabel: string; withApp: boolean; nature?: string; natureLabel?: string;
+  severity?: string | null;
+  components?: { id: string; name: string; type: string; version: string; eos: string; appCoupled: boolean; eosPassed: boolean }[];
+  appCoupled?: boolean; eosPassed?: string[]; servers?: InfraServer[];
+  network?: { id: string; isNew: boolean; purpose: string; env: string; change: string }[];
+  prodServers?: number; otherServers?: number; downtime?: { required: boolean; minutes: number; servers: string[]; note: string };
+  externalCosts?: string[];
 }
 
 export interface CrItem {
@@ -67,7 +93,7 @@ export interface CrItem {
 }
 
 export interface Impact {
-  kind: 'SOURCE' | 'SQL' | 'SCREEN' | 'TABLE' | 'CODE';
+  kind: 'SOURCE' | 'SQL' | 'SCREEN' | 'TABLE' | 'CODE' | 'SERVER' | 'COMPONENT' | 'NETWORK';
   target: string;
   change: string;
   evidence: string | null;
@@ -98,19 +124,23 @@ export interface Session {
   intent?: {
     changeTypes: string[]; keywords: string[]; valueSet?: string | null; newValues?: string[];
     policyConstant?: string | null; newPolicyValue?: string | null; externalSystems?: string[]; questions?: string[];
+    infraComponents?: string[]; environments?: string[]; severity?: string | null; cves?: string[]; targetVersion?: string | null;
   };
   trace?: { impacts: Impact[]; excluded: { target: string; reason: string }[] };
   scope?: { decision: Scope; requirementIds: string[]; quotes: { requirementId: string; text: string }[]; rationale: string; knowledgeRefs?: KnowledgeRef[] };
   improve?: { suggestions: { title: string; detail: string }[]; knowledgeRefs?: KnowledgeRef[] };
   candidates?: { key: string; kind: string; target: string; enforced: boolean; evidence: string; reasons: string[] }[];
   evidenceLevels?: Record<string, 'L1' | 'L2' | 'L3' | 'NEW'>;
-  artifacts?: { rule: string; requirements: string[]; screens: string[]; tcs: string[]; regressionTcs: string[]; programs: string[] };
+  artifacts?: { rule: string; requirements: string[]; screens: string[]; tcs: string[]; regressionTcs: string[]; programs: string[]; infraDocs?: string[] };
   risk?: { level: Level; score: number; factors: RiskFactor[] };
   effort?: {
     lines: EffortLine[]; subtotalMin: number; subtotalMax: number; bufferMin: number; bufferMax: number;
     min: number; max: number; roles: Role[]; external: boolean; externalNote?: string; basis: string[];
     precedents?: Precedents;
+    externalCosts?: string[]; offHours?: { min: number; max: number; note: string };
   };
+  infra?: InfraInfo;
+  schedule?: Schedule;
   coherence?: { warnings: { code: string; message: string }[]; blanks: number };
   accuracy?: {
     impactPrecision: number; impactRecall: number; scopeMatch: boolean; riskMatch: boolean; goldRisk: Level;
@@ -199,6 +229,16 @@ export interface ClientReportData {
     min: number; max: number; final?: number; priced: boolean; amountMin?: number; amountMax?: number; external: boolean; externalNote?: string;
     roles: { name: string; share: number; mdMin: number; mdMax: number; unitPrice?: number; amountMin?: number; amountMax?: number }[];
     precedents: { n: number; note: string; min?: number; max?: number; median?: number; items: { title: string; actualMd: number | null; docId?: string }[] };
+    otherCosts?: string[];
+  };
+  schedule?: {
+    mode: string; status: ScheduleStatus; statusLabel: string; note: string; releaseMin: string; releaseMax: string;
+    completionMin: string; completionMax: string; desiredDate?: string; freezeNote?: string; steps: ScheduleStep[]; basis: string[];
+  };
+  infra?: {
+    category: string; nature: string; downtime: boolean; downtimeNote: string; prodServers: number; otherServers: number; appCoupled: boolean;
+    eosPassed: string[]; servers: { id: string; env: string; role: string; actionLabel: string; method: string; isNew: boolean; downtimeMinutes: number }[];
+    network: { id: string; isNew: boolean; purpose: string; env: string; change: string }[];
   };
   artifacts: { requirements: string[]; screens: string[]; testcases: number; regression: number };
   confirmations: { question: string; answer: string }[];
@@ -253,4 +293,12 @@ export const LEVEL_LABEL: Record<Level, string> = { HIGH: '상', MEDIUM: '중', 
 export const SCOPE_LABEL: Record<Scope, string> = { IN_SCOPE: '범위 내', CHANGE: '변경', NEW: '신규' };
 export const KIND_LABEL: Record<Impact['kind'], string> = {
   SOURCE: '소스', SQL: 'SQL', SCREEN: '화면', TABLE: '테이블', CODE: '공통코드',
+  SERVER: '서버', COMPONENT: '인프라 구성요소', NETWORK: '방화벽 정책',
 };
+export const KIND_KEY: Record<Impact['kind'], string> = {
+  SOURCE: 'sources', SQL: 'sql', SCREEN: 'screens', TABLE: 'tables', CODE: 'codes', SERVER: 'servers', COMPONENT: 'components', NETWORK: 'network',
+};
+export const SCHEDULE_LABEL: Record<ScheduleStatus, string> = { OK: '희망일 안에 가능', TIGHT: '빠듯함', LATE: '희망일보다 늦음', NONE: '희망일 없음' };
+/** 2026-11-08 → 11/08 */
+export const md = (d?: string) => (d ? d.slice(5).replace('-', '/') : '');
+export const dateRange = (a?: string, b?: string) => (!a ? '—' : a === b || !b ? md(a) : `${md(a)}~${md(b)}`);

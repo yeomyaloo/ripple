@@ -1,0 +1,12 @@
+{
+  "crId": "CR-018",
+  "title": "결제대행사 새 승인 서버 IP 허용 요청",
+  "requestDate": "2026-10-19",
+  "department": "재무팀",
+  "requester": "가상요청자18",
+  "content": "결제대행사(PG)가 11월 1일부터 승인 서버 IP 를 추가한다고 공지했습니다. 운영과 테스트 환경 모두 새 IP 로 나갈 수 있게 방화벽을 열어 주세요.",
+  "reason": "결제대행사 공지 대응",
+  "desiredDate": "2026-10-30",
+  "urgency": "상",
+  "attachments": ""
+}

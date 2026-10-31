@@ -22,8 +22,11 @@ import java.util.Map;
  */
 public final class ClientReport {
     private static final Map<String, String> KIND = Map.of(
-            "SCREEN", "화면", "SOURCE", "기능 로직", "SQL", "데이터 조회·저장", "TABLE", "테이블", "CODE", "공통코드");
-    private static final List<String> KIND_ORDER = List.of("SCREEN", "SOURCE", "SQL", "TABLE", "CODE");
+            "SCREEN", "화면", "SOURCE", "기능 로직", "SQL", "데이터 조회·저장", "TABLE", "테이블", "CODE", "공통코드",
+            "SERVER", "서버", "COMPONENT", "인프라 구성요소", "NETWORK", "방화벽 정책");
+    private static final List<String> KIND_ORDER = List.of("SCREEN", "SOURCE", "SQL", "TABLE", "CODE", "COMPONENT", "SERVER", "NETWORK");
+    private static final Map<String, String> SCHEDULE_STATUS = Map.of("OK", "희망일 안에 가능", "TIGHT", "빠듯함", "LATE", "희망일보다 늦음",
+            "NONE", "희망일 없음");
     private static final Map<String, String> SCOPE = Map.of("IN_SCOPE", "범위 내 (무상)", "CHANGE", "변경 (유상 협의)", "NEW", "신규 (견적)");
 
     private final Spec spec;
@@ -201,7 +204,7 @@ public final class ClientReport {
                 rv.has("scopeDecision") && !scope.equals(aiScope) ? "담당자 수정 (분석: " + SCOPE.getOrDefault(aiScope, aiScope) + ")" : "계약 요구사항 원문 근거");
         kpi(kpis, "risk", "위험도", RiskCalculator.label(risk), "",
                 rv.has("riskLevel") && !risk.equals(aiRisk) ? "담당자 수정 (규칙 " + RiskCalculator.label(aiRisk) + " " + s.risk.path("score").asInt() + "점)"
-                        : "8가지 위험 요인 " + s.risk.path("score").asInt() + "점");
+                        : "위험 요인 " + s.risk.path("factors").size() + "가지 합 " + s.risk.path("score").asInt() + "점");
         if (finalMd != null) {
             kpi(kpis, "effort", "확정 공수", fmt(finalMd), "MD", "참고 범위 " + fmt(effMin) + "~" + fmt(effMax) + " MD");
         } else {
@@ -209,11 +212,28 @@ public final class ClientReport {
         }
         kpi(kpis, "amount", "예상 금액", priced ? won(amtMin) + (Math.round(amtMin) == Math.round(amtMax) ? "" : "~" + won(amtMax)) : "단가 입력 전", priced ? "원" : "",
                 priced ? "역할별 MD × 계약 단가" : "담당자가 단가를 입력하면 계산");
-        kpi(kpis, "impacts", "바꿀 곳", String.valueOf(total), "건", summary(byKind));
-        kpi(kpis, "artifacts", "고칠 문서", String.valueOf(s.artifacts.path("requirements").size() + s.artifacts.path("screens").size()
-                + s.artifacts.path("tcs").size()), "건", "회귀 테스트 " + s.artifacts.path("regressionTcs").size() + "건");
-        kpi(kpis, "evidence", "근거 확인율", existing == 0 ? "—" : String.valueOf(Math.round(l3 * 100.0 / existing)), existing == 0 ? "" : "%",
-                "바꿀 곳 중 소스 코드로 위치가 확인된 비율");
+        JsonNode sch = s.schedule;
+        if (sch != null && sch.has("releaseMin")) {
+            String a = sch.path("releaseMin").asText().substring(5).replace('-', '/');
+            String b = sch.path("releaseMax").asText().substring(5).replace('-', '/');
+            kpi(kpis, "release", "운영 반영", a.equals(b) ? a : a + "~" + b, "",
+                    SCHEDULE_STATUS.getOrDefault(sch.path("status").asText(), "") + (sch.path("emergency").asBoolean(false) ? " · 긴급 변경" : "")
+                            + (sch.path("freezeMoved").asBoolean(false) ? " · 변경 동결 영향" : ""));
+        } else {
+            kpi(kpis, "release", "운영 반영", "—", "", "일정 계산 없음");
+        }
+        kpi(kpis, "impacts", "바꿀 곳", String.valueOf(total), "건", summary(byKind)
+                + (existing == 0 ? "" : " · 위치 확인 " + Math.round(l3 * 100.0 / existing) + "%"));
+        JsonNode inf = s.infra;
+        boolean isInfra = inf != null && inf.path("isInfra").asBoolean(false);
+        if (isInfra) {
+            boolean down = inf.path("downtime").path("required").asBoolean(false);
+            kpi(kpis, "downtime", "서비스 중단", down ? String.valueOf(inf.path("downtime").path("minutes").asInt()) : "없음", down ? "분" : "",
+                    down ? "운영 " + String.join(", ", Json.strings(inf.path("downtime"), "servers")) + " · 점검 시간 작업" : "이중화 서버를 한 대씩 작업");
+        } else {
+            kpi(kpis, "artifacts", "고칠 문서", String.valueOf(s.artifacts.path("requirements").size() + s.artifacts.path("screens").size()
+                    + s.artifacts.path("tcs").size()), "건", "회귀 테스트 " + s.artifacts.path("regressionTcs").size() + "건");
+        }
         kpi(kpis, "confirm", "확인 요청", String.valueOf(open), "건", qs.isEmpty() ? "없음" : "전체 " + qs.size() + "건 중 미답변");
 
         // ---------------------------------------------------------------- 차트
@@ -279,6 +299,52 @@ public final class ClientReport {
                 x.put("title", g.path("title").asText());
                 x.put("detail", g.path("detail").asText());
             }
+        }
+        // ---------------------------------------------------------------- 일정·운영 환경
+        if (sch != null && sch.has("steps")) {
+            ObjectNode so = o.putObject("schedule");
+            so.put("mode", sch.path("mode").asText());
+            so.put("status", sch.path("status").asText());
+            so.put("statusLabel", SCHEDULE_STATUS.getOrDefault(sch.path("status").asText(), ""));
+            so.put("note", sch.path("note").asText());
+            so.put("releaseMin", sch.path("releaseMin").asText());
+            so.put("releaseMax", sch.path("releaseMax").asText());
+            so.put("completionMin", sch.path("completionMin").asText());
+            so.put("completionMax", sch.path("completionMax").asText());
+            if (sch.has("desiredDate")) {
+                so.put("desiredDate", sch.path("desiredDate").asText());
+            }
+            if (sch.path("freezeMoved").asBoolean(false)) {
+                so.put("freezeNote", sch.path("freezeNote").asText());
+            }
+            so.set("steps", sch.path("steps").deepCopy());
+            so.set("basis", sch.path("basis").deepCopy());
+        }
+        if (isInfra) {
+            ObjectNode io = o.putObject("infra");
+            io.put("category", inf.path("categoryLabel").asText());
+            io.put("nature", inf.path("natureLabel").asText());
+            io.put("downtime", inf.path("downtime").path("required").asBoolean(false));
+            io.put("downtimeNote", inf.path("downtime").path("note").asText());
+            io.put("prodServers", inf.path("prodServers").asInt());
+            io.put("otherServers", inf.path("otherServers").asInt());
+            io.put("appCoupled", inf.path("appCoupled").asBoolean(false));
+            io.set("eosPassed", inf.path("eosPassed").deepCopy());
+            ArrayNode sv = io.putArray("servers");
+            for (JsonNode x : inf.path("servers")) {
+                ObjectNode y = sv.addObject();
+                for (String k : List.of("id", "env", "role", "actionLabel", "method")) {
+                    y.put(k, x.path(k).asText());
+                }
+                y.put("isNew", x.path("isNew").asBoolean(false));
+                y.put("downtimeMinutes", x.path("downtimeMinutes").asInt());
+            }
+            io.set("network", inf.path("network").deepCopy());
+        }
+        ArrayNode costs = effort.putArray("otherCosts");
+        s.effort.path("externalCosts").forEach(c -> costs.add(c.asText()));
+        if (s.effort.has("offHours") && s.effort.path("offHours").path("max").asDouble() > 0) {
+            costs.add(s.effort.path("offHours").path("note").asText());
         }
         o.put("note", rv.path("note").asText(""));
         o.put("disclaimer", "본 보고서는 정적 분석과 규칙 기반 계산으로 작성되었으며, 공수·금액은 담당자 확정 값을 기준으로 합니다. "
@@ -351,7 +417,7 @@ public final class ClientReport {
         }
         if (want.test("risk")) {
         XlsxWriter.Sheet rk = w.sheet("위험도").widths(22, 8, 70).freeze(2);
-        rk.styled(XlsxWriter.HEADER, "위험도 " + r.path("risk").path("label").asText(), r.path("risk").path("score").asInt(), "규칙 점수 (8개 요인 합)");
+        rk.styled(XlsxWriter.HEADER, "위험도 " + r.path("risk").path("label").asText(), r.path("risk").path("score").asInt(), "규칙 점수 (요인 합)");
         rk.styled(XlsxWriter.HEADER, "요인", "점수", "근거");
         for (JsonNode f : r.path("charts").path("riskFactors")) {
             rk.styled(XlsxWriter.WRAP, f.path("name").asText(), f.path("score").asInt(), f.path("basis").asText());
@@ -378,7 +444,44 @@ public final class ClientReport {
             ef.styled(XlsxWriter.WRAP, "외부 연계", e.path("externalNote").asText());
         }
         ef.styled(XlsxWriter.WRAP, "유사 과거 사례", e.path("precedents").path("note").asText());
+        for (JsonNode c : e.path("otherCosts")) {
+            ef.styled(XlsxWriter.WRAP, "공수 외 비용", c.asText() + " — [확인 필요]");
+        }
 
+        }
+        if (want.test("schedule") && r.has("schedule")) {
+            JsonNode sc = r.path("schedule");
+            XlsxWriter.Sheet sh = w.sheet("작업 일정").widths(22, 24, 24, 50).freeze(4);
+            sh.styled(XlsxWriter.HEADER, "희망일 대비", sc.path("statusLabel").asText(), "", sc.path("note").asText());
+            sh.styled(XlsxWriter.WRAP, "방식", sc.path("mode").asText());
+            sh.blank();
+            sh.styled(XlsxWriter.HEADER, "단계", "빠르면", "늦으면", "비고");
+            for (JsonNode st : sc.path("steps")) {
+                sh.styled(XlsxWriter.WRAP, st.path("name").asText(), st.path("fromMin").asText() + " ~ " + st.path("toMin").asText(),
+                        st.path("fromMax").asText() + " ~ " + st.path("toMax").asText(), st.path("note").asText());
+            }
+            sh.blank();
+            for (JsonNode b : sc.path("basis")) {
+                sh.styled(XlsxWriter.WRAP, "근거", b.asText());
+            }
+        }
+        if (want.test("impact") && r.has("infra")) {
+            JsonNode in = r.path("infra");
+            XlsxWriter.Sheet iv = w.sheet("운영 환경").widths(16, 8, 12, 12, 60, 10).freeze(3);
+            iv.styled(XlsxWriter.HEADER, "서비스 중단", in.path("downtime").asBoolean() ? "필요" : "없음", "", "", in.path("downtimeNote").asText());
+            iv.blank();
+            iv.styled(XlsxWriter.HEADER, "서버", "환경", "역할", "작업", "작업 방식", "중단(분)");
+            for (JsonNode x : in.path("servers")) {
+                iv.styled(XlsxWriter.WRAP, x.path("id").asText() + (x.path("isNew").asBoolean() ? " (신규)" : ""), x.path("env").asText(),
+                        x.path("role").asText(), x.path("actionLabel").asText(), x.path("method").asText(), x.path("downtimeMinutes").asInt());
+            }
+            if (in.path("network").size() > 0) {
+                iv.blank().styled(XlsxWriter.HEADER, "방화벽 정책", "환경", "", "", "용도 · 변경", "");
+                for (JsonNode n : in.path("network")) {
+                    iv.styled(XlsxWriter.WRAP, n.path("id").asText(), n.path("env").asText(), "", "", n.path("purpose").asText() + " · "
+                            + n.path("change").asText(), "");
+                }
+            }
         }
         if (want.test("artifacts")) {
         XlsxWriter.Sheet ar = w.sheet("고칠 문서").widths(22, 80);

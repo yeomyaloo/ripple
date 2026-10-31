@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { api, KIND_LABEL, SCOPE_LABEL, type KnowledgeRef, type Level, type Precedents, type Scope, type Session } from '../api';
+import {
+  api, KIND_KEY, KIND_LABEL, SCHEDULE_LABEL, SCOPE_LABEL, dateRange, md, type InfraInfo, type KnowledgeRef, type Level, type Precedents,
+  type Schedule, type Scope, type Session,
+} from '../api';
 import { ErrorNote, HBarList, LevelBadge, Loading, Markdown, Match, ScopeBadge, StatTile, fmtMd, short, useAsync } from '../components/ui';
 import { DecisionTable } from './LogPage';
 import { downloadFile } from '../components/download';
@@ -12,7 +15,7 @@ const LEVEL_TEXT: Record<string, [string, string]> = {
   NEW: ['새로 만듦', '지금은 없고 새로 만들어야 하는 것'],
 };
 
-const TABS = ['영향 범위', '무상·유상', '위험도·공수', '고칠 문서', '확인 필요', '검토·승인', '처리 기록', '분석서'] as const;
+const TABS = ['영향 범위', '무상·유상', '위험도·공수', '일정', '고칠 문서', '확인 필요', '검토·승인', '처리 기록', '분석서'] as const;
 type Tab = (typeof TABS)[number];
 
 export function SessionPage({ id }: { id: string }) {
@@ -31,7 +34,7 @@ export function SessionPage({ id }: { id: string }) {
       <div className="head">
         <div>
           <div className="muted" style={{ fontSize: 12.5 }}><a href="#/crs">CR 목록</a> › {d.crId}</div>
-          <h1>{d.crId} {d.cr.title}</h1>
+          <h1>{d.crId} {d.cr.title}{d.infra?.isInfra && <CategoryBadge infra={d.infra} />}</h1>
           <p>{d.cr.department} · 긴급도 {d.cr.urgency} · 요청 {d.cr.requestDate} · 희망 {d.cr.desiredDate || '[확인 필요]'}</p>
         </div>
         <div className="row muted" style={{ fontSize: 12 }}>
@@ -66,8 +69,16 @@ export function SessionPage({ id }: { id: string }) {
       {done && d.risk && d.effort && d.scope && (
         <div className="tiles" style={{ marginTop: 16 }}>
           <StatTile k="무상·유상" v={<ScopeBadge scope={d.scope.decision} />} d={d.scope.requirementIds.length ? `근거 요구사항 ${d.scope.requirementIds.join(', ')}` : '계약된 요구사항에 없음'} />
-          <StatTile k="위험도" v={<LevelBadge level={d.risk.level} score={d.risk.score} />} d="8가지 위험 요인 점수 합계로 계산" />
+          <StatTile k="위험도" v={<LevelBadge level={d.risk.level} score={d.risk.score} />} d={`위험 요인 ${d.risk.factors.length}가지 점수 합계로 계산`} />
           <StatTile k="예상 공수" v={`${fmtMd(d.effort.min)}~${fmtMd(d.effort.max)}`} unit="MD" d={d.effort.external ? '외부 연계 부분은 별도 협의' : '사람·일 기준, 관리 여유분 포함 — 담당자가 확정'} />
+          {d.schedule?.releaseMin && (
+            <StatTile k="운영 반영" v={dateRange(d.schedule.releaseMin, d.schedule.releaseMax)}
+              d={`${SCHEDULE_LABEL[d.schedule.status]}${d.schedule.emergency ? ' · 긴급 변경' : ''}${d.schedule.freezeMoved ? ' · 변경 동결 영향' : ''}`} />
+          )}
+          {d.infra?.isInfra && (
+            <StatTile k="서비스 중단" v={d.infra.downtime?.required ? d.infra.downtime.minutes : '없음'} unit={d.infra.downtime?.required ? '분' : undefined}
+              d={d.infra.downtime?.required ? `운영 ${d.infra.downtime.servers.join(', ')} — 점검 시간 작업` : `운영 서버 ${d.infra.prodServers ?? 0}대를 한 대씩 작업`} />
+          )}
           <StatTile k="바꿀 곳" v={d.trace?.impacts.length ?? 0} unit="곳"
             d={`새로 만들 것 ${d.trace?.impacts.filter((x) => x.newItem).length ?? 0} · 확인 후 제외 ${d.trace?.excluded.length ?? 0}`} />
           <StatTile k="점검 경고" v={d.coherence?.warnings.length ?? 0} unit="건" d={`담당자 확인이 필요한 빈칸 ${d.coherence?.blanks ?? 0}건`} />
@@ -86,6 +97,7 @@ export function SessionPage({ id }: { id: string }) {
       {tab === '영향 범위' && <ImpactTab d={d} />}
       {tab === '무상·유상' && <ScopeTab d={d} />}
       {tab === '위험도·공수' && <RiskTab d={d} />}
+      {tab === '일정' && <ScheduleTab d={d} />}
       {tab === '고칠 문서' && <ArtifactTab d={d} />}
       {tab === '확인 필요' && <CoherenceTab d={d} />}
       {tab === '검토·승인' && <ReviewTab d={d} onSaved={() => setVer((v) => v + 1)} />}
@@ -96,7 +108,7 @@ export function SessionPage({ id }: { id: string }) {
 }
 
 const TAB_SECTION: Record<Tab, string> = {
-  '영향 범위': 'impact', '무상·유상': 'scope', '위험도·공수': 'risk', '고칠 문서': 'artifacts', '확인 필요': 'confirm',
+  '영향 범위': 'impact', '무상·유상': 'scope', '위험도·공수': 'risk', '일정': 'schedule', '고칠 문서': 'artifacts', '확인 필요': 'confirm',
   '검토·승인': 'all', '처리 기록': 'log', '분석서': 'all',
 };
 
@@ -264,7 +276,7 @@ function Pending({ what }: { what: string }) {
 function ImpactTab({ d }: { d: Session }) {
   if (!d.trace) return <Pending what="TRACE" />;
   const lv = d.evidenceLevels ?? {};
-  const keyOf = (k: string, t: string) => ({ SOURCE: 'sources', SQL: 'sql', SCREEN: 'screens', TABLE: 'tables', CODE: 'codes' } as Record<string, string>)[k] + ':' + t;
+  const keyOf = (k: string, t: string) => (KIND_KEY as Record<string, string>)[k] + ':' + t;
   const counts = { L3: 0, L2: 0, L1: 0, NEW: 0 } as Record<string, number>;
   Object.values(lv).forEach((v) => { counts[v] = (counts[v] ?? 0) + 1; });
   return (
@@ -272,7 +284,7 @@ function ImpactTab({ d }: { d: Session }) {
       <div className="card" style={{ padding: 0 }}>
         <div style={{ padding: '14px 18px 4px' }}>
           <h2>영향 범위</h2>
-          <p className="sub">요청 때문에 바꿔야 하는 화면·프로그램·DB 입니다. '확인 수준'은 이 위치가 맞다는 근거가 얼마나 확실한지 — 코드 확인 {counts.L3} · 위치 인용 {counts.L2} · 근거 없음 {counts.L1} · 새로 만듦 {counts.NEW}</p>
+          <p className="sub">요청 때문에 바꿔야 하는 화면·프로그램·DB{d.infra?.isInfra ? '·서버·인프라 구성요소·방화벽 정책' : ''} 입니다. '확인 수준'은 이 위치가 맞다는 근거가 얼마나 확실한지 — 코드 확인 {counts.L3} · 위치 인용 {counts.L2} · 근거 없음 {counts.L1} · 새로 만듦 {counts.NEW}</p>
         </div>
         <div className="tbl-wrap">
           <table>
@@ -294,6 +306,7 @@ function ImpactTab({ d }: { d: Session }) {
           </table>
         </div>
       </div>
+      {d.infra?.isInfra && <InfraCard infra={d.infra} />}
       {d.trace.excluded.length > 0 && (
         <div className="card">
           <h2>살펴봤지만 바꾸지 않는 곳</h2>
@@ -303,8 +316,8 @@ function ImpactTab({ d }: { d: Session }) {
       )}
       {d.candidates && (
         <div className="card">
-          <h2>리플이 코드에서 찾은 후보</h2>
-          <p className="sub">소스 코드를 분석해 '바뀔 수 있는 곳' {d.candidates.length}곳을 찾았습니다. 그중 '꼭 고쳐야 함' {d.candidates.filter((c) => c.enforced).length}곳은 AI 가 빠뜨리면 리플이 반려합니다</p>
+          <h2>리플이 {d.infra?.isInfra ? '코드·운영 환경 목록' : '코드'}에서 찾은 후보</h2>
+          <p className="sub">{d.infra?.isInfra ? '소스 코드와 운영 환경 구성 목록(서버·구성요소·방화벽)을' : '소스 코드를'} 분석해 '바뀔 수 있는 곳' {d.candidates.length}곳을 찾았습니다. 그중 '꼭 고쳐야 함' {d.candidates.filter((c) => c.enforced).length}곳은 AI 가 빠뜨리면 리플이 반려합니다</p>
           <div className="tbl-wrap">
             <table>
               <thead><tr><th>꼭 고쳐야 함</th><th>후보</th><th>근거 위치</th><th>찾은 이유</th></tr></thead>
@@ -370,7 +383,7 @@ function RiskTab({ d }: { d: Session }) {
     <div className="grid g2">
       <div className="card">
         <h2>위험도 <LevelBadge level={d.risk.level} score={d.risk.score} /></h2>
-        <p className="sub">8가지 위험 요인 점수를 더해 9점 이상이면 상, 5점 이상이면 중으로 리플이 계산합니다</p>
+        <p className="sub">위험 요인 {d.risk.factors.length}가지 점수를 더해 9점 이상이면 상, 5점 이상이면 중으로 리플이 계산합니다{d.infra?.isInfra ? '' : ' (인프라 요인은 앱 요청이면 0점)'}</p>
         <HBarList max={3} items={d.risk.factors.map((f) => ({ key: f.id, label: f.name, value: f.score, note: f.basis }))} />
         <table style={{ marginTop: 14 }}>
           <tbody>{d.risk.factors.map((f) => <tr key={f.id}><td className="ink2" style={{ width: 120 }}>{f.name}</td><td style={{ fontSize: 12.5 }}>{f.basis}</td></tr>)}</tbody>
@@ -408,6 +421,16 @@ function RiskTab({ d }: { d: Session }) {
             ))}
           </tbody>
         </table>
+        {((e.externalCosts?.length ?? 0) > 0 || (e.offHours?.max ?? 0) > 0) && (
+          <>
+            <h2 style={{ marginTop: 16 }}>공수 외 비용</h2>
+            <p className="sub">금액은 비워 둡니다 — 고객사 부담 여부·견적은 담당자가 확인</p>
+            <ul className="warnlist">
+              {e.externalCosts?.map((c) => <li key={c}><span className="badge">확인 필요</span><span className="ink2">{c}</span></li>)}
+              {(e.offHours?.max ?? 0) > 0 && <li><span className="badge">야간·휴일</span><span className="ink2">{e.offHours?.note}</span></li>}
+            </ul>
+          </>
+        )}
         <ul style={{ paddingLeft: 18, color: 'var(--ink-2)', fontSize: 12.5 }}>{e.basis.map((b) => <li key={b}>{b}</li>)}</ul>
       </div>
       {e.precedents && <PrecedentCard p={e.precedents} min={e.min} max={e.max} />}
@@ -613,6 +636,140 @@ export function CopyBox({ label, text }: { label: string; text: string }) {
     <div className="copybox">
       <pre>{text}</pre>
       <button className="btn sm primary" onClick={copy} aria-label={label}>{copied ? '✓ 복사됨' : `⧉ ${label}`}</button>
+    </div>
+  );
+}
+
+function CategoryBadge({ infra }: { infra: InfraInfo }) {
+  return (
+    <span className={`badge ${infra.category === 'SECURITY' ? 'cat-SEC' : 'cat-INF'}`} style={{ marginLeft: 10, verticalAlign: 'middle', fontSize: 12.5 }}
+      title={infra.natureLabel ? `작업 성격: ${infra.natureLabel}` : ''}>
+      {infra.categoryLabel}{infra.withApp ? ' + 앱' : ''}{infra.severity ? ` · ${infra.severity}` : ''}
+    </span>
+  );
+}
+
+/** 운영 환경 영향 — 서버별 작업 방식·서비스 중단 (리플이 구성 목록의 이중화 정보로 계산). */
+function InfraCard({ infra }: { infra: InfraInfo }) {
+  const dt = infra.downtime;
+  return (
+    <div className="card">
+      <h2>운영 환경 영향 {dt?.required ? <span className="badge ev-L1">서비스 중단 약 {dt.minutes}분</span> : <span className="badge ev-L3">서비스 중단 없음</span>}</h2>
+      <p className="sub">
+        {dt?.note} · 작업 서버 {infra.servers?.length ?? 0}대 (운영 {infra.prodServers ?? 0} · 개발·검증 {infra.otherServers ?? 0})
+        {infra.appCoupled ? ' · 앱과 묶인 구성요소라 앱 재빌드·회귀 시험 필요' : ''}
+      </p>
+      {(infra.eosPassed?.length ?? 0) > 0 && (
+        <p className="sub" style={{ color: 'var(--critical)' }}>지원 종료(EOS) 지난 구성요소: {infra.eosPassed?.join(', ')}</p>
+      )}
+      {(infra.servers?.length ?? 0) > 0 && (
+        <div className="tbl-wrap">
+          <table>
+            <thead><tr><th>서버</th><th>환경</th><th>역할</th><th>작업</th><th>바뀌는 구성요소</th><th>작업 방식</th><th className="num">중단(분)</th></tr></thead>
+            <tbody>
+              {infra.servers?.map((x) => (
+                <tr key={x.id}>
+                  <td className="mono nowrap">{x.id}{x.isNew && <span className="badge sc-NEW" style={{ marginLeft: 6 }}>신규</span>}</td>
+                  <td><span className={`badge env-${x.env}`}>{x.env === 'PRD' ? '운영' : x.env === 'STG' ? '검증' : x.env === 'DEV' ? '개발' : x.env}</span></td>
+                  <td className="muted nowrap">{x.role}</td>
+                  <td className="nowrap">{x.actionLabel}</td>
+                  <td className="mono" style={{ fontSize: 12 }}>{x.changed.join(', ') || '—'}</td>
+                  <td style={{ fontSize: 12.5 }}>{x.method}</td>
+                  <td className="num">{x.downtimeMinutes || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {(infra.network?.length ?? 0) > 0 && (
+        <div className="tbl-wrap" style={{ marginTop: 12 }}>
+          <table>
+            <thead><tr><th>방화벽 정책</th><th>환경</th><th>용도</th><th>변경</th></tr></thead>
+            <tbody>
+              {infra.network?.map((n) => (
+                <tr key={n.id}><td className="mono nowrap">{n.id}{n.isNew && <span className="badge sc-NEW" style={{ marginLeft: 6 }}>신규</span>}</td>
+                  <td>{n.env}</td><td style={{ fontSize: 12.5 }}>{n.purpose}</td><td style={{ fontSize: 12.5 }}>{n.change}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const STATUS_CLASS: Record<string, string> = { OK: 'ev-L3', TIGHT: 'sc-CHANGE', LATE: 'ev-L1', NONE: '' };
+
+/** 일정 — 단계별 기간(빠르면·늦으면)과 운영 반영일, 희망 완료일 대비. */
+function ScheduleTab({ d }: { d: Session }) {
+  const sc = d.schedule;
+  if (!sc || !sc.steps) return <Pending what="EFFORT_BASIS" />;
+  return (
+    <div className="grid" style={{ gap: 16 }}>
+      <div className="card">
+        <h2>작업 일정 <span className={`badge ${STATUS_CLASS[sc.status]}`}>{SCHEDULE_LABEL[sc.status]}</span></h2>
+        <p className="sub">{sc.mode} · 운영 반영 {dateRange(sc.releaseMin, sc.releaseMax)} · 안정화까지 {dateRange(sc.completionMin, sc.completionMax)}
+          (달력 {sc.calendarDaysMin}~{sc.calendarDaysMax}일)</p>
+        <p style={{ margin: '4px 0 12px' }}>{sc.note}</p>
+        {sc.freezeNote && <p className="sub" style={{ color: 'var(--critical)' }}>{sc.freezeNote}</p>}
+        <Gantt sc={sc} />
+      </div>
+      <div className="card">
+        <h2>단계별 날짜</h2>
+        <div className="tbl-wrap">
+          <table>
+            <thead><tr><th>단계</th><th>빠르면</th><th>늦으면</th><th>비고</th></tr></thead>
+            <tbody>
+              {sc.steps.map((st, i) => (
+                <tr key={i}>
+                  <td className="nowrap">{st.name}</td>
+                  <td className="nowrap">{dateRange(st.fromMin, st.toMin)}</td>
+                  <td className="nowrap">{dateRange(st.fromMax, st.toMax)}</td>
+                  <td className="ink2" style={{ fontSize: 12.5 }}>{st.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul style={{ paddingLeft: 18, color: 'var(--ink-2)', fontSize: 12.5 }}>{sc.basis.map((b) => <li key={b}>{b}</li>)}</ul>
+      </div>
+    </div>
+  );
+}
+
+function days(a: string, b: string) {
+  return Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+}
+
+/** 간단한 막대 일정표 — 진한 막대는 빠른 경우, 연한 막대는 늦은 경우. 점선은 희망 완료일. */
+function Gantt({ sc }: { sc: Schedule }) {
+  const start = sc.start;
+  const end = sc.desiredDate && sc.desiredDate > sc.completionMax ? sc.desiredDate : sc.completionMax;
+  const total = Math.max(1, days(start, end) + 1);
+  const pct = (x: string) => `${(days(start, x) / total) * 100}%`;
+  const width = (a: string, b: string) => `${Math.max(0.8, ((days(a, b) + 1) / total) * 100)}%`;
+  return (
+    <div className="gantt" role="img" aria-label="작업 일정 막대 그림">
+      {sc.steps.map((st, i) => (
+        <div key={i} className="gantt-row">
+          <div className="gantt-label">{st.name}</div>
+          <div className="gantt-track">
+            <div className="gantt-bar max" style={{ left: pct(st.fromMax), width: width(st.fromMax, st.toMax) }} title={`늦으면 ${dateRange(st.fromMax, st.toMax)}`} />
+            <div className="gantt-bar min" style={{ left: pct(st.fromMin), width: width(st.fromMin, st.toMin) }} title={`빠르면 ${dateRange(st.fromMin, st.toMin)}`} />
+            {sc.desiredDate && <div className="gantt-due" style={{ left: pct(sc.desiredDate) }} />}
+          </div>
+        </div>
+      ))}
+      <div className="gantt-row gantt-axis">
+        <div className="gantt-label" />
+        <div className="gantt-track">
+          <span style={{ left: 0 }}>{md(start)}</span>
+          {sc.desiredDate && <span className="due" style={days(sc.desiredDate, end) < total * 0.12 ? { right: 0 } : { left: pct(sc.desiredDate) }}>희망 {md(sc.desiredDate)}</span>}
+          {end !== sc.desiredDate && <span style={{ right: 0 }}>{md(end)}</span>}
+        </div>
+      </div>
+      <div className="gantt-legend"><span className="k min" />빠르면 <span className="k max" />늦으면 {sc.desiredDate && <><span className="k due" />희망 완료일</>}</div>
     </div>
   );
 }

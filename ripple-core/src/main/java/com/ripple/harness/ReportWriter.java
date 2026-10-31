@@ -11,7 +11,8 @@ import java.util.List;
 public final class ReportWriter {
     public static final String BLANK = "[확인 필요]";
     private static final java.util.Map<String, String> KIND_LABEL = java.util.Map.of(
-            "SOURCE", "소스", "SQL", "SQL", "SCREEN", "화면", "TABLE", "테이블", "CODE", "공통코드");
+            "SOURCE", "소스", "SQL", "SQL", "SCREEN", "화면", "TABLE", "테이블", "CODE", "공통코드",
+            "SERVER", "서버", "COMPONENT", "인프라 구성요소", "NETWORK", "방화벽 정책");
     private static final java.util.Map<String, String> SCOPE_LABEL = java.util.Map.of(
             "IN_SCOPE", "범위 내 (추가 비용 없음)", "CHANGE", "변경 (유상 협의)", "NEW", "신규 (유상 협의)");
 
@@ -51,6 +52,22 @@ public final class ReportWriter {
         if (s.intent.path("externalSystems").size() > 0) {
             md.append("- 외부 연계: ").append(String.join(", ", Json.strings(s.intent, "externalSystems"))).append('\n');
         }
+        if (s.infra != null && s.infra.path("isInfra").asBoolean(false)) {
+            md.append("- 분류: **").append(s.infra.path("categoryLabel").asText()).append("**")
+                    .append(s.infra.path("withApp").asBoolean(false) ? " (+ 앱 수정)" : "").append(" · 작업 성격 ")
+                    .append(s.infra.path("natureLabel").asText()).append('\n');
+            if (s.intent.path("infraComponents").size() > 0) {
+                md.append("- 인프라 구성요소: ").append(String.join(", ", Json.strings(s.intent, "infraComponents")));
+                if (Json.text(s.intent, "targetVersion") != null) {
+                    md.append(" → ").append(Json.text(s.intent, "targetVersion"));
+                }
+                md.append('\n');
+            }
+            if (Json.text(s.intent, "severity") != null || s.intent.path("cves").size() > 0) {
+                md.append("- 보안 심각도: ").append(orBlank(Json.text(s.intent, "severity")))
+                        .append(s.intent.path("cves").size() > 0 ? " (" + String.join(", ", Json.strings(s.intent, "cves")) + ")" : "").append('\n');
+            }
+        }
         md.append('\n');
 
         md.append("## 2. 영향 범위\n\n");
@@ -78,6 +95,8 @@ public final class ReportWriter {
             md.append('\n');
         }
 
+        infraSection(md, s);
+
         md.append("## 3. 계약 범위 판정\n\n");
         md.append("- 판정: **").append(SCOPE_LABEL.getOrDefault(Json.text(s.scope, "decision"), BLANK)).append("**\n");
         md.append("- 판단 근거: ").append(v(s.scope, "rationale")).append("\n\n");
@@ -97,6 +116,9 @@ public final class ReportWriter {
         row(md, "테스트케이스", list(s.artifacts.path("tcs")));
         row(md, "회귀 테스트", list(s.artifacts.path("regressionTcs")));
         row(md, "프로그램", list(s.artifacts.path("programs")));
+        if (s.artifacts.has("infraDocs")) {
+            row(md, "인프라 작업 문서", list(s.artifacts.path("infraDocs")));
+        }
         md.append('\n');
 
         md.append("## 5. 위험도\n\n");
@@ -148,11 +170,21 @@ public final class ReportWriter {
                 }
             }
         }
+        if (s.effort.path("externalCosts").size() > 0 || s.effort.has("offHours")) {
+            md.append("\n**공수 외 비용** (금액은 비워 둠 — 담당자 확인)\n\n");
+            for (JsonNode c : s.effort.path("externalCosts")) {
+                md.append("- ").append(c.asText()).append(" — ").append(BLANK).append('\n');
+            }
+            if (s.effort.has("offHours")) {
+                md.append("- ").append(s.effort.path("offHours").path("note").asText()).append('\n');
+            }
+        }
         md.append("\n비용 근거\n\n");
         for (JsonNode b : s.effort.path("basis")) {
             md.append("- ").append(b.asText()).append('\n');
         }
         md.append('\n');
+        scheduleSection(md, s);
 
         md.append("## 7. 개선 방향 (참고 의견)\n\n");
         if (s.improve == null || s.improve.path("suggestions").size() == 0) {
@@ -239,5 +271,78 @@ public final class ReportWriter {
 
     private static String fmt(double d) {
         return String.format("%.2f", d);
+    }
+
+    /** 2-2. 운영 환경 영향 — 서버별 작업 방식·서비스 중단 (인프라·보안 CR). */
+    private static void infraSection(StringBuilder md, Session s) {
+        JsonNode inf = s.infra;
+        if (inf == null || !inf.path("isInfra").asBoolean(false)) {
+            return;
+        }
+        md.append("### 운영 환경 영향 (하네스 계산 — 구성 목록의 이중화 정보 기준)\n\n");
+        md.append("- 서비스 중단: **").append(inf.path("downtime").path("required").asBoolean(false) ? "필요" : "없음").append("** — ")
+                .append(inf.path("downtime").path("note").asText()).append('\n');
+        md.append("- 작업 서버: ").append(inf.path("servers").size()).append("대 (운영 ").append(inf.path("prodServers").asInt())
+                .append(" · 개발·검증 ").append(inf.path("otherServers").asInt()).append(")")
+                .append(inf.path("appCoupled").asBoolean(false) ? " · 앱 결합 구성요소 → 앱 재빌드·회귀 시험 필요" : "").append('\n');
+        if (inf.path("eosPassed").size() > 0) {
+            md.append("- 지원 종료(EOS) 지난 구성요소: ").append(String.join(", ", Json.strings(inf, "eosPassed"))).append('\n');
+        }
+        if (inf.path("servers").size() > 0) {
+            md.append("\n| 서버 | 환경 | 역할 | 작업 | 바뀌는 구성요소 | 작업 방식 | 중단(분) |\n|---|---|---|---|---|---|---|\n");
+            for (JsonNode x : inf.path("servers")) {
+                md.append("| `").append(x.path("id").asText()).append("`").append(x.path("isNew").asBoolean(false) ? " (신규)" : "")
+                        .append(" | ").append(x.path("env").asText()).append(" | ").append(x.path("role").asText()).append(" | ")
+                        .append(x.path("actionLabel").asText()).append(" | ").append(list(x.path("changed"))).append(" | ")
+                        .append(cell(x.path("method").asText())).append(" | ").append(x.path("downtimeMinutes").asInt()).append(" |\n");
+            }
+        }
+        if (inf.path("network").size() > 0) {
+            md.append("\n| 방화벽 정책 | 환경 | 용도 | 변경 |\n|---|---|---|---|\n");
+            for (JsonNode n : inf.path("network")) {
+                md.append("| `").append(n.path("id").asText()).append("`").append(n.path("isNew").asBoolean(false) ? " (신규)" : "")
+                        .append(" | ").append(n.path("env").asText()).append(" | ").append(cell(n.path("purpose").asText())).append(" | ")
+                        .append(cell(n.path("change").asText())).append(" |\n");
+            }
+        }
+        md.append('\n');
+    }
+
+    /** 6-2. 작업 일정 — 단계별 날짜와 운영 반영일, 희망 완료일 대비. */
+    private static void scheduleSection(StringBuilder md, Session s) {
+        JsonNode sc = s.schedule;
+        if (sc == null || !sc.has("steps")) {
+            return;
+        }
+        md.append("### 작업 일정 (기간)\n\n");
+        md.append("- 방식: ").append(sc.path("mode").asText()).append('\n');
+        md.append("- 운영 반영 예정: **").append(sc.path("releaseMin").asText())
+                .append(sc.path("releaseMin").asText().equals(sc.path("releaseMax").asText()) ? "" : " ~ " + sc.path("releaseMax").asText())
+                .append("** · 안정화까지 ").append(sc.path("completionMin").asText()).append(" ~ ").append(sc.path("completionMax").asText())
+                .append(" (달력 ").append(sc.path("calendarDaysMin").asInt()).append("~").append(sc.path("calendarDaysMax").asInt()).append("일)\n");
+        md.append("- 희망 완료일 대비: **").append(switch (sc.path("status").asText()) {
+            case "OK" -> "가능";
+            case "TIGHT" -> "빠듯함";
+            case "LATE" -> "어려움";
+            default -> "희망일 없음";
+        }).append("** — ").append(sc.path("note").asText()).append('\n');
+        if (sc.path("freezeMoved").asBoolean(false)) {
+            md.append("- ").append(sc.path("freezeNote").asText()).append('\n');
+        }
+        md.append("\n| 단계 | 빠르면 | 늦으면 | 비고 |\n|---|---|---|---|\n");
+        for (JsonNode st : sc.path("steps")) {
+            md.append("| ").append(st.path("name").asText()).append(" | ").append(range(st.path("fromMin").asText(), st.path("toMin").asText()))
+                    .append(" | ").append(range(st.path("fromMax").asText(), st.path("toMax").asText())).append(" | ")
+                    .append(cell(st.path("note").asText())).append(" |\n");
+        }
+        md.append("\n일정 근거\n\n");
+        for (JsonNode b : sc.path("basis")) {
+            md.append("- ").append(b.asText()).append('\n');
+        }
+        md.append('\n');
+    }
+
+    private static String range(String a, String b) {
+        return a.equals(b) ? a.substring(5) : a.substring(5) + " ~ " + b.substring(5);
     }
 }

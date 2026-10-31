@@ -18,11 +18,14 @@ import java.util.Set;
 
 /**
  * 단계별 게이트 — 프롬프트 당부가 아니라 코드 검사로 강제한다.
- * SCHEMA, TARGET_EXISTS, EVIDENCE_EXISTS, EVIDENCE_VALID, CANDIDATE_COVERAGE, REQUIREMENT_EXISTS, QUOTE_MATCH, KNOWLEDGE_QUOTE.
+ * SCHEMA, INFRA_REF, TARGET_EXISTS, EVIDENCE_EXISTS, EVIDENCE_VALID, CANDIDATE_COVERAGE, REQUIREMENT_EXISTS, QUOTE_MATCH, KNOWLEDGE_QUOTE.
+ * 인프라 영향(SERVER·COMPONENT·NETWORK)은 운영 환경 구성 목록으로 실존을, sample-infra 기준 '파일:줄'로 근거를 검사한다.
  */
 public final class Gates {
     public static final Map<String, String> KIND_PREFIX = Map.of(
-            "SOURCE", "sources", "SQL", "sql", "SCREEN", "screens", "TABLE", "tables", "CODE", "codes");
+            "SOURCE", "sources", "SQL", "sql", "SCREEN", "screens", "TABLE", "tables", "CODE", "codes",
+            "SERVER", "servers", "COMPONENT", "components", "NETWORK", "network");
+    public static final java.util.Set<String> INFRA_KINDS = java.util.Set.of("SERVER", "COMPONENT", "NETWORK");
 
     private final Spec spec;
     private final ArtifactIndex index;
@@ -30,13 +33,16 @@ public final class Gates {
     private final SchemaValidator schema;
     private final Map<String, Integer> lineCounts = new LinkedHashMap<>();
     private final java.util.function.Supplier<KnowledgeIndex> knowledge;
+    private final com.ripple.infra.InfraIndex infra;
 
-    public Gates(Spec spec, ArtifactIndex index, CodeGraph graph, java.util.function.Supplier<KnowledgeIndex> knowledge) {
+    public Gates(Spec spec, ArtifactIndex index, CodeGraph graph, java.util.function.Supplier<KnowledgeIndex> knowledge,
+                 com.ripple.infra.InfraIndex infra) {
         this.spec = spec;
         this.index = index;
         this.graph = graph;
         this.schema = new SchemaValidator(spec);
         this.knowledge = knowledge;
+        this.infra = infra;
     }
 
     public static String key(JsonNode impact) {
@@ -50,6 +56,14 @@ public final class Gates {
             errors.addAll(schema.validate(phase, payload));
             if (!errors.isEmpty()) {
                 return errors;
+            }
+        }
+        if (gates.contains("INFRA_REF")) {
+            for (String id : Json.strings(payload, "infraComponents")) {
+                if (!infra.components.containsKey(id)) {
+                    errors.add("[INFRA_REF] 운영 환경 구성 목록에 없는 구성요소: " + id + " — 있는 구성요소: " + infra.components.keySet()
+                            + " (ripple_get_infra 로 확인)");
+                }
             }
         }
         if ("TRACE".equals(phase)) {
@@ -93,7 +107,7 @@ public final class Gates {
                 errors.add("[EVIDENCE_EXISTS] " + where + " — 근거(파일:줄)가 없습니다");
             }
             if (gates.contains("EVIDENCE_VALID") && ev != null && !ev.isBlank()) {
-                String err = evidenceError(ev);
+                String err = INFRA_KINDS.contains(kind) ? infra.evidenceError(ev) : evidenceError(ev);
                 if (err != null) {
                     errors.add("[EVIDENCE_VALID] " + where + " — " + err);
                 } else if ("SOURCE".equals(kind) && !isNew && !ev.substring(0, ev.lastIndexOf(':')).equals(target)) {
@@ -139,6 +153,7 @@ public final class Gates {
             case "SCREEN" -> index.screens.containsKey(target);
             case "TABLE" -> graph.tables.containsKey(target);
             case "CODE" -> graph.codeGroups.containsKey(target);
+            case "SERVER", "COMPONENT", "NETWORK" -> infra.exists(kind, target);
             default -> false;
         };
     }

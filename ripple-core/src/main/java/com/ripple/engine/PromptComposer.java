@@ -69,6 +69,16 @@ public final class PromptComposer {
                 b.append(" (`").append(h.doc().path).append("`)\n");
             }
         }
+        List<com.ripple.infra.InfraIndex.Component> comps = engine.infra().componentsMatching(crText(s));
+        if (!comps.isEmpty()) {
+            b.append("\n### 운영 환경 구성요소 (요청서 낱말과 맞는 것 — `infraComponents` 는 이 ID 중에서, 더 보려면 `ripple_get_infra`)\n");
+            for (com.ripple.infra.InfraIndex.Component c : comps) {
+                b.append("- `").append(c.id()).append("` ").append(c.name()).append(' ').append(c.version()).append(" · 지원 종료 ")
+                        .append(c.eos()).append(c.appCoupled() ? " · 앱 결합" : "").append(" · 설치 서버 ")
+                        .append(engine.infra().serversWith(c.id(), List.of()).size()).append("대\n");
+            }
+            b.append("인프라·보안 요청이면 `environments`(DEV·STG·PRD)와 `severity`(요청서에 있을 때만)도 채우세요.\n");
+        }
         b.append("\n### 허용 변경유형 (`changeTypes` 는 이 중에서만)\n");
         Map<String, Object> types = Yaml.map(engine.spec.taxonomy, "changeTypes");
         types.forEach((k, v) -> b.append("- `").append(k).append("` ").append(v).append('\n'));
@@ -106,6 +116,9 @@ public final class PromptComposer {
                     .append(c.path("evidence").asText()).append("` · ").append(c.path("reasons").path(0).asText()).append('\n');
             n++;
         }
+        if (com.ripple.infra.InfraQueries.isInfra(s.intent)) {
+            b.append("\n인프라 후보(servers·components·network)의 근거는 **sample-infra 기준** 경로입니다 (`inventory.yaml:줄`, `config/...:줄`).\n");
+        }
         lessons(s, b, "같은 실수를 막으세요");
     }
 
@@ -118,7 +131,10 @@ public final class PromptComposer {
             }
             b.append("목록에 없으면 `ripple_get_requirements` 로 더 찾으세요. 관련 요구사항이 없으면 NEW 입니다.\n");
         }
-        List<KnowledgeIndex.Hit> clauses = engine.knowledge().search("기준선 변경 신규 하자 무상 별도 협의", "contract", 3);
+        boolean infra = com.ripple.infra.InfraQueries.isInfra(s.intent);
+        List<KnowledgeIndex.Hit> clauses = engine.knowledge().search(infra
+                ? "보안 취약점 패치 설정 강화 메이저 버전 업그레이드 서버 증설 인증서 구매 비용 점검 시간"
+                : "기준선 변경 신규 하자 무상 별도 협의", "contract", infra ? 5 : 3);
         if (!clauses.isEmpty()) {
             b.append("\n### 계약 조항 (판정 기준 — 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n");
             for (KnowledgeIndex.Hit h : clauses) {

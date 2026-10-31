@@ -5,3 +5,4 @@ roles:
   - {id: DEV, name: 개발, unitPricePerMd: null}
   - {id: QA, name: 테스트, unitPricePerMd: null}
   - {id: PM, name: PM·산출물, unitPricePerMd: null}
+  - {id: INFRA, name: 인프라, unitPricePerMd: null}

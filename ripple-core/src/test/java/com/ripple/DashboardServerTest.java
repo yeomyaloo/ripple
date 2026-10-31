@@ -40,7 +40,7 @@ public class DashboardServerTest {
             assertTrue(metrics.path("candidates").path("enforcedPrecision").asDouble() > 0.99);
 
             JsonNode crs = call(port, "GET", "/api/crs", null);
-            assertEquals(15, crs.size());
+            assertEquals(20, crs.size());
 
             JsonNode session = call(port, "GET", "/api/session?id=" + sid, null);
             assertEquals("DONE", session.path("phase").asText());
@@ -52,7 +52,7 @@ public class DashboardServerTest {
 
             JsonNode guide = call(port, "GET", "/api/guide", null);
             assertEquals(10, guide.path("phases").size());
-            assertEquals(14, guide.path("tools").size());
+            assertEquals(16, guide.path("tools").size());
             assertTrue(guide.path("systemPrompt").asText().contains("하네스"));
             for (JsonNode p : guide.path("phases")) {
                 if ("AGENT".equals(p.path("actor").asText())) {

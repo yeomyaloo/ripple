@@ -90,6 +90,8 @@ public final class SchemaValidator {
             case "taxonomy.changeTypes" -> spec.changeTypes();
             case "taxonomy.impactKinds" -> spec.impactKinds();
             case "taxonomy.scopeDecisions" -> spec.scopeDecisions();
+            case "taxonomy.environments" -> com.ripple.util.Yaml.strings(spec.taxonomy, "environments");
+            case "taxonomy.severities" -> new java.util.ArrayList<>(com.ripple.util.Yaml.map(spec.taxonomy, "severities").keySet());
             default -> List.of();
         };
     }

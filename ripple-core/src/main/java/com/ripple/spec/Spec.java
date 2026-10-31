@@ -34,6 +34,7 @@ public final class Spec {
     public final Map<String, Object> riskRules;
     public final Map<String, Object> effortReference;
     public final Map<String, Object> rateCard;
+    public final Map<String, Object> scheduleRules;
     public final Map<String, Object> knowledgeSchema;
     public final JsonNode schema;
     public final Map<String, String> prompts = new LinkedHashMap<>();
@@ -61,6 +62,8 @@ public final class Spec {
         this.riskRules = Yaml.read(specDir.resolve("rules/risk-rules.yaml"));
         this.effortReference = Yaml.read(specDir.resolve("rules/effort-reference.yaml"));
         this.rateCard = Yaml.read(specDir.resolve("rules/rate-card.yaml"));
+        Path sr = specDir.resolve("rules/schedule-rules.yaml");
+        this.scheduleRules = Files.exists(sr) ? Yaml.read(sr) : Map.of();
         Path ks = specDir.resolve("knowledge-schema.yaml");
         this.knowledgeSchema = Files.exists(ks) ? Yaml.read(ks) : Map.of();
         this.schema = Json.read(specDir.resolve("schemas/analysis.schema.json"));
@@ -190,6 +193,11 @@ public final class Spec {
 
     public List<String> impactKinds() {
         return Yaml.strings(taxonomy, "impactKinds");
+    }
+
+    /** 인프라 영향 종류 (SERVER·COMPONENT·NETWORK). */
+    public List<String> infraKinds() {
+        return Yaml.strings(taxonomy, "infraKinds");
     }
 
     public Map<String, Object> terms() {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, type ClientReportData } from '../api';
+import { api, dateRange, type ClientReportData } from '../api';
 import { ErrorNote, Loading, useAsync } from '../components/ui';
 import { downloadFile } from '../components/download';
 
@@ -8,9 +8,9 @@ import { downloadFile } from '../components/download';
  * 내부 정보(거부·프롬프트·정답셋)는 없다. 담당자 승인 전이면 '초안' 워터마크.
  * 경로: #/report/{세션}/{summary|detail}, PDF 용은 ?print=1 (도구 막대 숨김).
  */
-export type Section = 'all' | 'impact' | 'scope' | 'risk' | 'artifacts' | 'confirm';
+export type Section = 'all' | 'impact' | 'scope' | 'risk' | 'schedule' | 'artifacts' | 'confirm';
 export const SECTION_TITLE: Record<Section, string> = {
-  all: '전체', impact: '영향 범위', scope: '무상·유상 판정', risk: '위험도·공수', artifacts: '고칠 문서', confirm: '확인 요청',
+  all: '전체', impact: '영향 범위', scope: '무상·유상 판정', risk: '위험도·공수', schedule: '작업 일정', artifacts: '고칠 문서', confirm: '확인 요청',
 };
 
 export function ReportPage({ id, mode, section: sec }: { id: string; mode?: string; section?: string }) {
@@ -148,6 +148,24 @@ function Paper({ d, section }: { d: ClientReportData; section: Section }) {
         {!m.detail && <p className="small muted">소스 파일·SQL 경로와 근거(파일:줄)는 상세 보고서에 포함됩니다.</p>}
       </Section>}
 
+      {show('impact') && d.infra && <Section n={no()} title={`운영 환경 영향 — 서비스 중단 ${d.infra.downtime ? '필요' : '없음'}`}>
+        <p>{d.infra.downtimeNote}{d.infra.appCoupled ? ' · 앱과 묶인 구성요소라 앱 재빌드·회귀 시험을 함께 합니다.' : ''}</p>
+        {d.infra.eosPassed.length > 0 && <p className="small">지원 종료(EOS) 지난 구성요소: {d.infra.eosPassed.join(', ')}</p>}
+        <table className="ptable">
+          <thead><tr><th>서버</th><th style={{ width: 52 }}>환경</th><th style={{ width: 72 }}>작업</th><th>작업 방식</th><th className="num" style={{ width: 64 }}>중단(분)</th></tr></thead>
+          <tbody>
+            {d.infra.servers.map((x) => (
+              <tr key={x.id}><td className="mono small">{x.id}{x.isNew && <span className="tag">신규</span>}</td><td>{x.env}</td><td>{x.actionLabel}</td>
+                <td className="small">{x.method}</td><td className="num">{x.downtimeMinutes || '—'}</td></tr>
+            ))}
+            {d.infra.network.map((n) => (
+              <tr key={n.id}><td className="mono small">{n.id}{n.isNew && <span className="tag">신규</span>}</td><td>{n.env}</td><td>방화벽</td>
+                <td className="small">{n.purpose} · {n.change}</td><td className="num">—</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </Section>}
+
       {show('scope') && <Section n={no()} title={`무상·유상 판정 — ${d.scope.label}`}>
         <p>{d.scope.rationale}</p>
         {d.scope.reviewReason && <p className="review-note">담당자 수정 사유: {d.scope.reviewReason}</p>}
@@ -187,7 +205,22 @@ function Paper({ d, section }: { d: ClientReportData; section: Section }) {
           {d.effort.final == null && <li>참고 범위는 영향 항목·산출물·회귀 테스트를 단위 공수로 합산하고 관리·버퍼를 더한 값입니다.</li>}
           {d.effort.precedents.n > 0 && <li>유사 과거 사례 {d.effort.precedents.n}건: {d.effort.precedents.items.map((p) => `${p.title}${p.actualMd != null ? ` ${p.actualMd} MD` : ''}`).join(', ')}</li>}
           {d.effort.externalNote && <li>{d.effort.externalNote}</li>}
+          {d.effort.otherCosts?.map((c) => <li key={c}>공수 외 비용: {c} — <span className="blank">[확인 필요]</span></li>)}
         </ul>
+      </Section>}
+
+      {show('schedule') && d.schedule && <Section n={no()} title={`작업 일정 — 운영 반영 ${dateRange(d.schedule.releaseMin, d.schedule.releaseMax)} (${d.schedule.statusLabel})`}>
+        <p>{d.schedule.note}</p>
+        {d.schedule.freezeNote && <p className="review-note">{d.schedule.freezeNote}</p>}
+        <table className="ptable">
+          <thead><tr><th>단계</th><th style={{ width: 110 }}>빠르면</th><th style={{ width: 110 }}>늦으면</th><th>비고</th></tr></thead>
+          <tbody>
+            {d.schedule.steps.map((st, i) => (
+              <tr key={i}><td>{st.name}</td><td>{dateRange(st.fromMin, st.toMin)}</td><td>{dateRange(st.fromMax, st.toMax)}</td><td className="small">{st.note}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <ul className="small">{d.schedule.basis.map((b) => <li key={b}>{b}</li>)}<li>{d.schedule.mode}</li></ul>
       </Section>}
 
       {show('artifacts') && <Section n={no()} title="고칠 문서">

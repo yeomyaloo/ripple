@@ -1,4 +1,4 @@
-"""가상 CR 15건(json + xlsx), CR 입력 양식, 정답셋(gold) 15건, 평가용 INTENT 키워드 생성.
+"""가상 CR 20건(앱 15 + 인프라·보안 5, json + xlsx), CR 입력 양식, 정답셋(gold), 평가용 INTENT 키워드 생성.
 
 정답셋의 근거(evidence)는 패턴으로 찾아 '파일:줄' 로 기록한다 — 샘플 소스를 고치면 다시 실행.
 모든 CR·요청자·부서는 가상이다.
@@ -373,8 +373,168 @@ case(cr(15, "골드 기준 상향 + 등급 변경 이력", "마케팅팀",
       "artifacts": {"requirements": ["REQ-MBR-002", "REQ-MBR-005"], "screens": ["SCR-MBR-002"], "tcs": ["TC-MBR-003", "TC-MBR-004", "TC-MBR-007"]}})
 
 
+# ================================================================== 인프라·보안 CR (CR-016~020) — 운영 환경 sample-infra 대상
+INF = ROOT / "sample-infra"
+
+
+def iev(path, pattern, nth=1):
+    lines = (INF / path).read_text(encoding="utf-8").splitlines()
+    hit = 0
+    for i, line in enumerate(lines, start=1):
+        if pattern in line:
+            hit += 1
+            if hit == nth:
+                return f"{path}:{i}"
+    raise SystemExit(f"pattern not found: {path} :: {pattern}")
+
+
+def srv(sid, change):
+    return {"kind": "SERVER", "target": sid, "change": change, "evidence": iev("inventory.yaml", f"- id: {sid}")}
+
+
+def comp(cid, change, path=None, pattern=None):
+    return {"kind": "COMPONENT", "target": cid, "change": change,
+            "evidence": iev(path, pattern) if path else iev("inventory.yaml", f"- id: {cid}")}
+
+
+def net(rid, change):
+    return {"kind": "NETWORK", "target": rid, "change": change, "evidence": iev("inventory.yaml", f"- id: {rid}")}
+
+
+def infra_intent(types, keywords, components=None, envs=None, severity=None, cves=None, target=None, external=None, questions=None):
+    it = intent(types, keywords, external=external, questions=questions)
+    it.update({"infraComponents": components or [], "environments": envs or [], "severity": severity, "cves": cves or [],
+               "targetVersion": target})
+    return it
+
+
+def kref(doc, path, pattern, use):
+    ev_ = None
+    for i, line in enumerate((ROOT / path).read_text(encoding="utf-8").splitlines(), start=1):
+        if pattern in line:
+            ev_ = (i, line.strip())
+            break
+    assert ev_, (path, pattern)
+    return {"docId": doc, "evidence": f"{path}:{ev_[0]}", "quote": ev_[1], "use": use}
+
+
+CONTRACT_MD = "knowledge/contracts/CON-MAINT-2025.md"
+MINUTES_MD = "knowledge/minutes/MIN-2025-11.md"
+
+# ------------------------------------------------------------------ CR-016 내장 Tomcat 취약점 긴급 조치 (보안 · 앱 결합)
+case(cr(16, "톰캣 원격 코드 실행 취약점 긴급 조치", "정보보호팀",
+        "보안 공지로 내장 Tomcat 원격 코드 실행 취약점(가상 CVE-2026-31337, CVSS 9.8)이 나왔습니다. "
+        "운영 웹 서비스에 쓰는 Spring Boot 버전을 패치된 버전으로 올려서 이번 주 안에 조치해 주세요.",
+        "고객사 보안 점검 긴급 조치 요구", "상", "2026-10-23"),
+     infra_intent(["SECURITY_PATCH"], ["톰캣", "tomcat", "spring boot", "취약점", "보안 패치"], ["TOMCAT_EMBED"],
+                  severity="CRITICAL", cves=["CVE-2026-31337"], target="Spring Boot 3.2.x 최신 패치 (같은 메이저)",
+                  questions=["패치 버전(3.2.x 최신)에서 다른 의존성 버전 변화 확인 필요"]),
+     [file_src("pom.xml", "spring-boot-starter-parent 3.2.5 → 3.2.x 최신 패치 (내장 Tomcat 포함)", "<version>3.2.5</version>"),
+      comp("TOMCAT_EMBED", "내장 Tomcat 10.1.20 → 패치 버전 (재빌드로 교체)"),
+      srv("PRD-WAS-01", "패치 jar 배포·재기동 (1대씩)"),
+      srv("PRD-WAS-02", "패치 jar 배포·재기동 (1대씩)"),
+      srv("STG-WAS-01", "검증 환경 선반영·스모크 시험"),
+      srv("DEV-ALL-01", "개발 환경 반영")],
+     [],
+     {"decision": "IN_SCOPE", "requirementIds": ["REQ-SEC-002"],
+      "quotes": [quote("REQ-SEC-002", "공지된 보안 취약점 중 심각도 높음 이상은 정기 점검 시간 또는 긴급 변경 절차로 조치한다.")],
+      "rationale": "같은 메이저 안의 보안 패치 — 기준선 보안 요구사항 이행이며 계약상 유지보수 범위",
+      "knowledgeRefs": [kref("CON-MAINT-2025", CONTRACT_MD, "① 공지된 보안 취약점의 패치와", "보안 패치는 무상 범위")]},
+     {"suggestions": [{"title": "의존성 취약점 자동 점검", "detail": "빌드 때 의존성 취약점 점검을 돌리면 내장 라이브러리 공지에 더 빨리 대응할 수 있습니다."}]},
+     {"scope": "IN_SCOPE", "risk": "MEDIUM",
+      "artifacts": {"requirements": [], "screens": [], "tcs": ["TC-SEC-002"]}})
+
+# ------------------------------------------------------------------ CR-017 인증서 갱신 + 옛 TLS 차단
+case(cr(17, "SSL 인증서 갱신하고 옛날 TLS 막아 주세요", "정보보호팀",
+        "와일드카드 인증서가 11월 30일에 만료됩니다. 새 인증서로 바꿔 주시고, 보안 점검에서 지적된 TLS 1.0·1.1 접속도 막아 주세요.",
+        "연간 보안 점검 지적 사항", "중", "2026-11-15"),
+     infra_intent(["SECURITY_PATCH", "INFRA_CONFIG"], ["인증서", "ssl", "tls", "nginx", "보안 점검"], ["CERT_SHOP", "NGINX"],
+                  envs=["STG", "PRD"], severity="MEDIUM",
+                  questions=["TLS 1.0·1.1 로만 접속하는 구형 단말·제휴사가 있는지 확인 필요", "새 인증서 발급(구매) 일정"]),
+     [comp("CERT_SHOP", "와일드카드 인증서 교체 (2026-11-30 만료)", "config/web/nginx.conf", "ssl_certificate "),
+      comp("NGINX", "ssl_protocols 를 TLSv1.2 TLSv1.3 으로 제한", "config/web/nginx.conf", "ssl_protocols"),
+      srv("PRD-WEB-01", "인증서·설정 반영 후 nginx 재적용 (1대씩)"),
+      srv("PRD-WEB-02", "인증서·설정 반영 후 nginx 재적용 (1대씩)"),
+      srv("STG-WEB-01", "검증 환경 선반영·접속 시험")],
+     [],
+     {"decision": "IN_SCOPE", "requirementIds": ["REQ-SEC-001", "REQ-SEC-003"],
+      "quotes": [quote("REQ-SEC-001", "외부 구간 통신은 TLS 1.2 이상으로 암호화한다."),
+                 quote("REQ-SEC-003", "SSL 인증서는 만료 30일 전까지 갱신한다.")],
+      "rationale": "TLS 1.0·1.1 허용은 기준선(REQ-SEC-001) 미충족 하자, 인증서 갱신은 기준선 운영 요구사항 — 인증서 구매비만 고객사 부담",
+      "knowledgeRefs": [kref("MIN-2025-11", MINUTES_MD, "TLS 1.2 미만 허용은", "보안 점검 합의 — 무상 조치"),
+                        kref("CON-MAINT-2025", CONTRACT_MD, "③ 인증서·라이선스·장비 구매 비용은", "인증서 구매비 고객 부담")]},
+     {"suggestions": [{"title": "인증서 체인 확인을 시험에 포함", "detail": "과거 갱신 때 중간 인증서 누락으로 모바일 접속 오류가 있었습니다. 체인 확인을 시험 항목에 넣으세요."}]},
+     {"scope": "IN_SCOPE", "risk": "MEDIUM",
+      "artifacts": {"requirements": [], "screens": [], "tcs": ["TC-SEC-001", "TC-SEC-003"]}})
+
+# ------------------------------------------------------------------ CR-018 결제대행사 접속 IP 방화벽 허용
+case(cr(18, "결제대행사 새 승인 서버 IP 허용 요청", "재무팀",
+        "결제대행사(PG)가 11월 1일부터 승인 서버 IP 를 추가한다고 공지했습니다. 운영과 테스트 환경 모두 새 IP 로 나갈 수 있게 방화벽을 열어 주세요.",
+        "결제대행사 공지 대응", "상", "2026-10-30"),
+     infra_intent(["NETWORK_POLICY"], ["방화벽", "결제대행사", "PG", "승인 서버", "IP"], external=["결제대행사(PG)"],
+                  questions=["결제대행사 새 IP 대역·포트 확인 (공문)", "기존 IP 차단 시점"]),
+     [net("FW-005", "목적지에 결제대행사 새 승인 서버 IP 추가 (운영)"),
+      net("FW-105", "목적지에 결제대행사 테스트 서버 새 IP 추가 (검증)")],
+     [],
+     {"decision": "IN_SCOPE", "requirementIds": ["REQ-OPR-001"],
+      "quotes": [quote("REQ-OPR-001", "외부 연계 기관의 접속 허용(방화벽) 변경은 운영 요청으로 처리한다.")],
+      "rationale": "외부 연계 기관 접속 허용 변경 — 기준선 운영 요구사항 범위"},
+     {"suggestions": [{"title": "운영·검증 정책 동시 반영", "detail": "과거 검증 환경 정책을 빠뜨려 시험이 하루 늦어진 적이 있습니다. 두 환경을 같은 신청서로 처리하세요."}]},
+     {"scope": "IN_SCOPE", "risk": "LOW",
+      "artifacts": {"requirements": [], "screens": [], "tcs": ["TC-OPR-001"]}})
+
+# ------------------------------------------------------------------ CR-019 MySQL 8.0 업그레이드 (지원 종료)
+case(cr(19, "운영 DB MySQL 8.0 업그레이드", "인프라팀",
+        "MySQL 5.7 지원이 끝나 보안 감사에서 지적됐습니다. 운영·검증·개발 DB 를 MySQL 8.0 으로 올려 주세요. 연내 완료가 목표입니다.",
+        "지원 종료(EOS) 제품 사용 감사 지적", "중", "2026-12-31"),
+     infra_intent(["INFRA_UPGRADE", "DATA_MIGRATION"], ["mysql", "db", "업그레이드", "8.0", "jdbc"], ["MYSQL57", "MYSQL_JDBC"],
+                  target="MySQL 8.0 (JDBC 드라이버 8.x)",
+                  questions=["MySQL 8 예약어·기본값(sql_mode, 인증 방식) 변경에 걸리는 SQL 점검 범위", "운영 전환 중 짧은 중단(약 10분) 공지·승인"]),
+     [comp("MYSQL57", "MySQL 5.7.42 → 8.0 (query_cache 설정 제거, 인증 방식 확인)", "config/db/my.cnf", "query_cache_type"),
+      comp("MYSQL_JDBC", "JDBC 드라이버 5.1.49 → 8.x, 드라이버 클래스 com.mysql.cj.jdbc.Driver", "config/was/application-prd.yml", "driver-class-name"),
+      srv("PRD-DB-02", "대기 DB 를 먼저 8.0 으로 올리고 복제 확인"),
+      srv("PRD-DB-01", "대기로 전환 후 주 DB 업그레이드 (전환 중 짧은 중단)"),
+      srv("STG-DB-01", "검증 DB 업그레이드·리허설"),
+      srv("DEV-ALL-01", "개발 DB·드라이버 업그레이드"),
+      srv("PRD-WAS-01", "JDBC 드라이버 교체·재기동 (1대씩)"),
+      srv("PRD-WAS-02", "JDBC 드라이버 교체·재기동 (1대씩)"),
+      srv("STG-WAS-01", "JDBC 드라이버 교체"),
+      srv("PRD-BAT-01", "JDBC 드라이버 교체 (배치 미수행 시간대)")],
+     [],
+     {"decision": "CHANGE", "requirementIds": ["REQ-INF-003"],
+      "quotes": [quote("REQ-INF-003", "데이터베이스는 MySQL 5.7 을 사용하며")],
+      "rationale": "기준선 구성(MySQL 5.7)을 메이저 버전으로 바꾸는 작업 — 계약상 변경, 별도 협의",
+      "knowledgeRefs": [kref("CON-MAINT-2025", CONTRACT_MD, "② 운영체제·데이터베이스·미들웨어의 메이저 버전", "메이저 업그레이드는 변경")]},
+     {"suggestions": [{"title": "사본 DB 리허설 2회", "detail": "과거 5.6→5.7 때 리허설 1회로 운영 반영이 지연됐습니다. 사본 DB 로 두 번 리허설하고 SQL 호환성 점검 결과를 남기세요."}]},
+     {"scope": "CHANGE", "risk": "HIGH",
+      "artifacts": {"requirements": ["REQ-INF-003"], "screens": [], "tcs": ["TC-INF-003"]}})
+
+# ------------------------------------------------------------------ CR-020 운영 WAS 1대 증설
+case(dict(cr(20, "연말 프로모션 대비 운영 WAS 증설", "영업기획팀",
+             "12월 프로모션 때 접속이 크게 늘 것 같습니다. 운영 WAS 를 한 대 더 늘려서 프로모션 시작(12월 18일) 전에 준비해 주세요.",
+             "연말 프로모션 트래픽 대비", "중", "2026-12-18"), requestDate="2026-11-23"),
+     infra_intent(["INFRA_CAPACITY"], ["was", "증설", "서버", "트래픽"], envs=["PRD"],
+                  questions=["서버(가상머신) 자원 발주·준비 기간", "프로모션 후 축소 여부"]),
+     [new("SERVER", "PRD-WAS-03", "운영 WAS 신규 구축 (OS·JDK·드라이버 설치, 앱 배포, 모니터링 등록)"),
+      comp("NGINX", "upstream 에 was03 추가", "config/web/nginx.conf", "upstream shop_was"),
+      srv("PRD-WEB-01", "nginx 설정 반영 (1대씩)"),
+      srv("PRD-WEB-02", "nginx 설정 반영 (1대씩)"),
+      net("FW-003", "웹 → 새 WAS 8080 허용"),
+      net("FW-004", "새 WAS → DB 3306 허용"),
+      net("FW-005", "새 WAS → 결제대행사 443 허용")],
+     [],
+     {"decision": "CHANGE", "requirementIds": ["REQ-INF-001"],
+      "quotes": [quote("REQ-INF-001", "운영 환경은 웹 서버 2대, WAS 2대, DB 2대(주·대기 복제)로 이중화하여 구성한다.")],
+      "rationale": "기준선 운영 구성(WAS 2대)을 늘리는 작업 — 계약상 변경, 서버 자원 비용은 고객사 부담",
+      "knowledgeRefs": [kref("CON-MAINT-2025", CONTRACT_MD, "② 운영체제·데이터베이스·미들웨어의 메이저 버전", "증설은 변경")]},
+     {"suggestions": [{"title": "증설 체크리스트", "detail": "방화벽·부하분산·모니터링·배포 스크립트 등록을 체크리스트로 관리하세요. 변경 동결(12/21~) 전에 끝내야 합니다."}]},
+     {"scope": "CHANGE", "risk": "MEDIUM",
+      "artifacts": {"requirements": ["REQ-INF-001"], "screens": [], "tcs": ["TC-INF-001"]}})
+
+
 # ================================================================== 출력
-KEY = {"SOURCE": "sources", "SQL": "sql", "SCREEN": "screens", "TABLE": "tables", "CODE": "codes"}
+KEY = {"SOURCE": "sources", "SQL": "sql", "SCREEN": "screens", "TABLE": "tables", "CODE": "codes",
+       "SERVER": "servers", "COMPONENT": "components", "NETWORK": "network"}
 FIELDS = [("crId", "CR 번호"), ("title", "제목"), ("requestDate", "요청일"), ("department", "요청 부서"), ("requester", "요청자"),
           ("content", "요청 내용"), ("reason", "요청 사유"), ("desiredDate", "희망 완료일"), ("urgency", "긴급도"), ("attachments", "첨부")]
 
@@ -417,6 +577,9 @@ for c, it, impacts, excluded, scope, improve, expected in CASES:
             "improve": improve, "expected": expected}
     (CR / f"gold/{cid}.json").write_text(json.dumps(gold, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     evals[cid] = {k: it[k] for k in ("changeTypes", "keywords", "valueSet", "newValues", "policyConstant")}
+    for k in ("infraComponents", "environments", "severity"):
+        if k in it:
+            evals[cid][k] = it[k]
 (CR / "eval/intent-keywords.json").write_text(
     json.dumps({"_note": "평가용 INTENT 가정치 — 실제 LLM 출력으로 교체 예정", "cases": evals}, ensure_ascii=False, indent=2) + "\n",
     encoding="utf-8")

@@ -59,6 +59,8 @@ public final class RippleTools {
                 case "ripple_get_report" -> report(req(args, "sessionId"));
                 case "ripple_similar_crs" -> similarCrs(args);
                 case "ripple_search_docs" -> searchDocs(req(args, "query"), Json.text(args, "type"), args.path("k").asInt(5));
+                case "ripple_get_infra" -> infra(Json.text(args, "id"), Json.text(args, "query"), Json.text(args, "env"));
+                case "ripple_read_infra_file" -> readInfraFile(req(args, "path"), args.path("fromLine").asInt(1), args.path("toLine").asInt(0));
                 default -> error("알 수 없는 도구: " + name);
             };
         } catch (RuntimeException e) {
@@ -217,6 +219,45 @@ public final class RippleTools {
         }
         ObjectNode o = Json.obj();
         o.put("path", path);
+        o.put("lineCount", lines.size());
+        o.put("content", sb.toString());
+        return o;
+    }
+
+    private JsonNode infra(String id, String query, String env) {
+        com.ripple.infra.InfraIndex ix = engine.infra();
+        if (!ix.present()) {
+            return error("운영 환경 구성 목록이 없습니다 (project.yaml 의 infra)");
+        }
+        ObjectNode o = Json.obj();
+        ArrayNode hits = o.putArray("results");
+        for (com.ripple.infra.InfraIndex.Hit h : ix.search(id, query, env)) {
+            ObjectNode x = hits.addObject();
+            x.put("kind", h.kind());
+            x.put("id", h.id());
+            x.put("label", h.label());
+            x.put("evidence", h.evidence());
+            x.set("detail", Json.valueToTree(h.detail()));
+        }
+        o.put("evidenceBase", "sample-infra (인프라 영향 evidence 는 이 폴더 기준 '파일:줄')");
+        o.set("maintenance", Json.valueToTree(ix.maintenance));
+        o.set("configFiles", Json.valueToTree(engine.infraQueries().configFiles()));
+        o.put("summary", ix.summary());
+        return o;
+    }
+
+    private JsonNode readInfraFile(String path, int from, int to) {
+        Path p = engine.infra().file(path);
+        List<String> lines = Files2.lines(p);
+        int a = Math.max(1, from);
+        int b = to <= 0 ? Math.min(lines.size(), a + 199) : Math.min(lines.size(), to);
+        StringBuilder sb = new StringBuilder();
+        for (int i = a; i <= b; i++) {
+            sb.append(i).append(": ").append(lines.get(i - 1)).append('\n');
+        }
+        ObjectNode o = Json.obj();
+        o.put("path", path);
+        o.put("base", "sample-infra");
         o.put("lineCount", lines.size());
         o.put("content", sb.toString());
         return o;

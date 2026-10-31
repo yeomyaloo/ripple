@@ -53,6 +53,7 @@ public final class Verifier {
         CodeGraph g = engine.graph();
         out.printf("소스 파일 %d개 (Java %d, 기타 %d), %s%n", g.classes.size() + g.otherFiles.size(), g.classes.size(),
                 g.otherFiles.size(), engine.index().summary());
+        out.println("운영 환경(인프라): " + (engine.infra().present() ? engine.infra().summary() : "없음"));
         out.println("단계 " + spec.phaseIds().size() + "개 " + spec.phaseIds());
         out.println("도구(ready) " + Yaml.list(spec.tools, "tools").size() + "개");
 
@@ -121,8 +122,8 @@ public final class Verifier {
             errs.addAll(gates.check("TRACE", gold.get("trace"), blank));
             errs.addAll(gates.check("SCOPE", gold.get("scope"), blank));
             for (String t : Json.strings(gold.path("expected"), "modifyTargets")) {
-                String kind = Map.of("sources", "SOURCE", "sql", "SQL", "screens", "SCREEN", "tables", "TABLE", "codes", "CODE")
-                        .get(t.substring(0, t.indexOf(':')));
+                String kind = Map.of("sources", "SOURCE", "sql", "SQL", "screens", "SCREEN", "tables", "TABLE", "codes", "CODE",
+                        "servers", "SERVER", "components", "COMPONENT", "network", "NETWORK").get(t.substring(0, t.indexOf(':')));
                 if (!gates.exists(kind, t.substring(t.indexOf(':') + 1))) {
                     errs.add("정답 수정대상이 없음: " + t);
                 }

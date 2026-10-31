@@ -61,6 +61,42 @@
           "items": {
             "type": "string"
           }
+        },
+        "infraComponents": {
+          "type": "array",
+          "description": "인프라·보안 CR — 바꿀 인프라 구성요소 ID (ripple_get_infra 로 확인, 예: TOMCAT_EMBED, MYSQL57, CERT_SHOP)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "environments": {
+          "type": "array",
+          "description": "작업 대상 환경 — 비우면 구성요소가 설치된 모든 환경",
+          "items": {
+            "type": "string",
+            "enumRef": "taxonomy.environments"
+          }
+        },
+        "severity": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "보안 심각도 — 요청서·취약점 공지에 있는 값만 (모르면 null + questions)",
+          "enumRef": "taxonomy.severities"
+        },
+        "cves": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "targetVersion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "바꿀 버전 (요청서에 있으면)"
         }
       }
     },

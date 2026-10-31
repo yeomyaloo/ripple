@@ -16,7 +16,7 @@ java -jar ripple-core/target/ripple.jar dashboard --port 9000
 | **홈** | 업무 현황 — 받은 요청·검토 기다림·유상 건수·유상 예상 공수·위험도 높음·고객 확인 필요, 지금 할 일, 무상·유상·위험도 분포, 최근 분석(→ 보고서) |
 | **CR 목록** | 검색·무상유상·위험도 필터, 상태(검토 전·승인·반려), 보고서 바로가기, 시연 데이터 |
 | **CR 접수** | 그냥 문장으로 적기 → 요청서 초안 + Claude 붙여넣기 문구 / 엑셀 요청서 업로드 |
-| 분석 상세 | 진행 단계(쉬운 이름), 탭: 영향 범위·무상유상·위험도공수·고칠 문서·확인 필요·**검토·승인**·처리 기록·분석서, **탭마다 PDF·엑셀 내려받기** |
+| 분석 상세 | 진행 단계(쉬운 이름), 탭: 영향 범위(인프라 CR 은 운영 환경 영향 포함)·무상유상·위험도공수·**일정**·고칠 문서·확인 필요·**검토·승인**·처리 기록·분석서, **탭마다 PDF·엑셀 내려받기** |
 | **고객 보고서** | `#/report/{분석번호}/{summary\|detail}/{영역}` — KPI 8개·차트 3개·본문·승인란, 요약/상세(소스·근거), 전체/영역별, PDF·엑셀·인쇄. 승인 전은 '초안' 워터마크 |
 | 개발자 ▸ 처리 기록 | 접수·AI 답변·반려·계산·승인·파일 출력 기록 (지울 수 없음) |
 | 개발자 ▸ 분석 규칙 | 6가지 원칙, 10단계별 자동 검사 항목·도구·AI 지시문, 위험 요인·공수 기준표 |
@@ -25,7 +25,7 @@ java -jar ripple-core/target/ripple.jar dashboard --port 9000
 ### 출력 (PDF·엑셀)
 
 - PDF: PC 에 이미 있는 Edge·Chrome 을 화면 없이 띄워 보고서 화면(KPI 차트 포함)을 그대로 A4 로 인쇄 — 설치할 것 없음. 브라우저를 못 찾으면 인쇄 창(PDF 로 저장)으로 대신하고, 경로는 환경변수 `RIPPLE_BROWSER` 로 지정 가능
-- 엑셀: 외부 라이브러리 없이 직접 작성 — 요약(KPI)·영향 범위·무상유상·위험도·공수금액·고칠 문서·확인 요청·개선 제안 시트. 탭별 내려받기는 요약 + 해당 시트
+- 엑셀: 외부 라이브러리 없이 직접 작성 — 요약(KPI)·영향 범위(+ 운영 환경)·무상유상·위험도·공수금액·작업 일정·고칠 문서·확인 요청·개선 제안 시트. 탭별 내려받기는 요약 + 해당 시트
 - 파일 이름: `CR-001_영향도분석[_영역]_{초안|확정|반려}[_상세].pdf|xlsx`, 출력 기록은 처리 기록에 남음
 - API: `POST /api/review?id=` · `GET /api/client-report?id=&detail=` · `GET /api/export/{pdf|xlsx}?id=&detail=&section=` · `GET /api/export/log?id=`
 
@@ -51,6 +51,6 @@ pip install playwright && python -m playwright install chromium   # 처음 한 �
 python ripple-web/ui-test/run_ui_test.py                          # Windows: scripts\ui-test.bat
 ```
 
-- 임시 작업 폴더에 정답셋 15건을 재생해 데이터를 만들고 → `with_server.py` 로 대시보드를 띄운 뒤 → `ui_checks.py` 가 24개 시나리오를 실행
+- 임시 작업 폴더에 정답셋 20건을 재생해 데이터를 만들고 → `with_server.py` 로 대시보드를 띄운 뒤 → `ui_checks.py` 가 24개 시나리오를 실행
 - 결과: [`docs/ui-test/ui-test-report.md`](ui-test/ui-test-report.md) · 스크린샷 [`docs/screenshots/`](screenshots/)
 - 화면 테스트가 실제로 잡은 결함: 모바일에서 '하네스 지침' 화면 가로 넘침(인라인 grid 폭이 모바일 1열 규칙을 덮음) → 수정 후 24/24 통과

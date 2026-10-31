@@ -54,7 +54,7 @@ public final class CandidateQuality {
             }
             JsonNode gold = Json.read(goldFile);
             JsonNode intent = eval.has(id) ? eval.get(id) : gold.get("intent");
-            List<GraphQueries.Candidate> cands = engine.queries().candidates(RippleEngine.intentInput(intent));
+            List<GraphQueries.Candidate> cands = engine.allCandidates(intent);
             Set<String> keys = new HashSet<>();
             Set<String> enforced = new HashSet<>();
             for (GraphQueries.Candidate c : cands) {

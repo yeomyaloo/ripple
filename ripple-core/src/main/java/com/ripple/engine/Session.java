@@ -29,6 +29,10 @@ public class Session {
     public JsonNode artifacts;
     public JsonNode risk;
     public JsonNode effort;
+    /** 인프라 영향 정리 (InfraAnalyzer) — 분류(앱·인프라·보안), 서버별 작업 방식·서비스 중단, 앱 결합, 외부 비용. */
+    public JsonNode infra;
+    /** 작업 일정 (SchedulePlanner) — 단계별 날짜, 운영 반영일, 완료 예정일 범위, 희망일 대비. */
+    public JsonNode schedule;
     public JsonNode coherence;
     public JsonNode accuracy;
     public String reportPath;

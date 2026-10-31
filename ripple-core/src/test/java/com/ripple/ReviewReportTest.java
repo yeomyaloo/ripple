@@ -79,7 +79,8 @@ public class ReviewReportTest {
         Session s = Replayer.replay(e, "CR-005", "test");
         ClientReport cr = new ClientReport(e.spec, e.index());
         ObjectNode r = cr.build(s, true);
-        assertEquals(8, sheets(cr.xlsx(r)));   // 요약·영향 범위·무상유상·위험도·공수금액·고칠 문서·확인 요청·개선 제안
+        assertEquals(9, sheets(cr.xlsx(r)));   // 요약·영향 범위·무상유상·위험도·공수금액·작업 일정·고칠 문서·확인 요청·개선 제안
+        assertEquals(2, sheets(cr.xlsx(r, "schedule")));
         assertEquals(2, sheets(cr.xlsx(r, "impact")));
         assertEquals(3, sheets(cr.xlsx(r, "risk")));   // 요약 + 위험도 + 공수·금액
         Path f = Files.createTempFile("ripple", ".xlsx");

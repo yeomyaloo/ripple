@@ -1,4 +1,4 @@
-# MCP 도구 14종 — 채팅 모드(MCP)와 API 모드가 같은 정의·같은 구현(RippleTools)을 쓴다.
+# MCP 도구 16종 — 채팅 모드(MCP)와 API 모드가 같은 정의·같은 구현(RippleTools)을 쓴다.
 version: "1.0"
 tools:
   - name: ripple_list_crs
@@ -33,7 +33,7 @@ tools:
         payload: {type: object, description: "schemas/analysis.schema.json 의 해당 단계 형식"}
       required: [sessionId, phase, payload]
   - name: ripple_impact_candidates
-    description: INTENT 결과로 정적 분석 그래프에서 영향 후보를 뽑는다. enforced=true 인 필수 후보는 TRACE 에 넣거나 excluded 에 사유를 적어야 통과한다.
+    description: INTENT 결과로 정적 분석 그래프(앱)와 운영 환경 구성 목록(인프라)에서 영향 후보를 뽑는다. enforced=true 인 필수 후보는 TRACE 에 넣거나 excluded 에 사유를 적어야 통과한다.
     input:
       type: object
       properties:
@@ -107,3 +107,20 @@ tools:
         type: {type: string, enum: [past-cr, glossary, minutes, contract]}
         k: {type: integer}
       required: [query]
+  - name: ripple_get_infra
+    description: 운영 환경 구성 목록(sample-infra)을 조회한다 — 서버(환경·역할·이중화)·구성요소(버전·지원 종료일·앱 결합)·방화벽 정책·점검 시간. id(서버·구성요소·정책 ID) 또는 query(낱말)로 찾고, 결과마다 근거 evidence(파일:줄)를 준다. 인프라 영향 항목의 evidence 는 이 값을 그대로 쓴다.
+    input:
+      type: object
+      properties:
+        id: {type: string, description: "예: PRD-WAS-01, TOMCAT_EMBED, FW-005"}
+        query: {type: string, description: "예: 톰캣, 인증서, mysql, 결제대행사"}
+        env: {type: string, enum: [DEV, STG, PRD]}
+  - name: ripple_read_infra_file
+    description: 운영 환경 설정 파일(sample-infra 기준 경로, 예 config/web/nginx.conf)을 줄 번호와 함께 읽는다.
+    input:
+      type: object
+      properties:
+        path: {type: string}
+        fromLine: {type: integer}
+        toLine: {type: integer}
+      required: [path]

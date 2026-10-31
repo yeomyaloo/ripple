@@ -1,0 +1,137 @@
+{
+  "crId": "CR-020",
+  "intent": {
+    "changeTypes": [
+      "INFRA_CAPACITY"
+    ],
+    "keywords": [
+      "was",
+      "증설",
+      "서버",
+      "트래픽"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": null,
+    "newPolicyValue": null,
+    "externalSystems": [],
+    "questions": [
+      "서버(가상머신) 자원 발주·준비 기간",
+      "프로모션 후 축소 여부"
+    ],
+    "infraComponents": [],
+    "environments": [
+      "PRD"
+    ],
+    "severity": null,
+    "cves": [],
+    "targetVersion": null
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "SERVER",
+        "target": "PRD-WAS-03",
+        "change": "운영 WAS 신규 구축 (OS·JDK·드라이버 설치, 앱 배포, 모니터링 등록)",
+        "evidence": null,
+        "newItem": true
+      },
+      {
+        "kind": "COMPONENT",
+        "target": "NGINX",
+        "change": "upstream 에 was03 추가",
+        "evidence": "config/web/nginx.conf:12",
+        "newItem": false
+      },
+      {
+        "kind": "SERVER",
+        "target": "PRD-WEB-01",
+        "change": "nginx 설정 반영 (1대씩)",
+        "evidence": "inventory.yaml:37",
+        "newItem": false
+      },
+      {
+        "kind": "SERVER",
+        "target": "PRD-WEB-02",
+        "change": "nginx 설정 반영 (1대씩)",
+        "evidence": "inventory.yaml:45",
+        "newItem": false
+      },
+      {
+        "kind": "NETWORK",
+        "target": "FW-003",
+        "change": "웹 → 새 WAS 8080 허용",
+        "evidence": "inventory.yaml:245",
+        "newItem": false
+      },
+      {
+        "kind": "NETWORK",
+        "target": "FW-004",
+        "change": "새 WAS → DB 3306 허용",
+        "evidence": "inventory.yaml:251",
+        "newItem": false
+      },
+      {
+        "kind": "NETWORK",
+        "target": "FW-005",
+        "change": "새 WAS → 결제대행사 443 허용",
+        "evidence": "inventory.yaml:257",
+        "newItem": false
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "CHANGE",
+    "requirementIds": [
+      "REQ-INF-001"
+    ],
+    "quotes": [
+      {
+        "requirementId": "REQ-INF-001",
+        "text": "운영 환경은 웹 서버 2대, WAS 2대, DB 2대(주·대기 복제)로 이중화하여 구성한다."
+      }
+    ],
+    "rationale": "기준선 운영 구성(WAS 2대)을 늘리는 작업 — 계약상 변경, 서버 자원 비용은 고객사 부담",
+    "knowledgeRefs": [
+      {
+        "docId": "CON-MAINT-2025",
+        "evidence": "knowledge/contracts/CON-MAINT-2025.md:26",
+        "quote": "② 운영체제·데이터베이스·미들웨어의 메이저 버전 업그레이드와 서버 증설 등 기준선 구성을 바꾸는 작업은 변경으로 보고 별도 협의한다.",
+        "use": "증설은 변경"
+      }
+    ]
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "증설 체크리스트",
+        "detail": "방화벽·부하분산·모니터링·배포 스크립트 등록을 체크리스트로 관리하세요. 변경 동결(12/21~) 전에 끝내야 합니다."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "CHANGE",
+    "risk": "MEDIUM",
+    "artifacts": {
+      "requirements": [
+        "REQ-INF-001"
+      ],
+      "screens": [],
+      "tcs": [
+        "TC-INF-001"
+      ]
+    },
+    "modifyTargets": [
+      "components:NGINX",
+      "network:FW-003",
+      "network:FW-004",
+      "network:FW-005",
+      "servers:PRD-WEB-01",
+      "servers:PRD-WEB-02"
+    ],
+    "newTargets": [
+      "servers:PRD-WAS-03"
+    ]
+  }
+}

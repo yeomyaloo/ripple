@@ -93,7 +93,7 @@ function Row({ c, effortMax, busy, onReplay }: { c: CrItem; effortMax: number; b
   return (
     <tr className={target ? 'click' : ''} onClick={open}>
       <td className="mono">{c.crId}</td>
-      <td style={{ minWidth: 220 }}><b>{c.title}</b>{c.running && <span className="badge sc-CHANGE" style={{ marginLeft: 6 }} title="Claude 대화에서 이어서 분석 중">분석 중 · {phaseLabel(c.running.phase)}</span>}{c.content && <div className="muted" style={{ fontSize: 12, maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.content}</div>}</td>
+      <td style={{ minWidth: 220 }}><b>{c.title}</b>{c.latest?.category && c.latest.category !== 'APP' && <span className={`badge ${c.latest.category === 'SECURITY' ? 'cat-SEC' : 'cat-INF'}`} style={{ marginLeft: 6 }} title={c.latest.downtime ? '운영 서비스 중단 필요' : '인프라·보안 변경'}>{c.latest.categoryLabel}{c.latest.downtime ? ' · 중단' : ''}</span>}{c.running && <span className="badge sc-CHANGE" style={{ marginLeft: 6 }} title="Claude 대화에서 이어서 분석 중">분석 중 · {phaseLabel(c.running.phase)}</span>}{c.content && <div className="muted" style={{ fontSize: 12, maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.content}</div>}</td>
       <td className="ink2">{c.department}</td>
       <td>{c.urgency}</td>
       <td><ScopeBadge scope={l?.finalScope ?? l?.scope} /></td>

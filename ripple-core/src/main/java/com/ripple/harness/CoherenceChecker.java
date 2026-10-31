@@ -8,7 +8,8 @@ import com.ripple.util.Json;
 import java.util.List;
 
 /**
- * 정합성 점검(COHERENCE) — 단계 간 모순 9종과 [확인 필요] 빈칸 수. 거부하지 않고 경고만 한다.
+ * 정합성 점검(COHERENCE) — 단계 간 모순 13종과 [확인 필요] 빈칸 수. 거부하지 않고 경고만 한다.
+ * C10~C13 은 일정·인프라: 희망 완료일 초과, 운영 서비스 중단, 보안 심각도 누락, 인프라 유형인데 인프라 영향 없음.
  */
 public final class CoherenceChecker {
 
@@ -65,7 +66,27 @@ public final class CoherenceChecker {
         if ("BELOW".equals(gap) || "ABOVE".equals(gap)) {
             warn(warnings, "C9", s.effort.path("precedents").path("note").asText());
         }
+        JsonNode sch = s.schedule;
+        if (sch != null && ("LATE".equals(sch.path("status").asText()) || "TIGHT".equals(sch.path("status").asText()))) {
+            warn(warnings, "C10", sch.path("note").asText());
+        }
+        JsonNode inf = s.infra;
+        boolean infra = inf != null && inf.path("isInfra").asBoolean(false);
+        if (infra && inf.path("downtime").path("required").asBoolean(false)) {
+            warn(warnings, "C11", inf.path("downtime").path("note").asText() + " (계약 제8조④)");
+        }
+        boolean secBlank = types.contains("SECURITY_PATCH") && Json.text(s.intent, "severity") == null;
+        if (secBlank) {
+            warn(warnings, "C12", "보안 조치인데 심각도가 비어 있습니다 — 긴급 변경 여부·위험도가 달라집니다 [확인 필요]");
+        }
+        boolean infraType = com.ripple.infra.InfraQueries.isInfra(s.intent);
+        if (infraType && (inf == null || (inf.path("servers").size() == 0 && inf.path("network").size() == 0))) {
+            warn(warnings, "C13", "인프라·보안 유형인데 서버·방화벽 영향이 없습니다 — 작업할 서버를 확인하세요");
+        }
         int blanks = 0;
+        if (secBlank) {
+            blanks++;
+        }
         if (types.contains("POLICY_VALUE_CHANGE") && Json.text(s.intent, "newPolicyValue") == null) {
             blanks++;
         }

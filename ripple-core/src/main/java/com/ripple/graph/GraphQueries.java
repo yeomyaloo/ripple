@@ -36,7 +36,7 @@ public final class GraphQueries {
         public final List<String> reasons = new ArrayList<>();
         public String evidence;
 
-        Candidate(String key) {
+        public Candidate(String key) {
             this.key = key;
         }
 
@@ -46,6 +46,9 @@ public final class GraphQueries {
                 case "sql" -> "SQL";
                 case "screens" -> "SCREEN";
                 case "tables" -> "TABLE";
+                case "servers" -> "SERVER";
+                case "components" -> "COMPONENT";
+                case "network" -> "NETWORK";
                 default -> "CODE";
             };
         }

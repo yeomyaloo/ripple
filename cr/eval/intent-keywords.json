@@ -227,6 +227,110 @@
       "valueSet": null,
       "newValues": [],
       "policyConstant": "GOLD_THRESHOLD"
+    },
+    "CR-016": {
+      "changeTypes": [
+        "SECURITY_PATCH"
+      ],
+      "keywords": [
+        "톰캣",
+        "tomcat",
+        "spring boot",
+        "취약점",
+        "보안 패치"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null,
+      "infraComponents": [
+        "TOMCAT_EMBED"
+      ],
+      "environments": [],
+      "severity": "CRITICAL"
+    },
+    "CR-017": {
+      "changeTypes": [
+        "SECURITY_PATCH",
+        "INFRA_CONFIG"
+      ],
+      "keywords": [
+        "인증서",
+        "ssl",
+        "tls",
+        "nginx",
+        "보안 점검"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null,
+      "infraComponents": [
+        "CERT_SHOP",
+        "NGINX"
+      ],
+      "environments": [
+        "STG",
+        "PRD"
+      ],
+      "severity": "MEDIUM"
+    },
+    "CR-018": {
+      "changeTypes": [
+        "NETWORK_POLICY"
+      ],
+      "keywords": [
+        "방화벽",
+        "결제대행사",
+        "PG",
+        "승인 서버",
+        "IP"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null,
+      "infraComponents": [],
+      "environments": [],
+      "severity": null
+    },
+    "CR-019": {
+      "changeTypes": [
+        "INFRA_UPGRADE",
+        "DATA_MIGRATION"
+      ],
+      "keywords": [
+        "mysql",
+        "db",
+        "업그레이드",
+        "8.0",
+        "jdbc"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null,
+      "infraComponents": [
+        "MYSQL57",
+        "MYSQL_JDBC"
+      ],
+      "environments": [],
+      "severity": null
+    },
+    "CR-020": {
+      "changeTypes": [
+        "INFRA_CAPACITY"
+      ],
+      "keywords": [
+        "was",
+        "증설",
+        "서버",
+        "트래픽"
+      ],
+      "valueSet": null,
+      "newValues": [],
+      "policyConstant": null,
+      "infraComponents": [],
+      "environments": [
+        "PRD"
+      ],
+      "severity": null
     }
   }
 }

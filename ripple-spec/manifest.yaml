@@ -3,7 +3,7 @@
 protocolVersion: "1.0"
 supportedProtocols: ["1.0"]
 name: ripple-spec
-specHash: "6e122fe21771da89"
+specHash: "0374f6704590fa2a"
 files:
   - path: api.yaml
     sha256: b47c2e3bfd7f5312f0a10ad873d14ae65a44c19b61fcfebda49c6cc4fed3d7b2
@@ -12,28 +12,30 @@ files:
   - path: knowledge-schema.yaml
     sha256: 35b5200cb785bafc360ce4569592fbb719f6af9589caf684d207c65694878eb6
   - path: project.yaml
-    sha256: 86af8a45a1e5fdadc6a88e0b7584b96c4cb4af768865cc011c7a2512498bd272
+    sha256: b47b8015c0a2a663fe6c96452813854262f8d4fb7fa76487b1eb34837847b157
   - path: prompts/improve.md
     sha256: 77d919b919c6f88613d761590cfba566002f07c091cf974a7850c87bd8988a7f
   - path: prompts/intent.md
-    sha256: 3127da937fbb2874f03d30f3ae7ca78bb305e213da6ddbc82a60cea808c48736
+    sha256: 22d42f76e9a6e0707cbd9d8d059262de6cbad196e322a4e2b7b9ea88803176ec
   - path: prompts/scope.md
-    sha256: 042016995cb19a92c3f4652a89254be186ee6f73448c2c462a160403a1b19d3f
+    sha256: 43c54ee737d0d778b3e1d8764cda4013a8b5571950a75ea0f059b6107d65d6a5
   - path: prompts/system.md
-    sha256: dfde7e73cb35b5640584d32d1dcc7fa690db172688d643c5cf8e92b6eee6110f
+    sha256: 807af0970b67f9a88e0e06b99bb7d2314d94e9c61e330b9b895f53cfb9bce975
   - path: prompts/trace.md
-    sha256: 7f2e02a55684fe07b3ac9d902a5bfeb713d8689b860a46113b2b5257e7d603cb
+    sha256: dc80f29d559db6eb5f27bc848ce3fc06ab05c63cac28681ca68d59aa9e92bccb
   - path: rules/effort-reference.yaml
-    sha256: e1aa6ea1bbffd1e66c41fa24729f00d882d034f789e0dde1125ec089d391420e
+    sha256: af340f70993687b1b525ccf4e549afcf76243bfd4364b6d9e235fcd70d1f2a25
   - path: rules/rate-card.yaml
-    sha256: b4dd67cb01de30ee5ab1253f9d039a9bffd7051c8768e94981c58700ece5a782
+    sha256: b7dd8ff7def676436af553f894f8af8fc036d06d8369d8ba954fe271ff5bca20
   - path: rules/risk-rules.yaml
-    sha256: d1370d7c4d8ec5a5e9aa74e51c75481feb349c5d541aaf8a201cef718a2bb740
+    sha256: 5f98f2ac891cc466150c5e2298b6d6df6ed3cbbaa6df12c5d645c7587ce6d439
+  - path: rules/schedule-rules.yaml
+    sha256: aaa8664b443e3d2a27e15710d52311b4df86c0af1c7463ac92dd2e03550a3481
   - path: schemas/analysis.schema.json
-    sha256: 8243b8b5659882b7e133713b467c1b16240a9d90e383184ea7a3b22f8c6ed608
+    sha256: 2978765b19a470560cc0fa61c2c636a18439bf6946e28fba3cb4c4a5c08128a9
   - path: taxonomy.yaml
-    sha256: 369780cb5d5a096ef2abc112d23766ab98da68e3478ce187f52b9f4a5ddab605
+    sha256: 52ab367cd27a36716fc517ad6b3b0c9d7f353c295b5be5123105bef2822ffb73
   - path: tools.yaml
-    sha256: 46e8bafaf9a054f1f6d1cab42a0722b602b81bb3f958801ae79d1faf83e34499
+    sha256: debdec79fb1ff8931df003b423f428cda51954398b779540a03c5a90e6921313
   - path: workflow.yaml
-    sha256: ed0205ac1ce468dc404a14c93db51167bab4e3e73eea241e2e2554121c86bde8
+    sha256: 5bd09c1b81917da442c438e12a3a6fd875eb04a5da42df4c90e0844220bf3132

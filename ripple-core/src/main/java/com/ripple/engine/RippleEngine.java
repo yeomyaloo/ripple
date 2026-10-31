@@ -45,6 +45,7 @@ public final class RippleEngine {
     private CodeGraph graph;
     private GraphQueries queries;
     private com.ripple.knowledge.KnowledgeIndex knowledge;
+    private com.ripple.infra.InfraIndex infra;
     private Gates gates;
     private final CrValidator crValidator;
     private final DecisionLog decisions;
@@ -97,9 +98,21 @@ public final class RippleEngine {
         return knowledge;
     }
 
+    /** 운영 환경 구성 목록 (sample-infra) — 인프라·보안 CR 의 서버·구성요소·방화벽·점검 시간. */
+    public synchronized com.ripple.infra.InfraIndex infra() {
+        if (infra == null) {
+            infra = new com.ripple.infra.InfraIndex(spec);
+        }
+        return infra;
+    }
+
+    public com.ripple.infra.InfraQueries infraQueries() {
+        return new com.ripple.infra.InfraQueries(infra());
+    }
+
     public synchronized Gates gates() {
         if (gates == null) {
-            gates = new Gates(spec, index(), graph(), this::knowledge);
+            gates = new Gates(spec, index(), graph(), this::knowledge, infra());
         }
         return gates;
     }
@@ -364,14 +377,21 @@ public final class RippleEngine {
         while (!s.isComplete() && !spec.isAgentPhase(s.phase)) {
             String p = s.phase;
             switch (p) {
-                case "ARTIFACT_MAP" -> s.artifacts = new ArtifactMapper(index()).map(s.trace, s.scope);
-                case "RISK" -> s.risk = new RiskCalculator(spec.riskRules).calculate(s.intent, s.trace, s.candidates, s.artifacts);
+                case "ARTIFACT_MAP" -> {
+                    s.infra = new com.ripple.infra.InfraAnalyzer(infra(), spec.effortReference).analyze(s.cr, s.intent, s.trace);
+                    ObjectNode a = new ArtifactMapper(index()).map(s.trace, s.scope);
+                    com.ripple.infra.InfraAnalyzer.enrichArtifacts(a, s.infra, index());
+                    s.artifacts = a;
+                }
+                case "RISK" -> s.risk = new RiskCalculator(spec.riskRules).calculate(s.intent, s.trace, s.candidates, s.artifacts, s.infra);
                 case "EFFORT_BASIS" -> {
-                    ObjectNode e = new EffortCalculator(spec.effortReference, spec.rateCard).calculate(s.intent, s.trace, s.artifacts);
+                    ObjectNode e = new EffortCalculator(spec.effortReference, spec.rateCard).calculate(s.intent, s.trace, s.artifacts, s.infra);
                     ObjectNode prec = new com.ripple.harness.PrecedentFinder(knowledge(), spec.knowledgeSchema).find(s.cr, s.intent, e);
                     e.set("precedents", prec);
                     ((ArrayNode) e.get("basis")).add("유사 과거 CR(PRECEDENT): " + prec.path("note").asText());
                     s.effort = e;
+                    s.schedule = new com.ripple.harness.SchedulePlanner(spec.scheduleRules, infra().maintenance)
+                            .plan(s.cr, s.intent, s.risk, s.effort, s.infra);
                 }
                 case "COHERENCE" -> {
                     s.coherence = new CoherenceChecker().check(s);
@@ -415,10 +435,14 @@ public final class RippleEngine {
     private String harnessSummary(Session s, String p) {
         return switch (p) {
             case "ARTIFACT_MAP" -> "요구사항 " + s.artifacts.path("requirements").size() + ", 화면 " + s.artifacts.path("screens").size()
-                    + ", TC " + s.artifacts.path("tcs").size() + ", 회귀 " + s.artifacts.path("regressionTcs").size();
+                    + ", TC " + s.artifacts.path("tcs").size() + ", 회귀 " + s.artifacts.path("regressionTcs").size()
+                    + (s.infra != null && s.infra.path("isInfra").asBoolean(false) ? " · " + s.infra.path("categoryLabel").asText() + " 서버 "
+                    + s.infra.path("servers").size() + "대(운영 " + s.infra.path("prodServers").asInt() + ") " + s.infra.path("downtime").path("note").asText() : "");
             case "RISK" -> s.risk.path("level").asText() + " (" + s.risk.path("score").asInt() + "점)";
             case "EFFORT_BASIS" -> s.effort.path("min").asDouble() + "~" + s.effort.path("max").asDouble() + " MD, 유사 실적 "
-                    + s.effort.path("precedents").path("n").asInt() + "건 " + s.effort.path("precedents").path("gap").asText();
+                    + s.effort.path("precedents").path("n").asInt() + "건 " + s.effort.path("precedents").path("gap").asText()
+                    + (s.schedule == null ? "" : ", 완료 예정 " + s.schedule.path("completionMin").asText() + "~" + s.schedule.path("completionMax").asText()
+                    + " " + s.schedule.path("status").asText());
             case "COHERENCE" -> "빈칸 " + s.coherence.path("blanks").asInt() + ", 경고 " + s.coherence.path("warnings").size();
             case "REPORT" -> s.reportPath;
             default -> "";
@@ -427,7 +451,8 @@ public final class RippleEngine {
 
     private static String summary(String phase, JsonNode p) {
         return switch (phase) {
-            case "INTENT" -> "유형 " + Json.strings(p, "changeTypes");
+            case "INTENT" -> "유형 " + Json.strings(p, "changeTypes") + (p.path("infraComponents").size() > 0
+                    ? " 구성요소 " + Json.strings(p, "infraComponents") : "") + (Json.text(p, "severity") != null ? " 심각도 " + Json.text(p, "severity") : "");
             case "TRACE" -> "영향 " + p.path("impacts").size() + "건, 제외 " + p.path("excluded").size() + "건";
             case "SCOPE" -> Json.text(p, "decision") + " " + Json.strings(p, "requirementIds");
             case "IMPROVE" -> "제안 " + p.path("suggestions").size() + "건";
@@ -442,9 +467,16 @@ public final class RippleEngine {
                 Json.text(intent, "valueSet"), Json.text(intent, "policyConstant"));
     }
 
+    /** 앱(정적 분석 그래프) + 인프라(운영 환경 구성 목록) 후보. */
+    public List<GraphQueries.Candidate> allCandidates(JsonNode intent) {
+        List<GraphQueries.Candidate> out = new ArrayList<>(queries().candidates(intentInput(intent)));
+        out.addAll(infraQueries().candidates(intent));
+        return out;
+    }
+
     public ArrayNode candidatesJson(JsonNode intent) {
         ArrayNode arr = Json.arr();
-        for (GraphQueries.Candidate c : queries().candidates(intentInput(intent))) {
+        for (GraphQueries.Candidate c : allCandidates(intent)) {
             ObjectNode o = Json.obj();
             o.put("key", c.key);
             o.put("kind", c.kind());

@@ -3,7 +3,7 @@ name: ripple-cr-analysis
 description: 변경요청(CR) 요청서를 받아 영향 범위·계약 범위·위험도·추가 소요 근거를 담은 영향도 분석서를 만든다. Ripple MCP 서버(ripple.jar mcp)의 하네스가 단계 순서와 검증을 강제한다.
 ---
 
-<!-- 자동 생성: `java -jar ripple-core/target/ripple.jar export-skill` · spec 6e122fe21771da89 · 손으로 고치지 마세요 -->
+<!-- 자동 생성: `java -jar ripple-core/target/ripple.jar export-skill` · spec 0374f6704590fa2a · 손으로 고치지 마세요 -->
 
 # Ripple — CR 영향도 분석
 
@@ -27,14 +27,14 @@ MCP 서버 등록 (Claude 데스크톱 `claude_desktop_config.json` 또는 Claud
 | # | 단계 | 수행 | 산출 | 게이트 |
 |---|---|---|---|---|
 | 1 | INTAKE CR 접수 | 하네스 | CR 표준 JSON | CR_TEMPLATE |
-| 2 | INTENT 의도 해석 | **나(에이전트)** | 변경유형·키워드·외부연계·확인사항 | SCHEMA |
-| 3 | TRACE 영향 추적 | **나(에이전트)** | 영향 소스·SQL·화면·테이블·공통코드 + 필수 후보 제외 사유 | SCHEMA, TARGET_EXISTS, EVIDENCE_EXISTS, EVIDENCE_VALID, CANDIDATE_COVERAGE |
+| 2 | INTENT 의도 해석 | **나(에이전트)** | 변경유형·키워드·외부연계·확인사항 (+ 인프라 구성요소·환경·보안 심각도) | SCHEMA, INFRA_REF |
+| 3 | TRACE 영향 추적 | **나(에이전트)** | 영향 소스·SQL·화면·테이블·공통코드·서버·인프라 구성요소·방화벽 + 필수 후보 제외 사유 | SCHEMA, TARGET_EXISTS, EVIDENCE_EXISTS, EVIDENCE_VALID, CANDIDATE_COVERAGE |
 | 4 | SCOPE 계약 범위 판정 | **나(에이전트)** | IN_SCOPE/CHANGE/NEW + 요구사항 원문 인용 (+ 계약·회의록 인용) | SCHEMA, REQUIREMENT_EXISTS, QUOTE_MATCH, KNOWLEDGE_QUOTE |
 | 5 | ARTIFACT_MAP 산출물 매핑 | 하네스 | 수정 대상 요구사항·화면설계·TC·회귀 TC |  |
-| 6 | RISK 위험도 | 하네스 | 상/중/하 + 요인별 점수 |  |
-| 7 | EFFORT_BASIS 추가 소요 근거 | 하네스 | 참고 MD 범위·역할 배분·비용 근거 + 유사 과거 CR 실적 (총액은 사람이 확정) |  |
+| 6 | RISK 위험도 | 하네스 | 상/중/하 + 요인별 점수 (인프라 요인 포함 — 서비스 중단·운영 서버 수·보안 심각도·되돌리기 난이도·앱 결합) |  |
+| 7 | EFFORT_BASIS 추가 소요 근거 | 하네스 | 참고 MD 범위·역할 배분·비용 근거(외부 비용·야간 할증 포함) + 서비스 중단 + 작업 일정·완료 예정일 + 유사 과거 CR 실적 (총액은 사람이 확정) |  |
 | 8 | IMPROVE 개선 방향 | **나(에이전트)** | 개선 의견(참고) — 과거 CR 회고 반영 | SCHEMA, KNOWLEDGE_QUOTE |
-| 9 | COHERENCE 정합성 점검 | 하네스 | [확인 필요] 빈칸 수, 단계 간 모순 9종(유사 실적 차이 포함) — 경고만 |  |
+| 9 | COHERENCE 정합성 점검 | 하네스 | [확인 필요] 빈칸 수, 단계 간 모순 13종(유사 실적 차이·희망일 초과·서비스 중단·심각도 누락·인프라 영향 누락 포함) — 경고만 |  |
 | 10 | REPORT 영향도 분석서 | 하네스 | Markdown 분석서 + 지표 + 분석 저널 |  |
 
 ## 도구
@@ -43,7 +43,7 @@ MCP 서버 등록 (Claude 데스크톱 `claude_desktop_config.json` 또는 Claud
 - `ripple_start_session` — CR 분석 세션을 시작한다. CR 번호가 없으면 사용자가 말한 문장을 request 로 그대로 넘긴다 — 하네스가 요청서 초안(CR-901~)을 만든다. INTAKE 후 다음 단계(INTENT)의 지시문(이번 CR 맥락 포함)을 돌려준다.
 - `ripple_get_status` — 세션의 현재 단계, 완료 단계, 거부 횟수, 단계 지시문(prompt)을 돌려준다.
 - `ripple_submit` — 현재 에이전트 단계(INTENT/TRACE/SCOPE/IMPROVE)의 결과를 제출한다. 게이트에서 거부되면 사유 목록을 돌려주니 고쳐서 다시 제출한다. 하네스 단계는 자동 실행된다.
-- `ripple_impact_candidates` — INTENT 결과로 정적 분석 그래프에서 영향 후보를 뽑는다. enforced=true 인 필수 후보는 TRACE 에 넣거나 excluded 에 사유를 적어야 통과한다.
+- `ripple_impact_candidates` — INTENT 결과로 정적 분석 그래프(앱)와 운영 환경 구성 목록(인프라)에서 영향 후보를 뽑는다. enforced=true 인 필수 후보는 TRACE 에 넣거나 excluded 에 사유를 적어야 통과한다.
 - `ripple_find_references` — 심볼(클래스·메서드·상수·값·테이블·컬럼)을 참조하는 위치와 호출자→화면 역추적 결과를 돌려준다.
 - `ripple_get_screen` — 화면ID 의 수직 단면(템플릿·컨트롤러·서비스·SQL·테이블·하드코딩 값)을 돌려준다.
 - `ripple_search_code` — 샘플 프로젝트에서 문자열을 검색해 파일:줄과 내용을 돌려준다(최대 50건).
@@ -53,12 +53,14 @@ MCP 서버 등록 (Claude 데스크톱 `claude_desktop_config.json` 또는 Claud
 - `ripple_get_report` — 완료된 세션의 영향도 분석서(Markdown)와 지표를 돌려준다.
 - `ripple_similar_crs` — 유사 과거 CR(실적 MD·사후 위험도·반영 후 결함·회고)을 찾는다. sessionId 를 주면 CR 원문과 INTENT 로, text 를 주면 그 문장으로 찾는다. 결과의 evidence·quote 를 knowledgeRefs 에 그대로 쓴다.
 - `ripple_search_docs` — 승인된 지식 문서(과거 CR·용어집·회의록·계약)를 검색한다(BM25). 결과마다 출처 evidence(knowledge/...md:줄)와 원문 quote 를 준다. 인용은 quote 를 그대로 쓴다.
+- `ripple_get_infra` — 운영 환경 구성 목록(sample-infra)을 조회한다 — 서버(환경·역할·이중화)·구성요소(버전·지원 종료일·앱 결합)·방화벽 정책·점검 시간. id(서버·구성요소·정책 ID) 또는 query(낱말)로 찾고, 결과마다 근거 evidence(파일:줄)를 준다. 인프라 영향 항목의 evidence 는 이 값을 그대로 쓴다.
+- `ripple_read_infra_file` — 운영 환경 설정 파일(sample-infra 기준 경로, 예 config/web/nginx.conf)을 줄 번호와 함께 읽는다.
 
 ## 지시문
 
 ### Ripple 시스템 지시
 
-당신은 SI 프로젝트의 변경요청(CR) 영향도 분석 담당자입니다. 하네스(Ripple)가 단계 순서·검증·계산을 맡고, 당신은 **판단**만 합니다.
+당신은 SI 프로젝트의 변경요청(CR) 영향도 분석 담당자입니다. 앱 변경뿐 아니라 운영 환경(서버·구성요소·방화벽)의 인프라·보안 변경도 같은 단계로 분석합니다. 하네스(Ripple)가 단계 순서·검증·계산을 맡고, 당신은 **판단**만 합니다.
 
 규칙
 1. 단계는 하네스가 정한 순서대로만 제출합니다. 현재 단계는 `ripple_get_status` 로 확인합니다.
@@ -82,6 +84,13 @@ CR 요청서(일상어)를 읽고 무엇을 바꾸려는지 정리합니다.
 - `externalSystems`: 외부 연계 대상
 - `questions`: 요청서만으로 알 수 없어 확인이 필요한 것
 
+인프라·보안 요청(보안 취약점·인증서·TLS·방화벽·버전 업그레이드·서버 증설)이면 추가로
+- `changeTypes` 에 SECURITY_PATCH / INFRA_UPGRADE / INFRA_CONFIG / NETWORK_POLICY / INFRA_CAPACITY 중 해당하는 것
+- `infraComponents`: 바꿀 구성요소 ID — `ripple_get_infra` 로 확인한 ID 만 (없는 ID 는 거부됩니다. 서버 증설처럼 구성요소가 아니면 비워 둠)
+- `environments`: 작업할 환경(DEV·STG·PRD) — 비우면 설치된 모든 환경
+- `severity`: 보안 심각도(CRITICAL·HIGH·MEDIUM·LOW) — 요청서·취약점 공지에 있는 값만. 모르면 null 로 두고 `questions` 에
+- `cves`, `targetVersion`: 요청서에 있으면
+
 ### TRACE — 영향 추적
 
 1. `ripple_impact_candidates` 로 후보를 받습니다. `enforced: true` 인 **필수 후보**는 반드시 `impacts` 에 넣거나 `excluded` 에 사유를 적습니다.
@@ -91,6 +100,13 @@ CR 요청서(일상어)를 읽고 무엇을 바꾸려는지 정리합니다.
    - evidence: `sample-project 기준 경로:줄번호` — 실제 존재하는 줄이어야 합니다.
    - 새로 만드는 것은 `newItem: true`, evidence 는 null.
 4. 확인 결과 영향이 없으면 `excluded: [{target, reason}]` 로 남깁니다 (찾은 게 없음도 답입니다).
+
+인프라 영향 (운영 환경 `sample-infra`)
+- kind: SERVER(서버 ID, 예 PRD-WAS-01) / COMPONENT(구성요소 ID, 예 TOMCAT_EMBED) / NETWORK(방화벽 정책 ID, 예 FW-005)
+- evidence: **sample-infra 기준** `경로:줄` — `ripple_get_infra` 결과의 evidence 나 `ripple_read_infra_file` 로 확인한 설정 줄
+- 작업할 서버는 환경별로 모두 적습니다(운영·검증·개발). 이중화·중단 시간·일정은 하네스가 계산합니다.
+- 새 서버·새 정책은 `newItem: true`, evidence 는 null.
+- 앱과 묶인 구성요소(JDK·내장 Tomcat·JDBC·DB)는 앱 쪽 수정 위치(예: `pom.xml`)도 SOURCE 로 함께 적습니다.
 
 ### SCOPE — 계약 범위 판정
 
@@ -105,6 +121,8 @@ CR 요청서(일상어)를 읽고 무엇을 바꾸려는지 정리합니다.
 - NEW 는 관련 요구사항이 없음을 rationale 에 적습니다.
 - 계약 조항(무상 하자보수 범위 등)이나 회의록 합의가 판정에 영향을 주면 `ripple_search_docs` 로 찾아 `knowledgeRefs: [{docId, evidence, quote, use}]` 로 덧붙입니다. `quote` 는 그 줄의 원문 그대로여야 합니다(KNOWLEDGE_QUOTE).
 - 비슷한 과거 CR 의 판정은 `ripple_similar_crs` 로 참고할 수 있습니다. 단, 판정의 주 근거는 기준선 원문입니다.
+- 인프라·보안 요청은 비기능 요구사항(REQ-INF·REQ-SEC·REQ-OPR)과 계약 제8조(보안·인프라 작업)로 판정합니다.
+  보안 패치·설정 강화(같은 메이저 버전)와 기준선 미충족 보안 설정은 IN_SCOPE, 메이저 업그레이드·증설처럼 기준선 구성을 바꾸면 CHANGE 입니다.
 
 ### IMPROVE — 개선 방향 (참고 의견)
 

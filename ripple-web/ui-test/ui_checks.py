@@ -104,6 +104,7 @@ class Run:
 
         def quality():
             self.go(page, "#/quality")
+            page.get_by_role("heading", name="위험도 — 리플 계산 vs 담당자 판단").first.wait_for(timeout=15000)
             for h in ["위험도 — 리플 계산 vs 담당자 판단", "CR별 판정 비교", "수정 위치 찾기 — CR별"]:
                 assert page.get_by_role("heading", name=h).count() > 0, f"'{h}' 영역 없음"
             assert page.get_by_text("읽는 법").count() > 0
@@ -115,9 +116,11 @@ class Run:
             self.go(page, "#/crs")
             rows = page.locator("main tbody tr")
             n = rows.count()
-            assert n == 15, f"CR {n}건"
-            return f"CR {n}건"
-        self.check("UI-02", "CR 목록", "CR 15건 목록 표시", crlist)
+            assert n == 20, f"CR {n}건"
+            infra = page.locator("main tbody .badge.cat-SEC, main tbody .badge.cat-INF").count()
+            assert infra == 5, f"인프라·보안 배지 {infra}개"
+            return f"CR {n}건 (인프라·보안 배지 {infra})"
+        self.check("UI-02", "CR 목록", "CR 20건 목록 표시 (앱 15 + 인프라·보안 5)", crlist)
         self.shot(page, "02-cr-list.png", "CR 목록 — 범위 판정·위험도·참고 소요", full=True)
 
         def search():
@@ -150,7 +153,7 @@ class Run:
         self.session_hash = page.url.split("#")[1]
         self.shot(page, "00-hero-session.png", "분석 상세 — 첫 화면 (진행 단계·판정 요약)")
 
-        tabs = ["영향 범위", "무상·유상", "위험도·공수", "고칠 문서", "확인 필요", "검토·승인", "처리 기록", "분석서"]
+        tabs = ["영향 범위", "무상·유상", "위험도·공수", "일정", "고칠 문서", "확인 필요", "검토·승인", "처리 기록", "분석서"]
         files = {"영향 범위": "03-session-impact.png", "위험도·공수": "04-session-risk-effort.png",
                  "무상·유상": "05-session-scope.png", "분석서": "06-session-report.png",
                  "처리 기록": "07-session-harness.png", "검토·승인": "07b-session-review.png"}
@@ -177,7 +180,7 @@ class Run:
             assert n >= 1, "유사 과거 CR 0건"
             assert card.locator(".prec-dot").count() >= 1, "실적 점 없음"
             return f"유사 과거 CR {n}건 · 실적 vs 참고 범위 표시"
-        self.check("UI-06i", "분석 상세", "유사 과거 CR 실적 카드", precedent)
+        self.check("UI-06m", "분석 상세", "유사 과거 CR 실적 카드", precedent)
 
         def tab_export():
             page.get_by_role("tab", name="영향 범위").click()
@@ -252,6 +255,55 @@ class Run:
             return f
         self.check("UI-13a", "고객 보고서", "PDF 내려받기 (KPI 화면 포함)", export("pdf"))
         self.check("UI-13b", "고객 보고서", "엑셀 내려받기", export("xlsx"))
+
+        def open_cr(cr):
+            self.go(page, "#/crs")
+            page.get_by_label("CR 검색").fill(cr)
+            page.wait_for_timeout(200)
+            page.locator("main tbody tr.click").first.click()
+            page.wait_for_load_state("networkidle")
+            page.wait_for_timeout(300)
+
+        def infra_impact():
+            open_cr("CR-019")
+            assert "#/session/CR-019" in page.url, page.url
+            card = page.locator(".card", has_text="운영 환경 영향")
+            card.wait_for(timeout=3000)
+            text = card.inner_text()
+            assert "서비스 중단 약 10분" in text and "PRD-DB-01" in text, text[:120]
+            rows = card.locator("tbody tr").count()
+            tiles = page.locator(".tiles").inner_text()
+            assert "운영 반영" in tiles and "서비스 중단" in tiles, tiles[:120]
+            return f"DB 업그레이드 — 서버 {rows}대, 중단 10분(대기 서버 전환), 운영 반영 타일"
+        self.check("UI-14a", "인프라·보안", "운영 환경 영향 (서버별 작업 방식·서비스 중단)", infra_impact)
+        self.shot(page, "15-infra-impact.png", "인프라 CR — 운영 환경 영향 (서버별 작업 방식·서비스 중단)", full=True)
+
+        def infra_schedule():
+            page.get_by_role("tab", name="일정").click()
+            page.wait_for_timeout(250)
+            bars = page.locator(".gantt-row").count()
+            main = page.locator("main").inner_text()
+            assert bars >= 6 and "변경관리위원회 승인" in main and "점검 2회" in main, f"막대 {bars}"
+            return f"단계 막대 {bars - 1}개 · 위원회 승인 → 점검 2회"
+        self.check("UI-14b", "인프라·보안", "일정 탭 (단계 막대·운영 반영일)", infra_schedule)
+        self.shot(page, "16-infra-schedule.png", "인프라 CR — 작업 일정 (점검 시간·위원회·희망일 대비)", full=True)
+
+        def freeze():
+            open_cr("CR-020")
+            page.get_by_role("tab", name="일정").click()
+            page.wait_for_timeout(250)
+            main = page.locator("main").inner_text()
+            assert "변경 동결" in main and "서버 자원 준비" in main, main[:200]
+            return "증설 — 서버 자원 준비 + 변경 동결(12/21~1/4) 연기 표시"
+        self.check("UI-14c", "인프라·보안", "변경 동결·서버 준비 기간 반영", freeze)
+
+        def emergency():
+            open_cr("CR-016")
+            tiles = page.locator(".tiles").inner_text()
+            assert "긴급 변경" in tiles, tiles[:160]
+            assert page.locator("h1 .badge.cat-SEC").count() == 1
+            return "보안 CRITICAL — 긴급 변경(평일 야간), 보안 배지"
+        self.check("UI-14d", "인프라·보안", "보안 긴급 변경 표시", emergency)
 
         def log():
             self.go(page, "#/log")

@@ -1,0 +1,12 @@
+{
+  "crId": "CR-017",
+  "title": "SSL 인증서 갱신하고 옛날 TLS 막아 주세요",
+  "requestDate": "2026-10-18",
+  "department": "정보보호팀",
+  "requester": "가상요청자17",
+  "content": "와일드카드 인증서가 11월 30일에 만료됩니다. 새 인증서로 바꿔 주시고, 보안 점검에서 지적된 TLS 1.0·1.1 접속도 막아 주세요.",
+  "reason": "연간 보안 점검 지적 사항",
+  "desiredDate": "2026-11-15",
+  "urgency": "중",
+  "attachments": ""
+}

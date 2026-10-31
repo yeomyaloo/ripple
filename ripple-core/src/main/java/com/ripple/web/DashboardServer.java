@@ -177,9 +177,10 @@ public final class DashboardServer {
             po.put("output", String.valueOf(p.get("output")));
             po.set("gates", Json.valueToTree(Yaml.strings(p, "gates")));
             po.set("tools", Json.valueToTree(Yaml.strings(p, "tools")));
-            String rules = Yaml.str(p, "rules");
-            if (rules != null) {
-                po.put("rules", rules);
+            Object rulesObj = p.get("rules");
+            if (rulesObj != null) {
+                po.put("rules", rulesObj instanceof java.util.List<?> l
+                        ? String.join(", ", l.stream().map(String::valueOf).toList()) : String.valueOf(rulesObj));
             }
             String prompt = engine.spec.promptFor(id);
             if (prompt != null) {
@@ -215,7 +216,8 @@ public final class DashboardServer {
     static {
         GATES.put("CR_TEMPLATE", "요청서 형식 — 꼭 써야 할 칸, 날짜 형식, 긴급도(상·중·하)");
         GATES.put("SCHEMA", "AI 답의 형식 — 빠진 칸이 없는지, 정해진 값(변경 유형 등)만 썼는지");
-        GATES.put("TARGET_EXISTS", "AI 가 말한 화면·프로그램·DB 가 실제로 있는지 (새로 만들 것은 따로 표시)");
+        GATES.put("INFRA_REF", "AI 가 고른 인프라 구성요소(톰캣·DB·인증서 등)가 운영 환경 목록에 실제로 있는지");
+        GATES.put("TARGET_EXISTS", "AI 가 말한 화면·프로그램·DB·서버·방화벽 정책이 실제로 있는지 (새로 만들 것은 따로 표시)");
         GATES.put("EVIDENCE_EXISTS", "기존 것을 바꾼다면 그 위치(파일·줄)를 반드시 근거로 댔는지");
         GATES.put("EVIDENCE_VALID", "근거로 댄 파일·줄이 실제로 있는지");
         GATES.put("CANDIDATE_COVERAGE", "리플이 찾은 '꼭 고쳐야 할 곳'을 AI 가 빠뜨리지 않았는지 (빼려면 이유 필요)");
@@ -488,7 +490,7 @@ public final class DashboardServer {
     }
 
     private static final Map<String, String> SECTION_NAME = Map.of("all", "", "impact", "_영향범위", "scope", "_무상유상",
-            "risk", "_위험도공수", "artifacts", "_고칠문서", "confirm", "_확인요청");
+            "risk", "_위험도공수", "schedule", "_작업일정", "artifacts", "_고칠문서", "confirm", "_확인요청");
 
     private static String section(Map<String, String> q) {
         String s = q.getOrDefault("section", "all");
@@ -650,6 +652,16 @@ public final class DashboardServer {
         if (s.effort != null) {
             o.put("effortMin", s.effort.path("min").asDouble());
             o.put("effortMax", s.effort.path("max").asDouble());
+        }
+        if (s.infra != null) {
+            o.put("category", s.infra.path("category").asText("APP"));
+            o.put("categoryLabel", s.infra.path("categoryLabel").asText("앱"));
+            o.put("downtime", s.infra.path("downtime").path("required").asBoolean(false));
+        }
+        if (s.schedule != null && s.schedule.has("releaseMin")) {
+            o.put("releaseMin", s.schedule.path("releaseMin").asText());
+            o.put("releaseMax", s.schedule.path("releaseMax").asText());
+            o.put("scheduleStatus", s.schedule.path("status").asText());
         }
         if (s.trace != null) {
             o.put("impacts", s.trace.path("impacts").size());

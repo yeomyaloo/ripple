@@ -10,14 +10,15 @@ phases:
     name: 의도 해석
     actor: AGENT
     prompt: prompts/intent.md
-    output: 변경유형·키워드·외부연계·확인사항
-    gates: [SCHEMA]
+    tools: [ripple_get_infra]
+    output: 변경유형·키워드·외부연계·확인사항 (+ 인프라 구성요소·환경·보안 심각도)
+    gates: [SCHEMA, INFRA_REF]
   - id: TRACE
     name: 영향 추적
     actor: AGENT
     prompt: prompts/trace.md
-    tools: [ripple_impact_candidates, ripple_find_references, ripple_get_screen, ripple_search_code, ripple_read_file]
-    output: 영향 소스·SQL·화면·테이블·공통코드 + 필수 후보 제외 사유
+    tools: [ripple_impact_candidates, ripple_find_references, ripple_get_screen, ripple_search_code, ripple_read_file, ripple_get_infra, ripple_read_infra_file]
+    output: 영향 소스·SQL·화면·테이블·공통코드·서버·인프라 구성요소·방화벽 + 필수 후보 제외 사유
     gates: [SCHEMA, TARGET_EXISTS, EVIDENCE_EXISTS, EVIDENCE_VALID, CANDIDATE_COVERAGE]
   - id: SCOPE
     name: 계약 범위 판정
@@ -34,12 +35,12 @@ phases:
     name: 위험도
     actor: HARNESS
     rules: rules/risk-rules.yaml
-    output: 상/중/하 + 요인별 점수
+    output: 상/중/하 + 요인별 점수 (인프라 요인 포함 — 서비스 중단·운영 서버 수·보안 심각도·되돌리기 난이도·앱 결합)
   - id: EFFORT_BASIS
     name: 추가 소요 근거
     actor: HARNESS
-    rules: rules/effort-reference.yaml
-    output: 참고 MD 범위·역할 배분·비용 근거 + 유사 과거 CR 실적 (총액은 사람이 확정)
+    rules: [rules/effort-reference.yaml, rules/schedule-rules.yaml]
+    output: 참고 MD 범위·역할 배분·비용 근거(외부 비용·야간 할증 포함) + 서비스 중단 + 작업 일정·완료 예정일 + 유사 과거 CR 실적 (총액은 사람이 확정)
   - id: IMPROVE
     name: 개선 방향
     actor: AGENT
@@ -50,7 +51,7 @@ phases:
   - id: COHERENCE
     name: 정합성 점검
     actor: HARNESS
-    output: "[확인 필요] 빈칸 수, 단계 간 모순 9종(유사 실적 차이 포함) — 경고만"
+    output: "[확인 필요] 빈칸 수, 단계 간 모순 13종(유사 실적 차이·희망일 초과·서비스 중단·심각도 누락·인프라 영향 누락 포함) — 경고만"
   - id: REPORT
     name: 영향도 분석서
     actor: HARNESS

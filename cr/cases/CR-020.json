@@ -1,0 +1,12 @@
+{
+  "crId": "CR-020",
+  "title": "연말 프로모션 대비 운영 WAS 증설",
+  "requestDate": "2026-11-23",
+  "department": "영업기획팀",
+  "requester": "가상요청자20",
+  "content": "12월 프로모션 때 접속이 크게 늘 것 같습니다. 운영 WAS 를 한 대 더 늘려서 프로모션 시작(12월 18일) 전에 준비해 주세요.",
+  "reason": "연말 프로모션 트래픽 대비",
+  "desiredDate": "2026-12-18",
+  "urgency": "중",
+  "attachments": ""
+}

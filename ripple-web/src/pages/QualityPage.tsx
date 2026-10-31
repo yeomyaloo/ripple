@@ -75,7 +75,7 @@ function Body({ data, overview }: { data: Metrics; overview: Overview | null }) 
         <div className="grid g2">
           <div className="card">
             <h2>위험도 — 리플 계산 vs 담당자 판단</h2>
-            <p className="sub">막대 = 리플 점수(8가지 위험 요인 합계). 9점 이상이면 '상', 5점 이상 '중'. ✕ 표시 = 담당자 판단과 달라 규칙 보정이 필요한 CR</p>
+            <p className="sub">막대 = 리플 점수(위험 요인 13가지 합계 — 인프라 요인은 앱 요청이면 0점). 9점 이상이면 '상', 5점 이상 '중'. ✕ 표시 = 담당자 판단과 달라 규칙 보정이 필요한 CR</p>
             <ColumnChart
               height={300}
               refs={[{ value: 9, label: '상 9' }, { value: 5, label: '중 5' }]}

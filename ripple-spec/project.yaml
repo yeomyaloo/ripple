@@ -20,4 +20,8 @@ cr:
   gold: cr/gold
   eval: cr/eval/intent-keywords.json
 knowledge: knowledge
+# 운영 환경(인프라) — 서버·구성요소·방화벽·점검 시간. 인프라 영향 항목의 근거는 이 폴더 기준 '파일:줄'
+infra:
+  root: sample-infra
+  inventory: inventory.yaml
 work: work

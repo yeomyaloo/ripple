@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** 위험도 — rules/risk-rules.yaml 의 8개 요인 점수 합. LLM 이 아니라 규칙이 계산한다. */
+/** 위험도 — rules/risk-rules.yaml 의 요인(앱 8 + 인프라 5) 점수 합. LLM 이 아니라 규칙이 계산한다. */
 public final class RiskCalculator {
     private final Map<String, Object> rules;
 
@@ -18,6 +18,12 @@ public final class RiskCalculator {
     }
 
     public ObjectNode calculate(JsonNode intent, JsonNode trace, JsonNode candidates, JsonNode artifacts) {
+        return calculate(intent, trace, candidates, artifacts, null);
+    }
+
+    /** infra: InfraAnalyzer 결과 (앱 CR 이면 null 이거나 isInfra=false → 인프라 요인 0점). */
+    public ObjectNode calculate(JsonNode intent, JsonNode trace, JsonNode candidates, JsonNode artifacts, JsonNode infra) {
+        boolean isInfra = infra != null && infra.path("isInfra").asBoolean(false);
         int existing = 0;
         int newCount = 0;
         int newTables = 0;
@@ -112,6 +118,31 @@ public final class RiskCalculator {
                 case "ARTIFACT_BURDEN" -> {
                     score = step(f, artifactCount);
                     basis = "수정 산출물 " + artifactCount + "건";
+                }
+                case "SECURITY_SEVERITY" -> {
+                    String sev = Json.text(intent, "severity");
+                    score = sev == null ? 0 : (int) Yaml.num(Yaml.map(f, "scores"), sev, 0);
+                    basis = sev == null ? (types.contains("SECURITY_PATCH") ? "심각도 미기재 [확인 필요]" : "해당 없음") : "심각도 " + sev;
+                }
+                case "SERVICE_DOWNTIME" -> {
+                    boolean on = isInfra && infra.path("downtime").path("required").asBoolean(false);
+                    score = on ? (int) Yaml.num(f, "score", 0) : 0;
+                    basis = !isInfra ? "해당 없음" : on ? infra.path("downtime").path("note").asText() : "운영 서비스 중단 없음 (이중화·전환·신규)";
+                }
+                case "PROD_FOOTPRINT" -> {
+                    int n = isInfra ? infra.path("prodServers").asInt() : 0;
+                    score = step(f, n);
+                    basis = isInfra ? "운영 서버 " + n + "대 작업" : "해당 없음";
+                }
+                case "ROLLBACK_DIFFICULTY" -> {
+                    boolean on = isInfra && infra.path("majorUpgrade").asBoolean(false);
+                    score = on ? (int) Yaml.num(f, "score", 0) : 0;
+                    basis = on ? "메이저 업그레이드 (" + String.join("·", Json.strings(infra, "componentTypes")) + ") — 원복 어려움" : isInfra ? "같은 버전 안 변경·설정" : "해당 없음";
+                }
+                case "APP_COUPLING" -> {
+                    boolean on = isInfra && infra.path("appCoupled").asBoolean(false);
+                    score = on ? (int) Yaml.num(f, "score", 0) : 0;
+                    basis = on ? "앱 결합 구성요소 변경 — 앱 재빌드·회귀 시험" : isInfra ? "앱과 무관한 구성요소" : "해당 없음";
                 }
                 default -> basis = "알 수 없는 요인";
             }

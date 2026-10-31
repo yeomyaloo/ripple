@@ -1,0 +1,163 @@
+{
+  "crId": "CR-019",
+  "intent": {
+    "changeTypes": [
+      "INFRA_UPGRADE",
+      "DATA_MIGRATION"
+    ],
+    "keywords": [
+      "mysql",
+      "db",
+      "업그레이드",
+      "8.0",
+      "jdbc"
+    ],
+    "valueSet": null,
+    "newValues": [],
+    "policyConstant": null,
+    "newPolicyValue": null,
+    "externalSystems": [],
+    "questions": [
+      "MySQL 8 예약어·기본값(sql_mode, 인증 방식) 변경에 걸리는 SQL 점검 범위",
+      "운영 전환 중 짧은 중단(약 10분) 공지·승인"
+    ],
+    "infraComponents": [
+      "MYSQL57",
+      "MYSQL_JDBC"
+    ],
+    "environments": [],
+    "severity": null,
+    "cves": [],
+    "targetVersion": "MySQL 8.0 (JDBC 드라이버 8.x)"
+  },
+  "trace": {
+    "impacts": [
+      {
+        "kind": "COMPONENT",
+        "target": "MYSQL57",
+        "change": "MySQL 5.7.42 → 8.0 (query_cache 설정 제거, 인증 방식 확인)",
+        "evidence": "config/db/my.cnf:8",
+        "newItem": false
+      },
+      {
+        "kind": "COMPONENT",
+        "target": "MYSQL_JDBC",
+        "change": "JDBC 드라이버 5.1.49 → 8.x, 드라이버 클래스 com.mysql.cj.jdbc.Driver",
+        "evidence": "config/was/application-prd.yml:5",
+        "newItem": false
+      },
+      {
+        "kind": "SERVER",
+        "target": "PRD-DB-02",
+        "change": "대기 DB 를 먼저 8.0 으로 올리고 복제 확인",
+        "evidence": "inventory.yaml:78",
+        "newItem": false
+      },
+      {
+        "kind": "SERVER",
+        "target": "PRD-DB-01",
+        "change": "대기로 전환 후 주 DB 업그레이드 (전환 중 짧은 중단)",
+        "evidence": "inventory.yaml:69",
+        "newItem": false
+      },
+      {
+        "kind": "SERVER",
+        "target": "STG-DB-01",
+        "change": "검증 DB 업그레이드·리허설",
+        "evidence": "inventory.yaml:110",
+        "newItem": false
+      },
+      {
+        "kind": "SERVER",
+        "target": "DEV-ALL-01",
+        "change": "개발 DB·드라이버 업그레이드",
+        "evidence": "inventory.yaml:118",
+        "newItem": false
+      },
+      {
+        "kind": "SERVER",
+        "target": "PRD-WAS-01",
+        "change": "JDBC 드라이버 교체·재기동 (1대씩)",
+        "evidence": "inventory.yaml:53",
+        "newItem": false
+      },
+      {
+        "kind": "SERVER",
+        "target": "PRD-WAS-02",
+        "change": "JDBC 드라이버 교체·재기동 (1대씩)",
+        "evidence": "inventory.yaml:61",
+        "newItem": false
+      },
+      {
+        "kind": "SERVER",
+        "target": "STG-WAS-01",
+        "change": "JDBC 드라이버 교체",
+        "evidence": "inventory.yaml:102",
+        "newItem": false
+      },
+      {
+        "kind": "SERVER",
+        "target": "PRD-BAT-01",
+        "change": "JDBC 드라이버 교체 (배치 미수행 시간대)",
+        "evidence": "inventory.yaml:86",
+        "newItem": false
+      }
+    ],
+    "excluded": []
+  },
+  "scope": {
+    "decision": "CHANGE",
+    "requirementIds": [
+      "REQ-INF-003"
+    ],
+    "quotes": [
+      {
+        "requirementId": "REQ-INF-003",
+        "text": "데이터베이스는 MySQL 5.7 을 사용하며"
+      }
+    ],
+    "rationale": "기준선 구성(MySQL 5.7)을 메이저 버전으로 바꾸는 작업 — 계약상 변경, 별도 협의",
+    "knowledgeRefs": [
+      {
+        "docId": "CON-MAINT-2025",
+        "evidence": "knowledge/contracts/CON-MAINT-2025.md:26",
+        "quote": "② 운영체제·데이터베이스·미들웨어의 메이저 버전 업그레이드와 서버 증설 등 기준선 구성을 바꾸는 작업은 변경으로 보고 별도 협의한다.",
+        "use": "메이저 업그레이드는 변경"
+      }
+    ]
+  },
+  "improve": {
+    "suggestions": [
+      {
+        "title": "사본 DB 리허설 2회",
+        "detail": "과거 5.6→5.7 때 리허설 1회로 운영 반영이 지연됐습니다. 사본 DB 로 두 번 리허설하고 SQL 호환성 점검 결과를 남기세요."
+      }
+    ]
+  },
+  "expected": {
+    "scope": "CHANGE",
+    "risk": "HIGH",
+    "artifacts": {
+      "requirements": [
+        "REQ-INF-003"
+      ],
+      "screens": [],
+      "tcs": [
+        "TC-INF-003"
+      ]
+    },
+    "modifyTargets": [
+      "components:MYSQL57",
+      "components:MYSQL_JDBC",
+      "servers:DEV-ALL-01",
+      "servers:PRD-BAT-01",
+      "servers:PRD-DB-01",
+      "servers:PRD-DB-02",
+      "servers:PRD-WAS-01",
+      "servers:PRD-WAS-02",
+      "servers:STG-DB-01",
+      "servers:STG-WAS-01"
+    ],
+    "newTargets": []
+  }
+}

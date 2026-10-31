@@ -1,0 +1,12 @@
+{
+  "crId": "CR-019",
+  "title": "운영 DB MySQL 8.0 업그레이드",
+  "requestDate": "2026-10-20",
+  "department": "인프라팀",
+  "requester": "가상요청자19",
+  "content": "MySQL 5.7 지원이 끝나 보안 감사에서 지적됐습니다. 운영·검증·개발 DB 를 MySQL 8.0 으로 올려 주세요. 연내 완료가 목표입니다.",
+  "reason": "지원 종료(EOS) 제품 사용 감사 지적",
+  "desiredDate": "2026-12-31",
+  "urgency": "중",
+  "attachments": ""
+}

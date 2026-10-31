@@ -1,0 +1,12 @@
+{
+  "crId": "CR-016",
+  "title": "톰캣 원격 코드 실행 취약점 긴급 조치",
+  "requestDate": "2026-10-17",
+  "department": "정보보호팀",
+  "requester": "가상요청자16",
+  "content": "보안 공지로 내장 Tomcat 원격 코드 실행 취약점(가상 CVE-2026-31337, CVSS 9.8)이 나왔습니다. 운영 웹 서비스에 쓰는 Spring Boot 버전을 패치된 버전으로 올려서 이번 주 안에 조치해 주세요.",
+  "reason": "고객사 보안 점검 긴급 조치 요구",
+  "desiredDate": "2026-10-23",
+  "urgency": "상",
+  "attachments": ""
+}

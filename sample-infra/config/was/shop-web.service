@@ -1,0 +1,15 @@
+# 가상 운영 WAS(PRD-WAS-01·02, STG-WAS-01) 서비스 등록 파일 — Spring Boot 실행 jar (내장 Tomcat)
+[Unit]
+Description=shop-web (Spring Boot)
+After=network.target
+
+[Service]
+User=shop
+Environment=JAVA_HOME=/opt/java/temurin-17.0.8
+Environment=SPRING_PROFILES_ACTIVE=prd
+ExecStart=/opt/java/temurin-17.0.8/bin/java -Xms2g -Xmx2g -cp /app/shop/shop.jar:/app/lib/mysql-connector-java-5.1.49.jar org.springframework.boot.loader.launch.JarLauncher --spring.config.additional-location=/app/shop/config/
+SuccessExitStatus=143
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
