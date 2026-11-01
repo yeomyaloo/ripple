@@ -38,18 +38,18 @@ function ThemeToggle() {
 }
 
 const NAV = [
-  { id: '', label: '홈', icon: '⌂' },
-  { id: 'crs', label: 'CR 목록', icon: '☰' },
-  { id: 'intake', label: 'CR 접수', icon: '＋' },
+  { id: '', label: '요청함' },
+  { id: 'crs', label: 'CR 목록' },
+  { id: 'intake', label: '새 변경 요청' },
 ];
 /** 개발자·관리자용 — 업무 화면에서는 접어 둔다. */
 const DEV_NAV = [
-  { id: 'log', label: '처리 기록', icon: '≡' },
-  { id: 'guide', label: '분석 규칙', icon: '§' },
-  { id: 'quality', label: '품질 지표', icon: '◔' },
+  { id: 'log', label: '처리 기록' },
+  { id: 'guide', label: '분석 규칙' },
+  { id: 'quality', label: '품질 지표' },
 ];
 
-function DevNav({ active }: { active: string }) {
+function DevNav({ active, ov }: { active: string; ov: Overview | null }) {
   const inDev = DEV_NAV.some((n) => n.id === active);
   const [open, setOpen] = useState<boolean>(() => {
     try { return inDev || localStorage.getItem('ripple-dev-nav') === '1'; } catch { return inDev; }
@@ -66,10 +66,9 @@ function DevNav({ active }: { active: string }) {
         <span aria-hidden>{open ? '▾' : '▸'}</span> 개발자
       </button>
       {open && DEV_NAV.map((n) => (
-        <a key={n.id} href={`#/${n.id}`} className={active === n.id ? 'on' : ''}>
-          <span aria-hidden style={{ width: 16, textAlign: 'center' }}>{n.icon}</span>{n.label}
-        </a>
+        <a key={n.id} href={`#/${n.id}`} className={active === n.id ? 'on' : ''}>{n.label}</a>
       ))}
+      {open && ov && <span className="dev-meta">규칙 버전 <code>{ov.specHash}</code><br />{ov.apiKey ? 'AI 자동 분석 켜짐' : 'AI 자동 분석 꺼짐 (Claude 대화로 분석)'}</span>}
     </div>
   );
 }
@@ -79,7 +78,7 @@ function App() {
   const [ov, setOv] = useState<Overview | null>(null);
   useEffect(() => { if (page !== 'report') api.overview().then(setOv).catch(() => setOv(null)); }, [page]);
   if (page === 'report' && arg) return <ReportPage id={arg} mode={arg2} section={arg3} />;
-  const active = page === 'session' ? 'crs' : page;
+  const active = page === 'session' ? '' : page;
   return (
     <div className="app">
       <aside className="side">
@@ -89,23 +88,16 @@ function App() {
             <circle cx="16" cy="16" r="9" fill="none" stroke="var(--accent)" strokeWidth="2" opacity=".6" />
             <circle cx="16" cy="16" r="14" fill="none" stroke="var(--accent)" strokeWidth="2" opacity=".3" />
           </svg>
-          <div><b>Ripple</b><small>CR 영향도 분석</small></div>
+          <div><b>리플</b><small>변경 요청 영향도 분석</small></div>
         </div>
         <nav className="nav">
           {NAV.map((n) => (
-            <a key={n.id} href={`#/${n.id}`} className={active === n.id ? 'on' : ''}>
-              <span aria-hidden style={{ width: 16, textAlign: 'center' }}>{n.icon}</span>{n.label}
-            </a>
+            <a key={n.id} href={`#/${n.id}`} className={active === n.id ? 'on' : ''}>{n.label}</a>
           ))}
-          <DevNav active={active} />
+          <DevNav active={active} ov={ov} />
         </nav>
         <div className="foot">
-          {ov ? (
-            <>
-              <span>규칙 버전 <code>{ov.specHash}</code></span>
-              <span>{ov.apiKey ? 'AI 자동 분석 사용 가능' : 'AI 자동 분석 꺼짐 — Claude 대화로 분석'}</span>
-            </>
-          ) : <span>API 연결 확인 중…</span>}
+          {!ov && <span>서버 연결 확인 중…</span>}
           <ThemeToggle />
         </div>
       </aside>

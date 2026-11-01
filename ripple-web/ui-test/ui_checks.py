@@ -77,21 +77,27 @@ class Run:
 
         def home():
             self.go(page, "#/")
-            assert page.locator("main h1").first.inner_text().strip() == "홈"
-            for h in ["지금 할 일", "무상·유상 · 위험도", "최근 분석"]:
-                assert page.get_by_role("heading", name=h).count() > 0, f"'{h}' 영역 없음"
-            kpi = page.locator(".home-kpi").count()
-            assert kpi == 6, f"KPI {kpi}개"
-            todo = page.locator(".todo li").count()
-            assert todo >= 1, "할 일 없음"
+            assert page.locator("main h1").first.inner_text().strip() == "요청함"
+            kpi = page.locator(".seg-filter button").count()
+            assert kpi == 4, f"거르기 {kpi}개"
+            todo = page.locator("table.inbox tbody tr").count()
+            assert todo >= 1, "요청 없음"
+            first = page.locator("table.inbox tbody tr").first.inner_text()
+            assert "분석 중" in first or "검토 전" in first, first[:80]
+            page.locator(".seg-filter button", has_text="일정 위험").click()
+            page.wait_for_timeout(150)
+            late = page.locator("table.inbox tbody tr").count()
+            assert 0 < late < todo, f"일정 위험 {late}"
+            page.locator(".seg-filter button", has_text="검토 대기").click()
+            page.wait_for_timeout(150)
             assert page.locator("main a[href^='#/report/']").count() >= 1, "보고서 링크 없음"
             body = page.locator("main").inner_text()
             for word in ["하네스", "INTENT", "TRACE", "재현율", "게이트"]:
                 assert word not in body, f"업무 화면에 개발 용어 '{word}'"
-            return f"업무 KPI {kpi}개 · 할 일 {todo}건 · 개발 용어 없음"
-        self.check("UI-01", "홈", "업무 현황(KPI·할 일·최근 분석), 개발 용어 없음", home)
-        self.shot(page, "00-hero-overview.png", "홈 — 업무 현황")
-        self.shot(page, "01-overview.png", "홈 — 할 일·무상/유상·위험도·최근 분석", full=True)
+            return f"요청함 — 거르기 {kpi}개 · 검토 대기 {todo}건(급한 순) · 일정 위험 {late}건 · 개발 용어 없음"
+        self.check("UI-01", "요청함", "급한 순 요청함(거르기·한 줄 결론), 개발 용어 없음", home)
+        self.shot(page, "00-hero-overview.png", "요청함 — 급한 순서, 한 줄에 비용·위험·공수·반영일")
+        self.shot(page, "01-overview.png", "요청함 — 전체", full=True)
 
         def dev_menu():
             nav = page.locator(".side")
@@ -151,12 +157,20 @@ class Run:
             return page.url.split("#")[1]
         self.check("UI-05", "분석 상세", "목록 행 클릭 → 분석 상세 이동", open_session)
         self.session_hash = page.url.split("#")[1]
-        self.shot(page, "00-hero-session.png", "분석 상세 — 첫 화면 (진행 단계·판정 요약)")
+        def verdict():
+            v = page.locator(".verdict").inner_text()
+            for k in ["비용", "예상 공수", "운영 반영", "위험도", "고객 확인"]:
+                assert k in v, f"결론에 '{k}' 없음"
+            assert page.locator(".steps").count() == 0, "첫 화면에 단계 막대"
+            t = page.locator(".trust").inner_text()
+            assert "AI 답변" in t and "소스 코드로 위치 확인" in t, t
+            return "결론 한 줄(비용·공수·반영일·위험도·고객 확인) + AI 검사 한 줄, 단계 막대는 기록 탭"
+        self.check("UI-05b", "분석 상세", "맨 위 결론", verdict)
+        self.shot(page, "00-hero-session.png", "분석 상세 — 결론 한 줄 + 요약 (요청·비용 판단·확인할 것·주의할 것)")
 
-        tabs = ["영향 범위", "무상·유상", "위험도·공수", "일정", "고칠 문서", "확인 필요", "검토·승인", "처리 기록", "분석서"]
-        files = {"영향 범위": "03-session-impact.png", "위험도·공수": "04-session-risk-effort.png",
-                 "무상·유상": "05-session-scope.png", "분석서": "06-session-report.png",
-                 "처리 기록": "07-session-harness.png", "검토·승인": "07b-session-review.png"}
+        tabs = ["요약", "고칠 곳", "비용·일정", "검토·승인", "기록"]
+        files = {"고칠 곳": "03-session-impact.png", "비용·일정": "04-session-risk-effort.png",
+                 "요약": "05-session-scope.png", "기록": "07-session-harness.png", "검토·승인": "07b-session-review.png"}
 
         def each_tab(t):
             def f():
@@ -173,7 +187,7 @@ class Run:
                 self.shot(page, files[t], f"분석 상세 — {t}", full=True)
 
         def precedent():
-            page.get_by_role("tab", name="위험도·공수").click()
+            page.get_by_role("tab", name="비용·일정").click()
             card = page.locator(".card", has_text="유사 과거 CR 실적")
             card.wait_for(timeout=3000)
             n = card.locator("tbody tr").count()
@@ -183,9 +197,9 @@ class Run:
         self.check("UI-06m", "분석 상세", "유사 과거 CR 실적 카드", precedent)
 
         def tab_export():
-            page.get_by_role("tab", name="영향 범위").click()
+            page.get_by_role("tab", name="고칠 곳").click()
             bar = page.locator(".tab-export")
-            assert "영향 범위" in bar.inner_text()
+            assert "고칠 곳" in bar.inner_text()
             with page.expect_download(timeout=15000) as dl:
                 bar.get_by_role("button", name="엑셀").click()
             name = dl.value.suggested_filename
@@ -196,7 +210,7 @@ class Run:
                 sheets = [n for n in z.namelist() if n.startswith("xl/worksheets/")]
             path.unlink(missing_ok=True)
             assert "영향범위" in name and len(sheets) == 2, f"{name} 시트 {len(sheets)}"
-            return f"'영향 범위' 탭 → {name} (요약 + 영향 범위 시트)"
+            return f"'고칠 곳' 탭 → {name} (요약 + 영향 범위 시트)"
         self.check("UI-06j", "분석 상세", "탭별 내려받기(엑셀)", tab_export)
 
         def review():
@@ -267,20 +281,22 @@ class Run:
         def infra_impact():
             open_cr("CR-019")
             assert "#/session/CR-019" in page.url, page.url
+            tiles = page.locator(".verdict").inner_text()
+            assert "운영 반영" in tiles and "서비스 중단" in tiles, tiles[:120]
+            page.get_by_role("tab", name="고칠 곳").click()
             card = page.locator(".card", has_text="운영 환경 영향")
             card.wait_for(timeout=3000)
             text = card.inner_text()
             assert "서비스 중단 약 10분" in text and "PRD-DB-01" in text, text[:120]
             rows = card.locator("tbody tr").count()
-            tiles = page.locator(".tiles").inner_text()
-            assert "운영 반영" in tiles and "서비스 중단" in tiles, tiles[:120]
-            return f"DB 업그레이드 — 서버 {rows}대, 중단 10분(대기 서버 전환), 운영 반영 타일"
+            return f"DB 업그레이드 — 서버 {rows}대, 중단 10분(대기 서버 전환), 결론에 운영 반영·서비스 중단"
         self.check("UI-14a", "인프라·보안", "운영 환경 영향 (서버별 작업 방식·서비스 중단)", infra_impact)
         self.shot(page, "15-infra-impact.png", "인프라 CR — 운영 환경 영향 (서버별 작업 방식·서비스 중단)", full=True)
 
         def infra_schedule():
-            page.get_by_role("tab", name="일정").click()
+            page.get_by_role("tab", name="비용·일정").click()
             page.wait_for_timeout(250)
+            page.locator("summary", has_text="일정 계산 근거").click()
             bars = page.locator(".gantt-row").count()
             main = page.locator("main").inner_text()
             assert bars >= 6 and "변경관리위원회 승인" in main and "점검 2회" in main, f"막대 {bars}"
@@ -290,7 +306,7 @@ class Run:
 
         def freeze():
             open_cr("CR-020")
-            page.get_by_role("tab", name="일정").click()
+            page.get_by_role("tab", name="비용·일정").click()
             page.wait_for_timeout(250)
             main = page.locator("main").inner_text()
             assert "변경 동결" in main and "서버 자원 준비" in main, main[:200]
@@ -299,13 +315,15 @@ class Run:
 
         def emergency():
             open_cr("CR-016")
-            tiles = page.locator(".tiles").inner_text()
+            tiles = page.locator(".verdict").inner_text()
             assert "긴급 변경" in tiles, tiles[:160]
             assert page.locator("h1 .badge.cat-SEC").count() == 1
             return "보안 CRITICAL — 긴급 변경(평일 야간), 보안 배지"
         self.check("UI-14d", "인프라·보안", "보안 긴급 변경 표시", emergency)
 
         def advisory():
+            assert "ADV-2026-031" in page.locator(".panel", has_text="주의할 것").inner_text(), "요약 '주의할 것'에 공지 없음"
+            page.get_by_role("tab", name="고칠 곳").click()
             card = page.locator(".card", has_text="취약점 공지 대조")
             card.wait_for(timeout=3000)
             t = card.inner_text()
@@ -315,6 +333,7 @@ class Run:
 
         def context_cards():
             open_cr("CR-005")
+            page.get_by_role("tab", name="고칠 곳").click()
             links = page.locator(".card", has_text="외부 연계·배치 영향")
             links.wait_for(timeout=3000)
             assert "IF-001" in links.inner_text() and "상대 시험" in links.inner_text()

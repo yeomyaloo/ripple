@@ -12,7 +12,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
 ![Unit tests](https://img.shields.io/badge/unit%20tests-41%20passed-1f8a4c)
-![UI tests](https://img.shields.io/badge/UI%20tests-43%2F43-1f8a4c?logo=playwright&logoColor=white)
+![UI tests](https://img.shields.io/badge/UI%20tests-40%2F40-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-16%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
 ![Data](https://img.shields.io/badge/data-100%25%20synthetic-555)
@@ -47,7 +47,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 <td align="center"><h2>0.99</h2>후보 재현율 (앱+인프라)<br/><sub>정답 수정 대상 89곳 중 88곳</sub></td>
 <td align="center"><h2>1.00</h2>필수 후보 정밀도<br/><sub>강제한 27곳 모두 정답</sub></td>
 <td align="center"><h2>17/20</h2>위험도 규칙 일치<br/><sub>사람 판정 대비 85%</sub></td>
-<td align="center"><h2>43/43</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
+<td align="center"><h2>40/40</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
 </tr>
 </table>
 
@@ -143,8 +143,8 @@ flowchart LR
 |---|---|
 | ![고객 보고서](docs/screenshots/thumbs/12-client-report.png) | ![검토·승인](docs/screenshots/thumbs/07b-session-review.png) |
 | **고객 보고서** — KPI·차트 + 본문, 버튼 한 번에 PDF·엑셀 (탭별 내려받기도) | **검토·승인** — 판정 수정(사유 필수)·확정 공수·단가 → 승인하면 '확정' 도장 |
-| ![분석 상세](docs/screenshots/00-hero-session.png) | ![위험도·공수](docs/screenshots/thumbs/04-session-risk-effort.png) |
-| **분석 상세** — 진행 단계, 무상·유상·위험도·공수 요약 | **위험도·공수** — 위험 요인 점수, 공수 범위, 비슷한 과거 요청 실적 |
+| ![분석 상세](docs/screenshots/00-hero-session.png) | ![비용·일정](docs/screenshots/thumbs/04-session-risk-effort.png) |
+| **분석 상세** — 결론 한 줄(비용·공수·반영일·위험도·고객 확인) + 확인할 것·주의할 것 | **비용·일정** — 위험 요인, 공수 내역, 비슷한 과거 요청 실적, 작업 일정 |
 | ![인프라 영향](docs/screenshots/thumbs/15-infra-impact.png) | ![작업 일정](docs/screenshots/thumbs/16-infra-schedule.png) |
 | **인프라·보안 영향** — 서버별 작업 방식(한 대씩·대기 서버 전환·중단), 서비스 중단 시간 | **작업 일정** — 위원회·점검 시간·변경 동결 반영, 희망일 대비 막대 일정표 |
 | ![CR 접수](docs/screenshots/thumbs/10b-intake-freetext.png) | ![분석 규칙](docs/screenshots/thumbs/09-harness-guide.png) |
@@ -161,7 +161,7 @@ flowchart LR
 | 🖥️ **대시보드** | `java -jar ripple-core/target/ripple.jar dashboard` → http://localhost:8787 · [화면 안내](docs/dashboard.md) |
 | 📚 **현장 문서** | [docs/documents.md](docs/documents.md) — 인터페이스 정의서·배치 목록·CR 관리대장·타임시트, 설계·장애 이력·보안 점검·취약점 공지·절차·SLA·단가표 (모두 가상) |
 | 🏗️ **인프라·보안 분석** | [docs/infra.md](docs/infra.md) — 가상 운영 환경([sample-infra](sample-infra/)), 후보·게이트·서비스 중단·비용·일정 규칙 |
-| ✅ **화면 테스트 결과** | [43개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
+| ✅ **화면 테스트 결과** | [40개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
 | 🧩 **스킬셋 2종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
 | 🔬 **실제 AI 실측** | [docs/experiment.md](docs/experiment.md) — 리플 없음 vs 있음 30회, CR별 결과, 드러난 약점, 다시 재는 법 |
 | 📐 **설계·하네스 상세** | [인프라·보안](docs/infra.md) · [설계 요약](docs/design.md) · [하네스·게이트·지표](docs/harness.md) · [지식 검색(RAG)](docs/knowledge-rag.md) · [채팅 모드](docs/chat-mode.md) |

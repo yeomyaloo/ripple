@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import {
-  api, KIND_KEY, KIND_LABEL, SCHEDULE_LABEL, SCOPE_LABEL, dateRange, md, type DocContext, type InfraInfo, type KnowledgeRef, type Level, type Precedents,
+  api, KIND_KEY, KIND_LABEL, SCHEDULE_LABEL, SCOPE_LABEL, dateRange, md, type DocContext, type Impact, type InfraInfo, type KnowledgeRef, type Level, type Precedents,
   type Schedule, type Scope, type Session,
 } from '../api';
-import { ErrorNote, HBarList, LevelBadge, Loading, Markdown, Match, ScopeBadge, StatTile, fmtMd, short, useAsync } from '../components/ui';
+import { ErrorNote, LevelBadge, Loading, Markdown, ScopeBadge, fmtMd, short, useAsync } from '../components/ui';
 import { DecisionTable } from './LogPage';
 import { downloadFile } from '../components/download';
 import { PHASE_HELP, actorLabel, phaseLabel } from '../words';
@@ -15,39 +15,221 @@ const LEVEL_TEXT: Record<string, [string, string]> = {
   NEW: ['새로 만듦', '지금은 없고 새로 만들어야 하는 것'],
 };
 
-const TABS = ['영향 범위', '무상·유상', '위험도·공수', '일정', '고칠 문서', '확인 필요', '검토·승인', '처리 기록', '분석서'] as const;
+const TABS = ['요약', '고칠 곳', '비용·일정', '검토·승인', '기록'] as const;
 type Tab = (typeof TABS)[number];
 
 export function SessionPage({ id }: { id: string }) {
   const [ver, setVer] = useState(0);
   const s = useAsync(() => api.session(id), [id, ver]);
-  const [tab, setTab] = useState<Tab>('영향 범위');
+  const [tab, setTab] = useState<Tab>('요약');
   if (s.loading && !s.data) return <Loading />;
   if (s.error) return <ErrorNote error={s.error} />;
   if (!s.data) return null;
   const d = s.data;
-  const rejectionTotal = Object.values(d.rejections).reduce((a, b) => a + b, 0);
   const done = d.phase === 'DONE';
+  const approved = d.review?.status === 'APPROVED';
+  const go = (t: Tab) => { setTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   return (
     <>
       <div className="head">
         <div>
-          <div className="muted" style={{ fontSize: 12.5 }}><a href="#/crs">CR 목록</a> › {d.crId}</div>
-          <h1>{d.crId} {d.cr.title}{d.infra?.isInfra && <CategoryBadge infra={d.infra} />}</h1>
-          <p>{d.cr.department} · 긴급도 {d.cr.urgency} · 요청 {d.cr.requestDate} · 희망 {d.cr.desiredDate || '[확인 필요]'}</p>
+          <div className="crumb"><a href="#/">요청함</a> › {d.crId}</div>
+          <h1>{d.cr.title}{d.infra?.isInfra && <CategoryBadge infra={d.infra} />}</h1>
+          <p><span className="mono">{d.crId}</span> · {d.cr.department} · 요청 {d.cr.requestDate} · 희망 완료 {d.cr.desiredDate || '[확인 필요]'} · 긴급도 {d.cr.urgency}</p>
         </div>
-        <div className="row muted" style={{ fontSize: 12 }}>
-          {done && <a className="btn sm primary" href={`#/report/${encodeURIComponent(d.id)}/summary`}>고객 보고서 · PDF·엑셀 →</a>}
+        <div className="row">
           {done && <ReviewBadge d={d} />}
-          <span>분석 번호 <code>{d.id}</code></span>
-          <span>· {d.mode === 'replay' || d.mode === 'verify' ? '시연 데이터' : d.mode === 'api' ? 'AI 자동' : d.mode === 'mcp' ? 'Claude 대화' : '대시보드'}</span>
+          {!done ? <a className="btn primary" href="#continue">분석 이어서 하기</a>
+            : approved ? <a className="btn primary" href={`#/report/${encodeURIComponent(d.id)}/summary`}>고객 보고서</a>
+              : (
+                <>
+                  <a className="btn" href={`#/report/${encodeURIComponent(d.id)}/summary`}>보고서 미리 보기</a>
+                  <button className="btn primary" onClick={() => go('검토·승인')}>검토·승인</button>
+                </>
+              )}
         </div>
       </div>
 
-      <div className="card">
-        <h2>분석 진행</h2>
-        <p className="sub">{done ? '분석 완료' : `지금 '${phaseLabel(d.phase)}' 단계 — Claude 대화에서 이어서 진행합니다`} · AI 답변 {d.submissions}회 · 규칙 위반으로 반려 {rejectionTotal}회</p>
+      {!done && <Progress d={d} />}
+      {!done && <CurrentInstruction phase={d.phase} rejections={d.rejectionLog} composed={d.prompts?.[d.phase]} sessionId={d.id} />}
+      {done && <Verdict d={d} onRecord={() => go('기록')} />}
+
+      <div className="tabs-wrap">
+        <div className="tabs" role="tablist">
+          {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}
+        </div>
+        {done && tab !== '검토·승인' && <TabExport id={d.id} tab={tab} />}
+      </div>
+
+      {tab === '요약' && <SummaryTab d={d} />}
+      {tab === '고칠 곳' && <ImpactTab d={d} />}
+      {tab === '비용·일정' && <CostTab d={d} />}
+      {tab === '검토·승인' && <ReviewTab d={d} onSaved={() => setVer((v) => v + 1)} />}
+      {tab === '기록' && <RecordTab d={d} />}
+    </>
+  );
+}
+
+/** 맨 위 결론 — 담당자가 고객에게 답할 것(비용·공수·반영일·확인할 것)과 위험도. 설명 문구 없이 값만. */
+function Verdict({ d, onRecord }: { d: Session; onRecord: () => void }) {
+  if (!d.scope || !d.risk || !d.effort) return null;
+  const rv = d.review;
+  const scope = (rv?.scopeDecision ?? d.scope.decision) as Scope;
+  const level = (rv?.riskLevel ?? d.risk.level) as Level;
+  const questions = d.intent?.questions?.length ?? 0;
+  const warn = d.coherence?.warnings.length ?? 0;
+  const rej = Object.values(d.rejections).reduce((a, b) => a + b, 0);
+  const checked = Object.values(d.evidenceLevels ?? {}).filter((x) => x === 'L3').length;
+  const sc = d.schedule;
+  return (
+    <>
+      <section className="verdict" aria-label="분석 결론">
+        <div className="vc">
+          <div className="vk">비용</div>
+          <div className="vv"><ScopeBadge scope={scope} /></div>
+          <div className="vs">{scope === 'IN_SCOPE' ? '추가 비용 없음' : '유상 협의'}</div>
+        </div>
+        <div className="vc">
+          <div className="vk">예상 공수</div>
+          <div className="vv">{rv?.finalMd != null ? fmtMd(rv.finalMd) : `${fmtMd(d.effort.min)}~${fmtMd(d.effort.max)}`}<small>MD</small></div>
+          <div className="vs">{rv?.finalMd != null ? '담당자 확정' : d.effort.external ? '외부 연계는 별도 협의' : '참고 범위'}</div>
+        </div>
+        {sc?.releaseMin && (
+          <div className="vc">
+            <div className="vk">운영 반영</div>
+            <div className="vv">{dateRange(sc.releaseMin, sc.releaseMax)}</div>
+            <div className={`vs${sc.status === 'LATE' || sc.status === 'TIGHT' ? ' warn' : ''}`}>
+              {SCHEDULE_LABEL[sc.status]}{sc.emergency ? ' · 긴급 변경' : ''}{sc.freezeMoved ? ' · 변경 동결 영향' : ''}
+            </div>
+          </div>
+        )}
+        <div className="vc">
+          <div className="vk">위험도</div>
+          <div className="vv"><LevelBadge level={level} /></div>
+          <div className="vs">{d.risk.score}점</div>
+        </div>
+        {d.infra?.isInfra && (
+          <div className="vc">
+            <div className="vk">서비스 중단</div>
+            <div className="vv">{d.infra.downtime?.required ? <>{d.infra.downtime.minutes}<small>분</small></> : '없음'}</div>
+            <div className="vs">{d.infra.downtime?.required ? '점검 시간 작업' : '한 대씩 작업'}</div>
+          </div>
+        )}
+        <div className="vc">
+          <div className="vk">고객 확인</div>
+          <div className="vv">{questions}<small>건</small></div>
+          <div className={`vs${questions ? ' warn' : ''}`}>{questions ? '답을 받아야 확정' : '없음'}</div>
+        </div>
+      </section>
+      <p className="trust">
+        <span>고칠 곳 {d.trace?.impacts.length ?? 0}곳 중 {checked}곳은 소스 코드로 위치 확인</span>
+        <span>{rej ? `AI 답변 ${d.submissions}회 중 ${rej}회는 규칙에 어긋나 돌려보내 고치게 함` : `AI 답변 ${d.submissions}회 모두 규칙 검사 통과`}</span>
+        {warn > 0 && <span>점검 경고 {warn}건</span>}
+        <button className="linkish" onClick={onRecord}>기록 보기</button>
+      </p>
+    </>
+  );
+}
+
+/** 분석 중일 때만 — 몇 단계째인지 한 줄로. 전체 단계 그림은 '기록' 탭에. */
+function Progress({ d }: { d: Session }) {
+  const idx = d.phases.findIndex((p) => p.id === d.phase);
+  const pct = Math.round((d.completedPhases.length / Math.max(1, d.phases.length)) * 100);
+  return (
+    <div className="progress-line">
+      <div className="pl-text"><b>분석 중</b> — {idx + 1}/{d.phases.length} '{phaseLabel(d.phase)}' 단계</div>
+      <div className="pl-track"><div style={{ width: `${pct}%` }} /></div>
+    </div>
+  );
+}
+
+/** 요약 — 요청 원문, 비용 판단 근거, 확인할 것, 주의할 것. */
+function SummaryTab({ d }: { d: Session }) {
+  const questions = [...(d.intent?.questions ?? []), ...(((d.cr as unknown as { missingFields?: string[] }).missingFields ?? []).map((f) => `요청서 ${f} 확인`))];
+  const warnings = (d.coherence?.warnings ?? []).filter((w) => w.code !== 'C15'); // 과거 장애는 '주의할 것'에
+  const ctx = d.context;
+  const affected = (ctx?.advisories ?? []).filter((a) => a.verdict !== 'NOT_AFFECTED');
+  const incidents = (ctx?.incidents ?? []).slice(0, 3);
+  const direct = (ctx?.interfaces ?? []).filter((f) => f.direct);
+  const caution = affected.length + incidents.length + direct.length;
+  return (
+    <div className="grid g2">
+      <div className="panel pad">
+        <h2>요청</h2>
+        <div className="quote">{d.cr.content}</div>
+        <p className="ink2 small">{d.cr.requester} · 사유: {d.cr.reason || '[확인 필요]'}</p>
+        <h2 className="mt">비용 판단 {d.scope && <ScopeBadge scope={d.scope.decision} />}</h2>
+        {!d.scope ? <p className="muted">아직 판단 전</p> : (
+          <>
+            <p>{d.scope.rationale}</p>
+            {d.scope.quotes.length > 0
+              ? d.scope.quotes.map((q) => <div key={q.requirementId + q.text} className="quote"><b>{q.requirementId}</b>{q.text}</div>)
+              : <p className="muted">계약된 요구사항에 관련 항목 없음</p>}
+            {(d.scope.knowledgeRefs?.length ?? 0) > 0 && (
+              <details className="more"><summary>참고한 계약·회의록 {d.scope.knowledgeRefs!.length}건</summary><KnowledgeRefs refs={d.scope.knowledgeRefs} /></details>
+            )}
+          </>
+        )}
+      </div>
+      <div className="grid" style={{ gap: 16, alignContent: 'start' }}>
+        <div className="panel pad">
+          <h2>확인할 것 <span className="count">{questions.length + warnings.length}</span></h2>
+          {questions.length + warnings.length === 0 ? <p className="muted">없음</p> : (
+            <ul className="checklist">
+              {questions.map((q) => <li key={q}><span className="tag t-ask">고객</span><span>{q}</span></li>)}
+              {warnings.map((w) => <li key={w.code}><span className="tag t-warn">점검</span><span>{w.message}</span></li>)}
+            </ul>
+          )}
+        </div>
+        <div className="panel pad">
+          <h2>주의할 것 <span className="count">{caution}</span></h2>
+          {caution === 0 ? <p className="muted">겹치는 장애 이력·보안 공지·외부 연계 없음</p> : (
+            <ul className="checklist">
+              {affected.map((a, i) => (
+                <li key={`a${i}`}><span className="tag t-bad">보안 공지</span>
+                  <span>{a.docId ?? a.cve} — {a.component} 운영 설치 {a.installed ?? '?'} · <b>{a.verdictLabel}</b>{a.fixedIn ? ` (해결 ${a.fixedIn})` : ''}</span></li>
+              ))}
+              {direct.map((f) => (
+                <li key={f.id}><span className="tag t-warn">연계 시험</span><span>{f.id} {f.name} — {f.partner}와 함께 시험</span></li>
+              ))}
+              {incidents.map((i) => (
+                <li key={i.docId}><span className={`tag ${i.severity <= 2 ? 't-bad' : 't-warn'}`}>과거 장애</span>
+                  <span>{i.title} ({i.occurred}){i.lesson && <div className="ink2 small">재발 방지: {i.lesson}</div>}</span></li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {d.improve && d.improve.suggestions.length > 0 && (
+          <div className="panel pad">
+            <details className="more">
+              <summary>함께 고치면 좋을 점 {d.improve.suggestions.length}건 (참고)</summary>
+              <ul className="plain">{d.improve.suggestions.map((s) => <li key={s.title}><b>{s.title}</b> — <span className="ink2">{s.detail}</span></li>)}</ul>
+            </details>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 비용·일정 — 위험도 근거, 공수 내역, 과거 실적, 작업 일정, 적용 절차. */
+function CostTab({ d }: { d: Session }) {
+  return (
+    <div className="grid" style={{ gap: 16 }}>
+      <RiskTab d={d} />
+      <ScheduleTab d={d} />
+    </div>
+  );
+}
+
+/** 기록 — AI 와 리플이 주고받은 과정. 단계, 돌려보낸 답, 후보, 지시문, 결정 기록, 분석서 원문. */
+function RecordTab({ d }: { d: Session }) {
+  return (
+    <div className="grid" style={{ gap: 16 }}>
+      <div className="panel pad">
+        <h2>분석 단계</h2>
+        <p className="sub">AI 가 판단하는 단계와 리플이 계산·검사하는 단계 · 분석 번호 <code>{d.id}</code> · {d.mode === 'replay' || d.mode === 'verify' ? '시연 데이터' : d.mode === 'api' ? 'AI 자동' : d.mode === 'mcp' ? 'Claude 대화' : '대시보드'}</p>
         <div className="steps">
           {d.phases.map((p, i) => {
             const isDone = d.completedPhases.includes(p.id);
@@ -55,94 +237,54 @@ export function SessionPage({ id }: { id: string }) {
             return (
               <div key={p.id} className={`step${isDone ? ' done' : ''}${d.phase === p.id ? ' cur' : ''}${rej ? ' rej' : ''}`}
                 title={`${phaseLabel(p.id)} — ${PHASE_HELP[p.id] ?? ''}`}>
-                <div className="n">{i + 1} {isDone ? '✓' : ''}</div>
+                <div className="n">{i + 1}</div>
                 <div className="t">{phaseLabel(p.id)}</div>
-                <div className="a">{rej ? `반려 ${rej}` : actorLabel(p.actor)}</div>
+                <div className="a">{rej ? `돌려보냄 ${rej}` : actorLabel(p.actor)}</div>
               </div>
             );
           })}
         </div>
+        {d.accuracy && (
+          <p className="ink2 small" style={{ marginTop: 10 }}>시연용 정답과 비교: 비용 판단 {d.accuracy.scopeMatch ? '일치' : '다름'} · 위험도 {d.accuracy.riskMatch ? '일치' : '다름'}</p>
+        )}
       </div>
-
-      {!done && <CurrentInstruction phase={d.phase} rejections={d.rejectionLog} composed={d.prompts?.[d.phase]} sessionId={d.id} />}
-
-      {done && d.risk && d.effort && d.scope && (
-        <div className="tiles" style={{ marginTop: 16 }}>
-          <StatTile k="무상·유상" v={<ScopeBadge scope={d.scope.decision} />} d={d.scope.requirementIds.length ? `근거 요구사항 ${d.scope.requirementIds.join(', ')}` : '계약된 요구사항에 없음'} />
-          <StatTile k="위험도" v={<LevelBadge level={d.risk.level} score={d.risk.score} />} d={`위험 요인 ${d.risk.factors.length}가지 점수 합계로 계산`} />
-          <StatTile k="예상 공수" v={`${fmtMd(d.effort.min)}~${fmtMd(d.effort.max)}`} unit="MD" d={d.effort.external ? '외부 연계 부분은 별도 협의' : '사람·일 기준, 관리 여유분 포함 — 담당자가 확정'} />
-          {d.schedule?.releaseMin && (
-            <StatTile k="운영 반영" v={dateRange(d.schedule.releaseMin, d.schedule.releaseMax)}
-              d={`${SCHEDULE_LABEL[d.schedule.status]}${d.schedule.emergency ? ' · 긴급 변경' : ''}${d.schedule.freezeMoved ? ' · 변경 동결 영향' : ''}`} />
-          )}
-          {d.infra?.isInfra && (
-            <StatTile k="서비스 중단" v={d.infra.downtime?.required ? d.infra.downtime.minutes : '없음'} unit={d.infra.downtime?.required ? '분' : undefined}
-              d={d.infra.downtime?.required ? `운영 ${d.infra.downtime.servers.join(', ')} — 점검 시간 작업` : `운영 서버 ${d.infra.prodServers ?? 0}대를 한 대씩 작업`} />
-          )}
-          <StatTile k="바꿀 곳" v={d.trace?.impacts.length ?? 0} unit="곳"
-            d={`새로 만들 것 ${d.trace?.impacts.filter((x) => x.newItem).length ?? 0} · 확인 후 제외 ${d.trace?.excluded.length ?? 0}`} />
-          <StatTile k="점검 경고" v={d.coherence?.warnings.length ?? 0} unit="건" d={`담당자 확인이 필요한 빈칸 ${d.coherence?.blanks ?? 0}건`} />
-          {d.accuracy && (
-            <StatTile k="정답과 비교 (시연)" v={<Match ok={d.accuracy.scopeMatch && d.accuracy.riskMatch} yes="일치" no="차이 있음" />}
-              d={`무상·유상 ${d.accuracy.scopeMatch ? '✓' : '✕'} · 위험도 ${d.accuracy.riskMatch ? '✓' : '✕'} — 담당자가 미리 정한 답과 같은지`} />
-          )}
+      <HarnessTab d={d} />
+      {d.candidates && <CandidateCard d={d} />}
+      {d.phase === 'DONE' && (
+        <div className="panel pad">
+          <details className="more"><summary>영향도 분석서 원문</summary><ReportTab d={d} /></details>
         </div>
       )}
-
-      <div className="tabs" role="tablist">
-        {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}
-      </div>
-      {done && <TabExport id={d.id} tab={tab} />}
-
-      {tab === '영향 범위' && <ImpactTab d={d} />}
-      {tab === '무상·유상' && <ScopeTab d={d} />}
-      {tab === '위험도·공수' && <RiskTab d={d} />}
-      {tab === '일정' && <ScheduleTab d={d} />}
-      {tab === '고칠 문서' && <ArtifactTab d={d} />}
-      {tab === '확인 필요' && <CoherenceTab d={d} />}
-      {tab === '검토·승인' && <ReviewTab d={d} onSaved={() => setVer((v) => v + 1)} />}
-      {tab === '처리 기록' && <HarnessTab d={d} />}
-      {tab === '분석서' && <ReportTab d={d} />}
-    </>
+    </div>
   );
 }
 
-const TAB_SECTION: Record<Tab, string> = {
-  '영향 범위': 'impact', '무상·유상': 'scope', '위험도·공수': 'risk', '일정': 'schedule', '고칠 문서': 'artifacts', '확인 필요': 'confirm',
-  '검토·승인': 'all', '처리 기록': 'log', '분석서': 'all',
-};
+const TAB_SECTION: Record<Tab, string> = { '요약': 'all', '고칠 곳': 'impact', '비용·일정': 'risk', '검토·승인': 'all', '기록': 'log' };
 
 /** 탭별 내려받기 — 지금 보고 있는 탭 내용만 PDF·엑셀로 (맨 위에 CR 정보·상태·핵심 지표는 항상 포함). */
 function TabExport({ id, tab }: { id: string; tab: Tab }) {
   const section = TAB_SECTION[tab];
-  const [detail, setDetail] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const run = async (kind: 'pdf' | 'xlsx') => {
     setBusy(kind);
     setErr(null);
     try {
-      await downloadFile(section === 'log' ? api.logUrl(id) : api.exportUrl(kind, id, detail, section));
+      await downloadFile(section === 'log' ? api.logUrl(id) : api.exportUrl(kind, id, false, section));
     } catch (e) {
       const x = e as Error & { status?: number };
-      setErr(x.status === 409 ? `${x.message} — '고객 보고서' 화면에서 인쇄로 PDF 를 저장할 수 있어요` : x.message);
+      setErr(x.status === 409 ? `${x.message} — 고객 보고서 화면에서 인쇄로 PDF 를 저장할 수 있어요` : x.message);
     } finally {
       setBusy(null);
     }
   };
-  const label = section === 'all' ? '전체 보고서' : section === 'log' ? '처리 기록' : `'${tab}'`;
+  const label = section === 'all' ? '전체' : section === 'log' ? '처리 기록' : `'${tab}'`;
   return (
-    <div className="tab-export">
-      <span className="ink2">⤓ {label} 내려받기</span>
-      {section !== 'log' && <button className="btn sm" onClick={() => run('pdf')} disabled={!!busy}>{busy === 'pdf' ? <span className="spin" /> : null}PDF</button>}
-      <button className="btn sm" onClick={() => run('xlsx')} disabled={!!busy}>{busy === 'xlsx' ? <span className="spin" /> : null}엑셀</button>
-      {section !== 'log' && (
-        <label className="ink2" style={{ fontSize: 12, display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-          <input type="checkbox" checked={detail} onChange={(e) => setDetail(e.target.checked)} /> 소스·근거 포함
-        </label>
-      )}
-      {section !== 'log' && <a className="ink2" style={{ fontSize: 12 }} href={`#/report/${encodeURIComponent(id)}/${detail ? 'detail' : 'summary'}${section === 'all' ? '' : `/${section}`}`}>미리 보기</a>}
-      {err && <span className="ng" style={{ fontSize: 12 }}>{err}</span>}
+    <div className="tab-export" title={`${label} 내려받기`}>
+      <span className="muted">{label} 내려받기</span>
+      {section !== 'log' && <button className="btn xs" onClick={() => run('pdf')} disabled={!!busy}>{busy === 'pdf' ? <span className="spin" /> : null}PDF</button>}
+      <button className="btn xs" onClick={() => run('xlsx')} disabled={!!busy}>{busy === 'xlsx' ? <span className="spin" /> : null}엑셀</button>
+      {err && <span className="ng small">{err}</span>}
     </div>
   );
 }
@@ -280,105 +422,91 @@ function Pending({ what }: { what: string }) {
   return <div className="card"><div className="empty">'{phaseLabel(what)}' 단계가 아직 끝나지 않았습니다</div></div>;
 }
 
+const GROUPS: { label: string; kinds: Impact['kind'][] }[] = [
+  { label: '화면', kinds: ['SCREEN'] },
+  { label: '프로그램', kinds: ['SOURCE', 'SQL'] },
+  { label: '데이터', kinds: ['TABLE', 'CODE'] },
+  { label: '운영 환경', kinds: ['SERVER', 'COMPONENT', 'NETWORK'] },
+];
+
+/** 고칠 곳 — 화면·프로그램·데이터·운영 환경으로 묶고, 바꿀 내용을 앞에. 근거 위치는 작게. */
 function ImpactTab({ d }: { d: Session }) {
   if (!d.trace) return <Pending what="TRACE" />;
   const lv = d.evidenceLevels ?? {};
   const keyOf = (k: string, t: string) => (KIND_KEY as Record<string, string>)[k] + ':' + t;
-  const counts = { L3: 0, L2: 0, L1: 0, NEW: 0 } as Record<string, number>;
-  Object.values(lv).forEach((v) => { counts[v] = (counts[v] ?? 0) + 1; });
+  const total = d.trace.impacts.length;
+  const fresh = d.trace.impacts.filter((x) => x.newItem).length;
   return (
     <div className="grid" style={{ gap: 16 }}>
-      <div className="card" style={{ padding: 0 }}>
-        <div style={{ padding: '14px 18px 4px' }}>
-          <h2>영향 범위</h2>
-          <p className="sub">요청 때문에 바꿔야 하는 화면·프로그램·DB{d.infra?.isInfra ? '·서버·인프라 구성요소·방화벽 정책' : ''} 입니다. '확인 수준'은 이 위치가 맞다는 근거가 얼마나 확실한지 — 코드 확인 {counts.L3} · 위치 인용 {counts.L2} · 근거 없음 {counts.L1} · 새로 만듦 {counts.NEW}</p>
+      <div className="panel">
+        <div className="panel-head">
+          <h2>고칠 곳 <span className="count">{total}</span></h2>
+          <span className="ink2 small">{fresh ? `새로 만들 것 ${fresh} · ` : ''}<span className="dot-ok" /> 소스 코드로 위치 확인 <span className="dot-cite" /> 근거 위치 인용 <span className="dot-none" /> 근거 없음</span>
         </div>
-        <div className="tbl-wrap">
-          <table>
-            <thead><tr><th>구분</th><th>대상</th><th>바꿀 내용</th><th>근거 위치</th><th>확인 수준</th></tr></thead>
-            <tbody>
-              {d.trace.impacts.map((im) => {
-                const level = lv[keyOf(im.kind, im.target)] ?? '';
-                return (
-                  <tr key={im.kind + im.target}>
-                    <td style={{ whiteSpace: 'nowrap' }}>{KIND_LABEL[im.kind]}{im.newItem && <span className="badge sc-NEW" style={{ marginLeft: 6 }}>신규</span>}</td>
-                    <td className="mono wrap-any" title={im.target}>{short(im.target)}</td>
-                    <td>{im.change}</td>
-                    <td className="mono muted wrap-any" title={im.evidence ?? ''}>{im.evidence ? short(im.evidence) : (im.newItem ? '—' : '[확인 필요]')}</td>
-                    <td>{level && <span className={`badge ev-${level}`} title={LEVEL_TEXT[level]?.[1]}>{LEVEL_TEXT[level]?.[0] ?? level}</span>}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        {GROUPS.map((g) => {
+          const items = d.trace!.impacts.filter((im) => g.kinds.includes(im.kind));
+          if (items.length === 0) return null;
+          return (
+            <div key={g.label} className="fix-group">
+              <div className="fix-group-head">{g.label} <span className="muted">{items.length}</span></div>
+              <table className="fix">
+                <tbody>
+                  {items.map((im) => {
+                    const level = lv[keyOf(im.kind, im.target)] ?? (im.newItem ? 'NEW' : 'L1');
+                    return (
+                      <tr key={im.kind + im.target}>
+                        <td className="fix-what">{im.change}{im.newItem && <span className="tag t-new">신규</span>}</td>
+                        <td className="fix-target mono" title={im.target}>{short(im.target)}</td>
+                        <td className="fix-ev mono" title={`${LEVEL_TEXT[level]?.[1] ?? ''}${im.evidence ? ` · ${im.evidence}` : ''}`}>
+                          <span className={`ev-dot ev-${level}`} aria-label={LEVEL_TEXT[level]?.[0]} />
+                          {im.evidence ? short(im.evidence) : (im.newItem ? '새로 만듦' : '[확인 필요]')}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          );
+        })}
       </div>
       {d.infra?.isInfra && <InfraCard infra={d.infra} />}
       {d.context && <ContextCards ctx={d.context} />}
+      <ArtifactTab d={d} />
       {d.trace.excluded.length > 0 && (
-        <div className="card">
-          <h2>살펴봤지만 바꾸지 않는 곳</h2>
-          <p className="sub">'꼭 고쳐야 함' 후보였지만 확인해 보니 바꿀 필요가 없어 이유를 적고 뺀 곳</p>
-          <ul className="warnlist">{d.trace.excluded.map((x) => <li key={x.target}><code>{x.target}</code><span className="ink2">{x.reason}</span></li>)}</ul>
-        </div>
-      )}
-      {d.candidates && (
-        <div className="card">
-          <h2>리플이 {d.infra?.isInfra ? '코드·운영 환경 목록' : '코드'}에서 찾은 후보</h2>
-          <p className="sub">{d.infra?.isInfra ? '소스 코드와 운영 환경 구성 목록(서버·구성요소·방화벽)을' : '소스 코드를'} 분석해 '바뀔 수 있는 곳' {d.candidates.length}곳을 찾았습니다. 그중 '꼭 고쳐야 함' {d.candidates.filter((c) => c.enforced).length}곳은 AI 가 빠뜨리면 리플이 반려합니다</p>
-          <div className="tbl-wrap">
-            <table>
-              <thead><tr><th>꼭 고쳐야 함</th><th>후보</th><th>근거 위치</th><th>찾은 이유</th></tr></thead>
-              <tbody>
-                {[...d.candidates].sort((a, b) => Number(b.enforced) - Number(a.enforced)).map((c) => (
-                  <tr key={c.key}>
-                    <td>{c.enforced ? <span className="badge ev-L3">꼭</span> : <span className="muted">—</span>}</td>
-                    <td className="mono wrap-any" title={c.key} style={{ minWidth: 220 }}>{short(c.key)}</td>
-                    <td className="mono muted wrap-any" title={c.evidence} style={{ minWidth: 200 }}>{short(c.evidence)}</td>
-                    <td className="ink2" style={{ fontSize: 12.5 }}>{c.reasons.map(short).join(' · ')}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <div className="panel pad">
+          <h2>살펴봤지만 고치지 않는 곳</h2>
+          <ul className="checklist">{d.trace.excluded.map((x) => <li key={x.target}><span className="mono small">{short(x.target)}</span><span className="ink2">{x.reason}</span></li>)}</ul>
         </div>
       )}
     </div>
   );
 }
 
-function ScopeTab({ d }: { d: Session }) {
+/** 리플이 소스·운영 환경 목록에서 기계적으로 찾은 후보 전체 — 개발자용, 기록 탭에서 접어서. */
+function CandidateCard({ d }: { d: Session }) {
+  const cands = d.candidates ?? [];
+  const must = cands.filter((c) => c.enforced).length;
   return (
-    <div className="grid g2">
-      <div className="card">
-        <h2>요청 원문</h2>
-        <p className="sub">{d.cr.department} · {d.cr.requester}</p>
-        <div className="quote">{d.cr.content}</div>
-        <p className="ink2">요청 사유: {d.cr.reason || '[확인 필요]'}</p>
-        {d.intent && (
-          <dl className="kv">
-            <dt>변경 유형</dt><dd><div className="chips">{d.intent.changeTypes.map((t) => <span key={t} className="chip">{t}</span>)}</div></dd>
-            <dt>키워드</dt><dd><div className="chips">{d.intent.keywords.map((t) => <span key={t} className="chip">{t}</span>)}</div></dd>
-            {d.intent.valueSet && <><dt>값 집합</dt><dd><code>{d.intent.valueSet}</code> + {(d.intent.newValues ?? []).join(', ')}</dd></>}
-            {d.intent.policyConstant && <><dt>정책값</dt><dd><code>{d.intent.policyConstant}</code> → {d.intent.newPolicyValue ?? '[확인 필요]'}</dd></>}
-            {(d.intent.externalSystems ?? []).length > 0 && <><dt>외부 연계</dt><dd>{d.intent.externalSystems!.join(', ')}</dd></>}
-          </dl>
-        )}
-      </div>
-      <div className="card">
-        <h2>무상·유상 판정</h2>
-        {!d.scope ? <div className="empty">'무상·유상 판정' 단계 전</div> : (
-          <>
-            <p className="sub">계약된 요구사항 문장을 그대로 인용해 판단합니다. 리플이 원문과 한 글자라도 다르면 받아 주지 않습니다</p>
-            <div style={{ fontSize: 18, margin: '4px 0 10px' }}><ScopeBadge scope={d.scope.decision} /> <span className="ink2" style={{ fontSize: 13 }}>{d.scope.decision === 'IN_SCOPE' ? '추가 비용 없음' : '유상 협의'}</span></div>
-            <p>{d.scope.rationale}</p>
-            {d.scope.quotes.length > 0
-              ? d.scope.quotes.map((q) => <div key={q.requirementId + q.text} className="quote"><b>{q.requirementId}</b>{q.text}</div>)
-              : <p className="muted">관련 기준선 요구사항 없음 ({SCOPE_LABEL.NEW})</p>}
-            <KnowledgeRefs refs={d.scope.knowledgeRefs} />
-          </>
-        )}
-      </div>
+    <div className="panel pad">
+      <details className="more">
+        <summary>리플이 찾은 후보 {cands.length}곳 (그중 빠뜨리면 돌려보내는 곳 {must}곳)</summary>
+        <div className="tbl-wrap">
+          <table>
+            <thead><tr><th>필수</th><th>후보</th><th>근거 위치</th><th>찾은 이유</th></tr></thead>
+            <tbody>
+              {[...cands].sort((a, b) => Number(b.enforced) - Number(a.enforced)).map((c) => (
+                <tr key={c.key}>
+                  <td>{c.enforced ? <span className="tag t-ask">필수</span> : <span className="muted">—</span>}</td>
+                  <td className="mono wrap-any" title={c.key} style={{ minWidth: 220 }}>{short(c.key)}</td>
+                  <td className="mono muted wrap-any" title={c.evidence} style={{ minWidth: 200 }}>{short(c.evidence)}</td>
+                  <td className="ink2 small">{c.reasons.map(short).join(' · ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
   );
 }
@@ -386,27 +514,31 @@ function ScopeTab({ d }: { d: Session }) {
 function RiskTab({ d }: { d: Session }) {
   if (!d.risk || !d.effort) return <Pending what="RISK·EFFORT_BASIS" />;
   const e = d.effort;
+  const hit = d.risk.factors.filter((f) => f.score > 0);
+  const zero = d.risk.factors.length - hit.length;
   const maxLine = Math.max(...e.lines.map((l) => l.max), 0.1);
   return (
     <div className="grid g2">
       <div className="card">
         <h2>위험도 <LevelBadge level={d.risk.level} score={d.risk.score} /></h2>
-        <p className="sub">위험 요인 {d.risk.factors.length}가지 점수를 더해 9점 이상이면 상, 5점 이상이면 중으로 리플이 계산합니다{d.infra?.isInfra ? '' : ' (인프라 요인은 앱 요청이면 0점)'}</p>
-        <HBarList max={3} items={d.risk.factors.map((f) => ({ key: f.id, label: f.name, value: f.score, note: f.basis }))} />
-        <table style={{ marginTop: 14 }}>
-          <tbody>{d.risk.factors.map((f) => <tr key={f.id}><td className="ink2" style={{ width: 120 }}>{f.name}</td><td style={{ fontSize: 12.5 }}>{f.basis}</td></tr>)}</tbody>
+        <p className="sub">점수가 붙은 요인 {hit.length}개 · 9점 이상 상, 5점 이상 중{zero ? ` · 나머지 ${zero}개 요인은 0점` : ''}</p>
+        <table>
+          <thead><tr><th>요인</th><th className="num">점수</th><th>근거</th></tr></thead>
+          <tbody>{hit.map((f) => (
+            <tr key={f.id}><td className="nowrap">{f.name}</td><td className="num"><span className="pips" aria-label={`${f.score}점`}>{[1, 2, 3].map((n) => <i key={n} className={n <= f.score ? 'on' : ''} />)}</span></td><td className="small ink2">{f.basis}</td></tr>
+          ))}</tbody>
         </table>
       </div>
       <div className="card">
-        <h2>예상 공수 {fmtMd(e.min)}~{fmtMd(e.max)} MD (사람·일)</h2>
-        <p className="sub">바꿀 곳마다 정해 둔 기준 공수를 더한 참고 범위입니다. 단가와 금액은 '검토·승인' 탭에서 담당자가 넣습니다</p>
+        <h2>예상 공수 {fmtMd(e.min)}~{fmtMd(e.max)} MD</h2>
+        <p className="sub">고칠 곳마다 기준 공수를 더한 참고 범위 · 단가와 금액은 검토·승인에서 확정</p>
         <div className="tbl-wrap">
           <table>
             <thead><tr><th>항목</th><th>구분</th><th>범위</th><th className="num">MD</th></tr></thead>
             <tbody>
               {e.lines.map((l, i) => (
                 <tr key={i}>
-                  <td className="wrap-any" style={{ fontSize: 12.5 }} title={l.item}>{short(l.item)}</td>
+                  <td className="wrap-any small" title={l.item}>{humanItem(l.item)}</td>
                   <td className="muted nowrap">{l.type}</td>
                   <td style={{ width: 110 }}><div className="range"><div className="seg" style={{ left: `${(l.min / maxLine) * 100}%`, width: `${Math.max(1.5, ((l.max - l.min) / maxLine) * 100)}%` }} /></div></td>
                   <td className="num">{fmtMd(l.min)}~{fmtMd(l.max)}</td>
@@ -439,7 +571,8 @@ function RiskTab({ d }: { d: Session }) {
             </ul>
           </>
         )}
-        <ul style={{ paddingLeft: 18, color: 'var(--ink-2)', fontSize: 12.5 }}>{e.basis.map((b) => <li key={b}>{b}</li>)}</ul>
+        <details className="more" style={{ marginTop: 12 }}><summary>계산 근거 {e.basis.length}줄</summary>
+          <ul className="plain small ink2">{e.basis.map((b) => <li key={b}>{b}</li>)}</ul></details>
       </div>
       {e.precedents && <PrecedentCard p={e.precedents} min={e.min} max={e.max} />}
     </div>
@@ -509,8 +642,8 @@ function ArtifactTab({ d }: { d: Session }) {
   ];
   return (
     <div className="card">
-      <h2>고쳐야 할 문서</h2>
-      <p className="sub">바뀌는 화면·요구사항에 연결된 문서를 리플이 찾았습니다. 결함 수정(무상)이면 문서는 그대로 두고 테스트만 다시 합니다</p>
+      <h2>같이 고칠 문서·다시 할 시험</h2>
+      <p className="sub">결함 수정(무상)이면 문서는 그대로 두고 시험만 다시 합니다</p>
       <table>
         <tbody>
           {groups.map(([k, v]) => (
@@ -525,41 +658,13 @@ function ArtifactTab({ d }: { d: Session }) {
   );
 }
 
-function CoherenceTab({ d }: { d: Session }) {
-  return (
-    <div className="grid g2">
-      <div className="card">
-        <h2>앞뒤 점검</h2>
-        <p className="sub">결과끼리 서로 맞지 않는 곳(예: 위험도 상인데 공수가 너무 적음)을 리플이 찾아 알려 줍니다</p>
-        {!d.coherence ? <div className="empty">COHERENCE 단계 전</div>
-          : d.coherence.warnings.length === 0 ? <p className="ok">✓ 단계 간 모순 없음</p>
-            : <ul className="warnlist">{d.coherence.warnings.map((w) => <li key={w.code}><span className="ng">⚠ {w.code}</span><span>{w.message}</span></li>)}</ul>}
-        {d.coherence && <p className="ink2" style={{ marginTop: 12 }}>[확인 필요] 빈칸 {d.coherence.blanks}건</p>}
-      </div>
-      <div className="card">
-        <h2>확인 필요 사항</h2>
-        <p className="sub">요청서만으로 알 수 없어 담당자 확인이 필요한 것</p>
-        {(d.intent?.questions ?? []).length === 0 ? <p className="muted">없음</p>
-          : <ul className="warnlist">{d.intent!.questions!.map((q) => <li key={q}><span className="badge">확인 필요</span><span>{q}</span></li>)}</ul>}
-        {d.improve && d.improve.suggestions.length > 0 && (
-          <>
-            <h2 style={{ marginTop: 18 }}>개선 방향 (참고 의견)</h2>
-            <ul style={{ paddingLeft: 18 }}>{d.improve.suggestions.map((s) => <li key={s.title}><b>{s.title}</b> — <span className="ink2">{s.detail}</span></li>)}</ul>
-            <KnowledgeRefs refs={d.improve.knowledgeRefs} />
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function HarnessTab({ d }: { d: Session }) {
   return (
     <div className="grid" style={{ gap: 16 }}>
       <div className="card">
-        <h2>AI 답변 반려 기록</h2>
+        <h2>돌려보낸 AI 답변 <span className="count">{d.rejectionLog.length}</span></h2>
         <p className="sub">AI 답이 규칙에 어긋나면 리플이 이유와 함께 돌려보내고, AI 가 고쳐서 다시 냅니다</p>
-        {d.rejectionLog.length === 0 ? <p className="ok">✓ 반려 없이 통과</p>
+        {d.rejectionLog.length === 0 ? <p className="ink2">돌려보낸 답 없음 — 모두 첫 제출에 규칙 검사 통과</p>
           : <ul className="warnlist">{d.rejectionLog.map((r, i) => <li key={i}><span className="ng">✕</span><span className="wrap-any">{r}</span></li>)}</ul>}
       </div>
       {d.prompts && Object.keys(d.prompts).length > 0 && (
@@ -612,8 +717,8 @@ function CurrentInstruction({ phase, rejections, composed, sessionId }: { phase:
   if (!p) return null;
   const cont = `리플(ripple MCP) 세션 ${sessionId} 을 이어서 분석해 줘. ripple_get_status(sessionId="${sessionId}") 의 instruction 대로 단계별 ripple_submit 하고, 거부되면 사유대로 고쳐 다시 내. 끝나면 ripple_get_report 로 분석서를 받아 요약해 줘.`;
   return (
-    <div className="card" style={{ marginTop: 16 }}>
-      <h2>지금 할 일 — {phaseLabel(p.id)}</h2>
+    <div className="card" id="continue" style={{ marginTop: 16 }}>
+      <h2>이어서 분석하기 — {phaseLabel(p.id)}</h2>
       <p className="sub">{PHASE_HELP[p.id]}. Claude 대화창에 아래 문구를 붙여넣으면 이어서 분석합니다 · <a href="#/guide">전체 지침</a></p>
       <CopyBox label="Claude 에 붙여넣기" text={cont} />
       {rejections.length > 0 && (
@@ -740,7 +845,8 @@ function ScheduleTab({ d }: { d: Session }) {
             </tbody>
           </table>
         </div>
-        <ul style={{ paddingLeft: 18, color: 'var(--ink-2)', fontSize: 12.5 }}>{sc.basis.map((b) => <li key={b}>{b}</li>)}</ul>
+        <details className="more" style={{ marginTop: 12 }}><summary>일정 계산 근거</summary>
+          <ul className="plain small ink2">{sc.basis.map((b) => <li key={b}>{b}</li>)}</ul></details>
       </div>
       {(d.context?.procedures.length ?? 0) > 0 && (
         <div className="card">
@@ -857,4 +963,10 @@ function ContextCards({ ctx }: { ctx: DocContext }) {
       )}
     </>
   );
+}
+
+/** 공수 항목 이름 — 'SOURCE src/main/java/…/X.java' 같은 내부 표기를 '프로그램 …/X.java' 로. */
+function humanItem(item: string) {
+  const m = item.match(/^(SOURCE|SQL|SCREEN|TABLE|CODE|SERVER|COMPONENT|NETWORK)\s+(.*)$/);
+  return m ? `${(KIND_LABEL as Record<string, string>)[m[1]] ?? m[1]} ${short(m[2])}` : short(item);
 }

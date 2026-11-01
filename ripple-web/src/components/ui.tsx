@@ -199,8 +199,11 @@ export function Markdown({ text }: { text: string }) {
   return <div className="md" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-export function fmtMd(v?: number) {
-  return v === undefined ? '-' : v.toFixed(2);
+/** 공수 표기 — 소수 한 자리까지만 (5.39 → 5.4, 6.0 → 6). */
+export function fmtMd(v?: number | null) {
+  if (v === undefined || v === null) return '-';
+  const r = Math.round(v * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
 }
 
 export function pct(v: number) {
