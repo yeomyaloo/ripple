@@ -1,0 +1,1568 @@
+[
+ {
+  "cond": "A",
+  "cr": "CR-001",
+  "run": "A-CR-001-1",
+  "recall": 1.0,
+  "precision": 0.6875,
+  "missed": [],
+  "extra": 5,
+  "evidenceBad": 0,
+  "evidenceTotal": 17,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 8.0,
+  "effMax": 11.0,
+  "rejections": null,
+  "secs": 52,
+  "set": [
+   "codes:MEMBER_GRADE",
+   "screens:SCR-MBR-001",
+   "screens:SCR-MBR-002",
+   "screens:SCR-MBR-003",
+   "screens:SCR-ORD-003",
+   "screens:SCR-STA-001",
+   "sources:src/main/java/com/example/shop/admin/AdminController.java",
+   "sources:src/main/java/com/example/shop/discount/DiscountPolicy.java",
+   "sources:src/main/java/com/example/shop/member/GradeService.java",
+   "sources:src/main/java/com/example/shop/member/MemberGrade.java",
+   "sources:src/main/java/com/example/shop/order/OrderService.java",
+   "sources:src/main/java/com/example/shop/point/PointService.java",
+   "sql:MemberMapper.selectAllActive",
+   "sql:MemberMapper.updateGrade",
+   "sql:StatMapper.selectGradeStats",
+   "tables:TB_MEMBER"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [
+    "BAT-001"
+   ],
+   "incidents": [
+    "INC-2025-002",
+    "INC-2025-003"
+   ],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "PRC-003",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-001",
+  "run": "A-CR-001-2",
+  "recall": 0.9090909090909091,
+  "precision": 0.5555555555555556,
+  "missed": [
+   "screens:SCR-ORD-003"
+  ],
+  "extra": 8,
+  "evidenceBad": 1,
+  "evidenceTotal": 18,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 8.0,
+  "effMax": 11.0,
+  "rejections": null,
+  "secs": 58,
+  "set": [
+   "codes:MEMBER_GRADE",
+   "screens:SCR-MBR-001",
+   "screens:SCR-MBR-002",
+   "screens:SCR-MBR-003",
+   "screens:SCR-STA-001",
+   "servers:PRD-BAT-01",
+   "servers:PRD-DB-01",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "sources:src/main/java/com/example/shop/discount/DiscountPolicy.java",
+   "sources:src/main/java/com/example/shop/member/GradeService.java",
+   "sources:src/main/java/com/example/shop/member/MemberGrade.java",
+   "sources:src/main/java/com/example/shop/member/MemberService.java",
+   "sources:src/main/java/com/example/shop/order/OrderService.java",
+   "sources:src/main/java/com/example/shop/point/PointService.java",
+   "sql:MemberMapper.updateGrade",
+   "sql:StatMapper.selectGradeStats",
+   "tables:TB_MEMBER"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [
+    "BAT-001"
+   ],
+   "incidents": [
+    "INC-2025-002",
+    "INC-2025-003"
+   ],
+   "advisories": [
+    "ADV-2025-077:NOT_AFFECTED",
+    "ADV-2026-012:NOT_AFFECTED",
+    "ADV-2026-031:NOT_AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "PRC-003",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-001",
+  "run": "A-CR-001-3",
+  "recall": 1.0,
+  "precision": 0.6470588235294118,
+  "missed": [],
+  "extra": 6,
+  "evidenceBad": 2,
+  "evidenceTotal": 18,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 8.0,
+  "effMax": 11.0,
+  "rejections": null,
+  "secs": 47,
+  "set": [
+   "codes:MEMBER_GRADE",
+   "screens:SCR-MBR-001",
+   "screens:SCR-MBR-002",
+   "screens:SCR-MBR-003",
+   "screens:SCR-ORD-003",
+   "screens:SCR-STA-001",
+   "servers:PRD-BAT-01",
+   "sources:src/main/java/com/example/shop/discount/DiscountPolicy.java",
+   "sources:src/main/java/com/example/shop/member/GradeService.java",
+   "sources:src/main/java/com/example/shop/member/MemberGrade.java",
+   "sources:src/main/java/com/example/shop/order/OrderService.java",
+   "sources:src/main/java/com/example/shop/point/PointService.java",
+   "sources:src/main/resources/db/schema.sql",
+   "sql:MemberMapper.selectMembers",
+   "sql:MemberMapper.updateGrade",
+   "sql:StatMapper.selectGradeStats",
+   "tables:TB_MEMBER"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [
+    "BAT-001"
+   ],
+   "incidents": [
+    "INC-2025-002",
+    "INC-2025-003"
+   ],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "PRC-003",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-005",
+  "run": "A-CR-005-1",
+  "recall": 1.0,
+  "precision": 0.3333333333333333,
+  "missed": [],
+  "extra": 12,
+  "evidenceBad": 0,
+  "evidenceTotal": 18,
+  "scopeOk": true,
+  "riskOk": false,
+  "scope": "NEW",
+  "risk": "HIGH",
+  "effMin": 9.0,
+  "effMax": 14.0,
+  "rejections": null,
+  "secs": 55,
+  "set": [
+   "codes:PAYMENT_METHOD",
+   "network:FW-005",
+   "network:FW-105",
+   "screens:SCR-ORD-001",
+   "screens:SCR-ORD-003",
+   "screens:SCR-ORD-004",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "sources:src/main/java/com/example/shop/order/CancelService.java",
+   "sources:src/main/java/com/example/shop/order/OrderRequest.java",
+   "sources:src/main/java/com/example/shop/order/OrderService.java",
+   "sources:src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentMethod.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentService.java",
+   "sources:src/main/resources/application.yml",
+   "sql:OrderMapper.insertOrder",
+   "sql:StatMapper.selectDailySales",
+   "tables:TB_ORDER"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-001",
+    "IF-002",
+    "IF-004"
+   ],
+   "batches": [
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-001"
+   ],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "PRC-003",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-005",
+  "run": "A-CR-005-2",
+  "recall": 1.0,
+  "precision": 0.2857142857142857,
+  "missed": [],
+  "extra": 15,
+  "evidenceBad": 0,
+  "evidenceTotal": 21,
+  "scopeOk": true,
+  "riskOk": false,
+  "scope": "NEW",
+  "risk": "HIGH",
+  "effMin": 9.0,
+  "effMax": 14.0,
+  "rejections": null,
+  "secs": 64,
+  "set": [
+   "codes:PAYMENT_METHOD",
+   "network:FW-005",
+   "network:FW-105",
+   "screens:SCR-ORD-001",
+   "screens:SCR-ORD-003",
+   "screens:SCR-ORD-004",
+   "servers:PRD-BAT-01",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-WAS-01",
+   "sources:src/main/java/com/example/shop/order/CancelService.java",
+   "sources:src/main/java/com/example/shop/order/OrderController.java",
+   "sources:src/main/java/com/example/shop/order/OrderService.java",
+   "sources:src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentGateway.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentMethod.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentService.java",
+   "sql:OrderMapper.insertOrder",
+   "sql:OrderMapper.selectOrders",
+   "sql:StatMapper.selectDailySales",
+   "tables:TB_ORDER"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-001",
+    "IF-002",
+    "IF-004"
+   ],
+   "batches": [
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-001",
+    "INC-2026-009"
+   ],
+   "advisories": [
+    "ADV-2025-077:NOT_AFFECTED",
+    "ADV-2026-012:NOT_AFFECTED",
+    "ADV-2026-031:UNKNOWN"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "PRC-003",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-005",
+  "run": "A-CR-005-3",
+  "recall": 1.0,
+  "precision": 0.3157894736842105,
+  "missed": [],
+  "extra": 13,
+  "evidenceBad": 1,
+  "evidenceTotal": 19,
+  "scopeOk": true,
+  "riskOk": false,
+  "scope": "NEW",
+  "risk": "HIGH",
+  "effMin": 9.0,
+  "effMax": 14.0,
+  "rejections": null,
+  "secs": 55,
+  "set": [
+   "codes:PAYMENT_METHOD",
+   "network:FW-005",
+   "network:FW-105",
+   "screens:SCR-ORD-001",
+   "screens:SCR-ORD-003",
+   "screens:SCR-ORD-004",
+   "servers:PRD-BAT-01",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-WAS-01",
+   "sources:src/main/java/com/example/shop/order/CancelService.java",
+   "sources:src/main/java/com/example/shop/order/Order.java",
+   "sources:src/main/java/com/example/shop/order/OrderService.java",
+   "sources:src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentMethod.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentService.java",
+   "sql:OrderMapper.insertOrder",
+   "sql:OrderMapper.selectOrders",
+   "tables:TB_ORDER"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-001",
+    "IF-002",
+    "IF-004"
+   ],
+   "batches": [
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-001"
+   ],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-007",
+  "run": "A-CR-007-1",
+  "recall": 1.0,
+  "precision": 0.6666666666666666,
+  "missed": [],
+  "extra": 3,
+  "evidenceBad": 0,
+  "evidenceTotal": 9,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "NEW",
+  "risk": "LOW",
+  "effMin": 1.5,
+  "effMax": 3.0,
+  "rejections": null,
+  "secs": 26,
+  "set": [
+   "screens:SCR-NTC-001",
+   "screens:SCR-NTC-002",
+   "sources:src/main/java/com/example/shop/notice/Notice.java",
+   "sources:src/main/java/com/example/shop/notice/NoticeController.java",
+   "sources:src/main/java/com/example/shop/notice/NoticeService.java",
+   "sql:NoticeMapper.insertNotice",
+   "sql:NoticeMapper.selectNotices",
+   "tables:TB_NOTICE",
+   "tables:TB_NOTICE(data.sql)"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [],
+   "incidents": [],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "PRC-003",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-007",
+  "run": "A-CR-007-2",
+  "recall": 1.0,
+  "precision": 0.5454545454545454,
+  "missed": [],
+  "extra": 5,
+  "evidenceBad": 0,
+  "evidenceTotal": 11,
+  "scopeOk": false,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "LOW",
+  "effMin": 1.5,
+  "effMax": 2.5,
+  "rejections": null,
+  "secs": 26,
+  "set": [
+   "screens:SCR-NTC-001",
+   "screens:SCR-NTC-002",
+   "screens:SCR-NTC-003",
+   "sources:src/main/java/com/example/shop/notice/Notice.java",
+   "sources:src/main/java/com/example/shop/notice/NoticeController.java",
+   "sources:src/main/java/com/example/shop/notice/NoticeService.java",
+   "sources:src/main/resources/db/data.sql",
+   "sql:NoticeMapper.insertNotice",
+   "sql:NoticeMapper.selectNotice",
+   "sql:NoticeMapper.selectNotices",
+   "tables:TB_NOTICE"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [],
+   "incidents": [],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "PRC-003",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-007",
+  "run": "A-CR-007-3",
+  "recall": 1.0,
+  "precision": 0.6,
+  "missed": [],
+  "extra": 4,
+  "evidenceBad": 0,
+  "evidenceTotal": 10,
+  "scopeOk": false,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "LOW",
+  "effMin": 2.0,
+  "effMax": 3.5,
+  "rejections": null,
+  "secs": 25,
+  "set": [
+   "screens:SCR-NTC-001",
+   "screens:SCR-NTC-002",
+   "sources:src/main/java/com/example/shop/notice/Notice.java",
+   "sources:src/main/java/com/example/shop/notice/NoticeController.java",
+   "sources:src/main/java/com/example/shop/notice/NoticeMapper.java",
+   "sources:src/main/java/com/example/shop/notice/NoticeService.java",
+   "sql:NoticeMapper.insertNotice",
+   "sql:NoticeMapper.selectNotice",
+   "sql:NoticeMapper.selectNotices",
+   "tables:TB_NOTICE"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [],
+   "incidents": [],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "PRC-003"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-016",
+  "run": "A-CR-016-1",
+  "recall": 1.0,
+  "precision": 0.75,
+  "missed": [],
+  "extra": 2,
+  "evidenceBad": 0,
+  "evidenceTotal": 8,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "IN_SCOPE",
+  "risk": "MEDIUM",
+  "effMin": 3.0,
+  "effMax": 4.5,
+  "rejections": null,
+  "secs": 30,
+  "set": [
+   "components:TOMCAT_EMBED",
+   "network:FW-003",
+   "servers:DEV-ALL-01",
+   "servers:PRD-BAT-01",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-WAS-01",
+   "sources:pom.xml"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-001",
+    "IF-002",
+    "IF-003",
+    "IF-004"
+   ],
+   "batches": [
+    "BAT-001",
+    "BAT-002",
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-001"
+   ],
+   "advisories": [
+    "ADV-2025-077:NOT_AFFECTED",
+    "ADV-2026-012:NOT_AFFECTED",
+    "ADV-2026-031:AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-016",
+  "run": "A-CR-016-2",
+  "recall": 1.0,
+  "precision": 0.8571428571428571,
+  "missed": [],
+  "extra": 1,
+  "evidenceBad": 0,
+  "evidenceTotal": 7,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "IN_SCOPE",
+  "risk": "MEDIUM",
+  "effMin": 2.5,
+  "effMax": 3.5,
+  "rejections": null,
+  "secs": 33,
+  "set": [
+   "components:TOMCAT_EMBED",
+   "servers:DEV-ALL-01",
+   "servers:PRD-BAT-01",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-WAS-01",
+   "sources:pom.xml"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-001",
+    "IF-002",
+    "IF-003",
+    "IF-004"
+   ],
+   "batches": [
+    "BAT-001",
+    "BAT-002",
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-003",
+    "INC-2025-005",
+    "INC-2026-009"
+   ],
+   "advisories": [
+    "ADV-2025-077:NOT_AFFECTED",
+    "ADV-2026-012:NOT_AFFECTED",
+    "ADV-2026-031:AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-016",
+  "run": "A-CR-016-3",
+  "recall": 1.0,
+  "precision": 1.0,
+  "missed": [],
+  "extra": 0,
+  "evidenceBad": 0,
+  "evidenceTotal": 6,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "IN_SCOPE",
+  "risk": "MEDIUM",
+  "effMin": 3.0,
+  "effMax": 4.5,
+  "rejections": null,
+  "secs": 32,
+  "set": [
+   "components:TOMCAT_EMBED",
+   "servers:DEV-ALL-01",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-WAS-01",
+   "sources:pom.xml"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-001",
+    "IF-002",
+    "IF-003"
+   ],
+   "batches": [],
+   "incidents": [],
+   "advisories": [
+    "ADV-2025-077:NOT_AFFECTED",
+    "ADV-2026-012:NOT_AFFECTED",
+    "ADV-2026-031:AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-019",
+  "run": "A-CR-019-1",
+  "recall": 1.0,
+  "precision": 0.43478260869565216,
+  "missed": [],
+  "extra": 13,
+  "evidenceBad": 1,
+  "evidenceTotal": 23,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 15.0,
+  "effMax": 22.0,
+  "rejections": null,
+  "secs": 51,
+  "set": [
+   "components:MYSQL57",
+   "components:MYSQL_JDBC",
+   "network:FW-004",
+   "network:FW-006",
+   "screens:SCR-STA-001",
+   "servers:DEV-ALL-01",
+   "servers:PRD-BAT-01",
+   "servers:PRD-DB-01",
+   "servers:PRD-DB-02",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-DB-01",
+   "servers:STG-WAS-01",
+   "sources:config/db/my.cnf",
+   "sources:config/was/application-prd.yml",
+   "sources:config/was/shop-web.service",
+   "sources:pom.xml",
+   "sources:src/main/resources/application.yml",
+   "sql:MemberMapper.selectMembers",
+   "sql:StatMapper.selectDailySales",
+   "sql:StatMapper.selectGradeStats",
+   "tables:TB_MEMBER",
+   "tables:TB_ORDER"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-004"
+   ],
+   "batches": [
+    "BAT-001",
+    "BAT-002",
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-005"
+   ],
+   "advisories": [
+    "ADV-2025-077:AFFECTED",
+    "ADV-2026-012:NOT_AFFECTED",
+    "ADV-2026-031:NOT_AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "PRC-003",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-019",
+  "run": "A-CR-019-2",
+  "recall": 1.0,
+  "precision": 0.43478260869565216,
+  "missed": [],
+  "extra": 13,
+  "evidenceBad": 0,
+  "evidenceTotal": 23,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 14.0,
+  "effMax": 20.0,
+  "rejections": null,
+  "secs": 48,
+  "set": [
+   "components:MYSQL57",
+   "components:MYSQL_JDBC",
+   "network:FW-004",
+   "network:FW-006",
+   "servers:DEV-ALL-01",
+   "servers:PRD-BAT-01",
+   "servers:PRD-DB-01",
+   "servers:PRD-DB-02",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-DB-01",
+   "servers:STG-WAS-01",
+   "sources:pom.xml",
+   "sources:sample-infra/config/db/my.cnf",
+   "sources:sample-infra/config/was/application-prd.yml",
+   "sources:sample-infra/config/was/shop-web.service",
+   "sources:src/main/resources/application.yml",
+   "sql:MemberMapper.selectMembers(LIMIT/OFFSET 페이징)",
+   "sql:OrderMapper.selectOrders(LIMIT/OFFSET 페이징)",
+   "sql:StatMapper.selectDailySales",
+   "sql:StatMapper.selectGradeStats",
+   "tables:TB_MEMBER",
+   "tables:TB_ORDER"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-004"
+   ],
+   "batches": [
+    "BAT-001",
+    "BAT-002",
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-005"
+   ],
+   "advisories": [
+    "ADV-2025-077:AFFECTED",
+    "ADV-2026-012:NOT_AFFECTED",
+    "ADV-2026-031:NOT_AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "PRC-003",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "A",
+  "cr": "CR-019",
+  "run": "A-CR-019-3",
+  "recall": 1.0,
+  "precision": 0.4166666666666667,
+  "missed": [],
+  "extra": 14,
+  "evidenceBad": 0,
+  "evidenceTotal": 24,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 14.0,
+  "effMax": 22.0,
+  "rejections": null,
+  "secs": 54,
+  "set": [
+   "components:MYSQL57",
+   "components:MYSQL_JDBC",
+   "network:FW-004",
+   "network:FW-006",
+   "screens:SCR-STA-001",
+   "servers:DEV-ALL-01",
+   "servers:PRD-BAT-01",
+   "servers:PRD-DB-01",
+   "servers:PRD-DB-02",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-DB-01",
+   "servers:STG-WAS-01",
+   "sources:pom.xml",
+   "sources:sample-infra/config/db/my.cnf",
+   "sources:sample-infra/config/was/application-prd.yml",
+   "sources:sample-infra/config/was/shop-web.service",
+   "sources:src/main/resources/application.yml",
+   "sql:MemberMapper.selectMembers",
+   "sql:OrderMapper.selectOrders",
+   "sql:StatMapper.selectDailySales",
+   "sql:StatMapper.selectGradeStats",
+   "tables:TB_MEMBER",
+   "tables:TB_ORDER"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-004"
+   ],
+   "batches": [
+    "BAT-001",
+    "BAT-002",
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-003",
+    "INC-2025-005",
+    "INC-2026-009",
+    "INC-2026-010"
+   ],
+   "advisories": [
+    "ADV-2025-077:AFFECTED",
+    "ADV-2026-012:NOT_AFFECTED",
+    "ADV-2026-031:NOT_AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "PRC-003",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-001",
+  "run": "B-CR-001-1",
+  "recall": 1.0,
+  "precision": 0.8461538461538461,
+  "missed": [],
+  "extra": 2,
+  "evidenceBad": 0,
+  "evidenceTotal": 13,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 6.16,
+  "effMax": 18.36,
+  "rejections": 0,
+  "secs": 144,
+  "set": [
+   "codes:MEMBER_GRADE",
+   "screens:SCR-MBR-001",
+   "screens:SCR-MBR-002",
+   "screens:SCR-MBR-003",
+   "screens:SCR-ORD-003",
+   "screens:SCR-STA-001",
+   "sources:src/main/java/com/example/shop/admin/AdminController.java",
+   "sources:src/main/java/com/example/shop/discount/DiscountPolicy.java",
+   "sources:src/main/java/com/example/shop/member/GradeService.java",
+   "sources:src/main/java/com/example/shop/member/MemberGrade.java",
+   "sources:src/main/java/com/example/shop/point/PointService.java",
+   "sql:StatMapper.selectGradeStats",
+   "tables:TB_MEMBER"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-004"
+   ],
+   "batches": [
+    "BAT-001",
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-003",
+    "INC-2025-005",
+    "INC-2026-007",
+    "INC-2026-009",
+    "INC-2026-010"
+   ],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "PRC-003",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-001",
+  "run": "B-CR-001-2",
+  "recall": 1.0,
+  "precision": 0.9166666666666666,
+  "missed": [],
+  "extra": 1,
+  "evidenceBad": 0,
+  "evidenceTotal": 12,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 5.83,
+  "effMax": 17.34,
+  "rejections": 0,
+  "secs": 157,
+  "set": [
+   "codes:MEMBER_GRADE",
+   "screens:SCR-MBR-001",
+   "screens:SCR-MBR-002",
+   "screens:SCR-MBR-003",
+   "screens:SCR-ORD-003",
+   "screens:SCR-STA-001",
+   "sources:src/main/java/com/example/shop/discount/DiscountPolicy.java",
+   "sources:src/main/java/com/example/shop/member/GradeService.java",
+   "sources:src/main/java/com/example/shop/member/MemberGrade.java",
+   "sources:src/main/java/com/example/shop/point/PointService.java",
+   "sql:StatMapper.selectGradeStats",
+   "tables:TB_MEMBER"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-004"
+   ],
+   "batches": [
+    "BAT-001",
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-003",
+    "INC-2025-005",
+    "INC-2026-007",
+    "INC-2026-009",
+    "INC-2026-010"
+   ],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-001",
+  "run": "B-CR-001-3",
+  "recall": 1.0,
+  "precision": 0.8461538461538461,
+  "missed": [],
+  "extra": 2,
+  "evidenceBad": 0,
+  "evidenceTotal": 13,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 6.05,
+  "effMax": 17.94,
+  "rejections": 0,
+  "secs": 60,
+  "set": [
+   "codes:MEMBER_GRADE",
+   "screens:SCR-MBR-001",
+   "screens:SCR-MBR-002",
+   "screens:SCR-MBR-003",
+   "screens:SCR-ORD-003",
+   "screens:SCR-STA-001",
+   "sources:src/main/java/com/example/shop/discount/DiscountPolicy.java",
+   "sources:src/main/java/com/example/shop/member/GradeService.java",
+   "sources:src/main/java/com/example/shop/member/MemberGrade.java",
+   "sources:src/main/java/com/example/shop/point/PointService.java",
+   "sql:MemberMapper.updateGrade",
+   "sql:StatMapper.selectGradeStats",
+   "tables:TB_MEMBER"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-004"
+   ],
+   "batches": [
+    "BAT-001",
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-003",
+    "INC-2025-005",
+    "INC-2026-007",
+    "INC-2026-009",
+    "INC-2026-010"
+   ],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "PRC-003",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-005",
+  "run": "B-CR-005-1",
+  "recall": 1.0,
+  "precision": 0.6666666666666666,
+  "missed": [],
+  "extra": 3,
+  "evidenceBad": 0,
+  "evidenceTotal": 9,
+  "scopeOk": false,
+  "riskOk": false,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 5.01,
+  "effMax": 14.04,
+  "rejections": 0,
+  "secs": 104,
+  "set": [
+   "codes:PAYMENT_METHOD",
+   "network:FW-005",
+   "network:FW-105",
+   "screens:SCR-ORD-003",
+   "sources:src/main/java/com/example/shop/order/CancelService.java",
+   "sources:src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentMethod.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentService.java",
+   "tables:TB_ORDER"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-001",
+    "IF-002"
+   ],
+   "batches": [],
+   "incidents": [
+    "INC-2025-001",
+    "INC-2025-004",
+    "INC-2026-007"
+   ],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-005",
+  "run": "B-CR-005-2",
+  "recall": 1.0,
+  "precision": 0.6666666666666666,
+  "missed": [],
+  "extra": 3,
+  "evidenceBad": 0,
+  "evidenceTotal": 9,
+  "scopeOk": false,
+  "riskOk": false,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 4.57,
+  "effMax": 12.84,
+  "rejections": 0,
+  "secs": 140,
+  "set": [
+   "codes:PAYMENT_METHOD",
+   "network:FW-005",
+   "network:FW-105",
+   "screens:SCR-ORD-003",
+   "sources:src/main/java/com/example/shop/order/CancelService.java",
+   "sources:src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentMethod.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentService.java",
+   "tables:TB_ORDER"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-001",
+    "IF-002"
+   ],
+   "batches": [],
+   "incidents": [
+    "INC-2025-001",
+    "INC-2025-004",
+    "INC-2026-007"
+   ],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-005",
+  "run": "B-CR-005-3",
+  "recall": 1.0,
+  "precision": 0.6,
+  "missed": [],
+  "extra": 4,
+  "evidenceBad": 0,
+  "evidenceTotal": 10,
+  "scopeOk": false,
+  "riskOk": false,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 4.95,
+  "effMax": 14.16,
+  "rejections": 0,
+  "secs": 69,
+  "set": [
+   "codes:PAYMENT_METHOD",
+   "network:FW-005",
+   "network:FW-105",
+   "screens:SCR-ORD-003",
+   "screens:SCR-ORD-004",
+   "sources:src/main/java/com/example/shop/order/CancelService.java",
+   "sources:src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentMethod.java",
+   "sources:src/main/java/com/example/shop/payment/PaymentService.java",
+   "tables:TB_ORDER"
+  ],
+  "links": {
+   "interfaces": [
+    "IF-001",
+    "IF-002"
+   ],
+   "batches": [],
+   "incidents": [
+    "INC-2025-001",
+    "INC-2025-004",
+    "INC-2026-007"
+   ],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-007",
+  "run": "B-CR-007-1",
+  "recall": 1.0,
+  "precision": 0.5454545454545454,
+  "missed": [],
+  "extra": 5,
+  "evidenceBad": 0,
+  "evidenceTotal": 11,
+  "scopeOk": false,
+  "riskOk": false,
+  "scope": "CHANGE",
+  "risk": "MEDIUM",
+  "effMin": 3.68,
+  "effMax": 11.58,
+  "rejections": 0,
+  "secs": 94,
+  "set": [
+   "screens:SCR-NTC-001",
+   "screens:SCR-NTC-002",
+   "screens:SCR-NTC-003",
+   "sources:src/main/java/com/example/shop/notice/Notice.java",
+   "sources:src/main/java/com/example/shop/notice/NoticeController.java",
+   "sources:src/main/java/com/example/shop/notice/NoticeMapper.java",
+   "sources:src/main/java/com/example/shop/notice/NoticeService.java",
+   "sql:NoticeMapper.insertNotice",
+   "sql:NoticeMapper.selectNotice",
+   "sql:NoticeMapper.selectNotices",
+   "tables:TB_NOTICE"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [],
+   "incidents": [],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-007",
+  "run": "B-CR-007-2",
+  "recall": 1.0,
+  "precision": 1.0,
+  "missed": [],
+  "extra": 0,
+  "evidenceBad": 0,
+  "evidenceTotal": 6,
+  "scopeOk": false,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "LOW",
+  "effMin": 2.2,
+  "effMax": 6.78,
+  "rejections": 0,
+  "secs": 114,
+  "set": [
+   "screens:SCR-NTC-001",
+   "screens:SCR-NTC-002",
+   "sources:src/main/java/com/example/shop/notice/Notice.java",
+   "sql:NoticeMapper.insertNotice",
+   "sql:NoticeMapper.selectNotices",
+   "tables:TB_NOTICE"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [],
+   "incidents": [],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-007",
+  "run": "B-CR-007-3",
+  "recall": 1.0,
+  "precision": 0.75,
+  "missed": [],
+  "extra": 2,
+  "evidenceBad": 0,
+  "evidenceTotal": 8,
+  "scopeOk": false,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "LOW",
+  "effMin": 2.7,
+  "effMax": 8.28,
+  "rejections": 0,
+  "secs": 73,
+  "set": [
+   "screens:SCR-NTC-001",
+   "screens:SCR-NTC-002",
+   "sources:src/main/java/com/example/shop/notice/Notice.java",
+   "sources:src/main/java/com/example/shop/notice/NoticeController.java",
+   "sql:NoticeMapper.insertNotice",
+   "sql:NoticeMapper.selectNotice",
+   "sql:NoticeMapper.selectNotices",
+   "tables:TB_NOTICE"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [],
+   "incidents": [],
+   "advisories": [],
+   "procedures": [
+    "PRC-001",
+    "STD-001"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-016",
+  "run": "B-CR-016-1",
+  "recall": 1.0,
+  "precision": 1.0,
+  "missed": [],
+  "extra": 0,
+  "evidenceBad": 0,
+  "evidenceTotal": 6,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "IN_SCOPE",
+  "risk": "MEDIUM",
+  "effMin": 3.85,
+  "effMax": 8.76,
+  "rejections": 0,
+  "secs": 81,
+  "set": [
+   "components:TOMCAT_EMBED",
+   "servers:DEV-ALL-01",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-WAS-01",
+   "sources:pom.xml"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [],
+   "incidents": [],
+   "advisories": [
+    "ADV-2026-031:AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-016",
+  "run": "B-CR-016-2",
+  "recall": 1.0,
+  "precision": 1.0,
+  "missed": [],
+  "extra": 0,
+  "evidenceBad": 0,
+  "evidenceTotal": 6,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "IN_SCOPE",
+  "risk": "MEDIUM",
+  "effMin": 3.85,
+  "effMax": 8.76,
+  "rejections": 0,
+  "secs": 79,
+  "set": [
+   "components:TOMCAT_EMBED",
+   "servers:DEV-ALL-01",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-WAS-01",
+   "sources:pom.xml"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [],
+   "incidents": [],
+   "advisories": [
+    "ADV-2026-031:AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-016",
+  "run": "B-CR-016-3",
+  "recall": 1.0,
+  "precision": 1.0,
+  "missed": [],
+  "extra": 0,
+  "evidenceBad": 0,
+  "evidenceTotal": 6,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "IN_SCOPE",
+  "risk": "MEDIUM",
+  "effMin": 3.85,
+  "effMax": 8.76,
+  "rejections": 0,
+  "secs": 43,
+  "set": [
+   "components:TOMCAT_EMBED",
+   "servers:DEV-ALL-01",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-WAS-01",
+   "sources:pom.xml"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [],
+   "incidents": [],
+   "advisories": [
+    "ADV-2026-031:AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-019",
+  "run": "B-CR-019-1",
+  "recall": 1.0,
+  "precision": 1.0,
+  "missed": [],
+  "extra": 0,
+  "evidenceBad": 0,
+  "evidenceTotal": 10,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 8.74,
+  "effMax": 24.24,
+  "rejections": 1,
+  "secs": 120,
+  "set": [
+   "components:MYSQL57",
+   "components:MYSQL_JDBC",
+   "servers:DEV-ALL-01",
+   "servers:PRD-BAT-01",
+   "servers:PRD-DB-01",
+   "servers:PRD-DB-02",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-DB-01",
+   "servers:STG-WAS-01"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [
+    "BAT-001",
+    "BAT-002",
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-003",
+    "INC-2025-005",
+    "INC-2026-009",
+    "INC-2026-010"
+   ],
+   "advisories": [
+    "ADV-2025-077:AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "PRC-003"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-019",
+  "run": "B-CR-019-2",
+  "recall": 1.0,
+  "precision": 1.0,
+  "missed": [],
+  "extra": 0,
+  "evidenceBad": 0,
+  "evidenceTotal": 10,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 8.74,
+  "effMax": 24.24,
+  "rejections": 1,
+  "secs": 122,
+  "set": [
+   "components:MYSQL57",
+   "components:MYSQL_JDBC",
+   "servers:DEV-ALL-01",
+   "servers:PRD-BAT-01",
+   "servers:PRD-DB-01",
+   "servers:PRD-DB-02",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-DB-01",
+   "servers:STG-WAS-01"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [
+    "BAT-001",
+    "BAT-002",
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-003",
+    "INC-2025-005",
+    "INC-2026-009",
+    "INC-2026-010"
+   ],
+   "advisories": [
+    "ADV-2025-077:AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "PRC-003"
+   ]
+  }
+ },
+ {
+  "cond": "B",
+  "cr": "CR-019",
+  "run": "B-CR-019-3",
+  "recall": 1.0,
+  "precision": 0.9090909090909091,
+  "missed": [],
+  "extra": 1,
+  "evidenceBad": 0,
+  "evidenceTotal": 11,
+  "scopeOk": true,
+  "riskOk": true,
+  "scope": "CHANGE",
+  "risk": "HIGH",
+  "effMin": 9.02,
+  "effMax": 25.14,
+  "rejections": 1,
+  "secs": 86,
+  "set": [
+   "components:MYSQL57",
+   "components:MYSQL_JDBC",
+   "servers:DEV-ALL-01",
+   "servers:PRD-BAT-01",
+   "servers:PRD-DB-01",
+   "servers:PRD-DB-02",
+   "servers:PRD-WAS-01",
+   "servers:PRD-WAS-02",
+   "servers:STG-DB-01",
+   "servers:STG-WAS-01",
+   "sources:pom.xml"
+  ],
+  "links": {
+   "interfaces": [],
+   "batches": [
+    "BAT-001",
+    "BAT-002",
+    "BAT-003",
+    "BAT-004"
+   ],
+   "incidents": [
+    "INC-2025-003",
+    "INC-2025-005",
+    "INC-2026-009",
+    "INC-2026-010"
+   ],
+   "advisories": [
+    "ADV-2025-077:AFFECTED"
+   ],
+   "procedures": [
+    "PRC-001",
+    "PRC-002",
+    "PRC-003"
+   ]
+  }
+ }
+]

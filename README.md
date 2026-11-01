@@ -53,11 +53,89 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 <sub>가상 "회원·주문 관리" 시스템과 가상 CR 20건(앱 15 + 인프라·보안 5)·정답셋 기준 (`ripple verify`). 상세: [docs/harness.md](docs/harness.md#지표-ripple-verify-결과)</sub>
 
+## AI 혼자 vs 리플 — 실제 AI 30회 실측
+
+같은 AI(Claude Sonnet)에게 같은 문서와 같은 CR 을 주고, **리플 없이** 문서를 직접 뒤지게 한 경우와 **리플 도구로** 분석하게 한 경우를 비교했다. CR 5건 × 3회씩, AI 는 정답을 보지 않았다.
+
+| 항목 | 리플 없음 | 리플 있음 |
+|---|---|---|
+| 고칠 곳 놓침 | 1곳 (재현율 99.4%) | **0곳** (100%) |
+| 정밀도 — 찾은 것 중 정답 | 0.57 | **0.85** |
+| 결과 목록 길이 | 15.3개 | **9.3개** (검토할 군더더기 −40%) |
+| 근거 `파일:줄` 오류 | 5건 | **0건** (3회 돌려보내 고치게 함) |
+| 같은 CR 3회 결과 일치도 | 0.74 | **0.89** |
+| 연계·장애·보안 공지·절차 대조 일치도 | 0.81 | **0.99** |
+| 범위 판정 정답 일치 | **13/15** | 9/15 ⚠️ |
+| 걸린 시간 | **44초** | 99초 |
+
+- **리플의 차이는 평균 점수보다 "흔들림과 검증"에서 난다.** 군더더기가 줄고, 근거가 틀리지 않고, 누가 돌려도 같은 결과가 나온다.
+- **놓침 차이는 작았다.** 샘플 프로젝트가 작아서(소스 83개) 강한 AI 는 혼자서도 거의 다 찾는다.
+- **약점도 드러났다.** 신규(NEW)를 변경(CHANGE)으로 판정하는 쪽으로 기운다 (둘 다 유상이라 비용 결론은 같다). 시간은 2배 걸린다.
+
+<sub>방법·CR별 결과·한계·다시 재는 법: [docs/experiment.md](docs/experiment.md) · 원본 결과 30건: [docs/experiment/runs/](docs/experiment/runs/)</sub>
+
 ## 어떻게 동작하나
 
 ![리플 동작 흐름 — 10단계 하네스](docs/assets/ripple-flow.png)
 
 <sub>AI 가 순서를 건너뛰거나 규칙을 어기면 리플이 이유와 함께 돌려보내고, AI 가 고쳐서 다시 냅니다.</sub>
+
+## 구조
+
+```mermaid
+flowchart LR
+  subgraph IN["들어오는 곳"]
+    U["담당자<br/>한두 문장 · CR 양식"]
+    AI["AI (Claude)<br/>판단만 한다"]
+  end
+  subgraph ENTRY["실행 모드 — 같은 도구 16종"]
+    MCP["채팅 모드<br/>MCP 서버"]
+    API["API 모드"]
+    WEB["대시보드<br/>React 화면"]
+    CLI["CLI<br/>verify · replay · tool"]
+  end
+  subgraph CORE["리플 엔진 (Java)"]
+    ENG["상태 머신 10단계<br/>RippleEngine"]
+    GATE["게이트 9종<br/>형식·실존·근거·필수 후보·원문 인용"]
+    PC["지시문 조립<br/>PromptComposer"]
+    H["하네스 계산<br/>위험도·공수·일정·문서 대조·정합성 16종"]
+    REP["분석서·고객 보고서<br/>PDF·엑셀"]
+  end
+  subgraph IDX["색인 — 시작할 때 한 번 만든다"]
+    G["코드 그래프<br/>호출·SQL·화면"]
+    A["산출물 색인<br/>요구사항·TC·인터페이스·배치·타임시트"]
+    K["지식 검색 BM25<br/>과거 CR·계약·장애·보안 공지·절차"]
+    I["운영 환경<br/>서버·구성요소·방화벽"]
+  end
+  subgraph DATA["원본 (전부 파일)"]
+    SPEC["ripple-spec/<br/>단계·규칙·형식 — 단일 정의 원본"]
+    SRC["sample-project · sample-artifacts<br/>knowledge · sample-infra"]
+  end
+  LOG["기록<br/>결정 기록 · 저널 · 지표 · 세션"]
+
+  U --> WEB
+  U --> MCP
+  AI <--> MCP
+  AI <--> API
+  ENTRY --> ENG
+  ENG --> GATE & PC & H
+  H --> REP
+  CORE --> IDX
+  IDX --> SRC
+  ENG -.규칙.-> SPEC
+  ENG --> LOG
+```
+
+| 층 | 하는 일 | 주요 코드 |
+|---|---|---|
+| 실행 모드 | 채팅·API·대시보드·CLI 가 **같은 도구 구현**을 부른다. 모드가 달라도 결과가 같다 | `mcp/McpServer` · `api/ApiOrchestrator` · `web/DashboardServer` · `cli/Main` · `tools/RippleTools` |
+| 엔진 | 단계 순서를 지키고, AI 제출을 게이트로 검사해 통과·거부한다 | `engine/RippleEngine` · `engine/Gates` · `engine/PromptComposer` |
+| 하네스 계산 | AI 가 고른 대상으로 위험도·공수·일정·문서 대조·정합성을 **코드로** 계산한다 | `harness/*` (RiskCalculator · EffortCalculator · SchedulePlanner · ContextLinker · CoherenceChecker …) |
+| 색인 | 소스·산출물·지식 문서·운영 환경을 읽어 후보와 근거를 만든다 | `graph/*` · `index/ArtifactIndex` · `knowledge/*` · `infra/*` |
+| 원본 | 규칙과 데이터는 전부 파일이다. 규칙을 바꾸면 스펙 지문(specHash)이 바뀐다 | `ripple-spec/` · `sample-*/` · `knowledge/` |
+| 기록 | 모든 제출·거부·계산을 남겨 다시 보고 감사할 수 있다 | `log/*` → `work/` |
+
+<sub>AI 가 하는 일은 네 단계(의도 해석·영향 추적·범위 판정·개선 의견)의 **판단**뿐이다. 나머지 여섯 단계는 리플이 계산한다. 단계별 상세: [docs/harness.md](docs/harness.md) · [docs/design.md](docs/design.md)</sub>
 
 ## 화면
 
@@ -85,6 +163,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 | 🏗️ **인프라·보안 분석** | [docs/infra.md](docs/infra.md) — 가상 운영 환경([sample-infra](sample-infra/)), 후보·게이트·서비스 중단·비용·일정 규칙 |
 | ✅ **화면 테스트 결과** | [43개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
 | 🧩 **스킬셋 2종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
+| 🔬 **실제 AI 실측** | [docs/experiment.md](docs/experiment.md) — 리플 없음 vs 있음 30회, CR별 결과, 드러난 약점, 다시 재는 법 |
 | 📐 **설계·하네스 상세** | [인프라·보안](docs/infra.md) · [설계 요약](docs/design.md) · [하네스·게이트·지표](docs/harness.md) · [지식 검색(RAG)](docs/knowledge-rag.md) · [채팅 모드](docs/chat-mode.md) |
 
 ## 빠른 시작
@@ -113,7 +192,7 @@ java -jar ripple-core/target/ripple.jar replay CR-001
 | 채팅 | `ripple.jar mcp` (MCP stdio 서버) | Claude 데스크톱 / Claude Code — **API 키 불필요** |
 | API | `ripple.jar api CR-001` | 환경변수 `ANTHROPIC_API_KEY` |
 | 대시보드 | `ripple.jar dashboard` | JDK 17+ |
-| CLI | `verify` · `replay` · `validate-cr` · `knowledge` · `export-skill` | JDK 17+ |
+| CLI | `verify` · `replay` · `validate-cr` · `knowledge` · `export-skill` · `tool`(도구 하나 호출) | JDK 17+ |
 
 모든 모드가 같은 정의 원본(`ripple-spec/`)·같은 엔진·같은 도구 구현을 쓰고, 세션마다 **스펙 지문(specHash)** 을 남겨 같은 스펙으로 동작했음을 증명한다.
 
@@ -149,7 +228,9 @@ ripple/
 │                              · 인터페이스 정의서 · 배치 목록 · CR 관리대장 · 타임시트 (xlsx)
 ├─ cr/                         입력 양식 · 가상 CR 20건(앱 15 + 인프라·보안 5) · 정답셋 · INTENT 가정치
 ├─ docs/                       설계·하네스·대시보드·RAG·스킬 문서, 분석서 샘플, 화면 테스트 결과, 스크린샷
+│  └─ experiment/              실측 원본 결과 30건 + 채점 결과
 ├─ scripts/                    데이터 생성, 대시보드·화면 테스트·커밋 실행 파일
+│  └─ experiment/              실제 AI 실측 도구 — 실험 폴더 준비·지시문·채점
 └─ work/                       실행 결과 (git 제외)
 ```
 
@@ -162,7 +243,7 @@ ripple/
 |---|---|---|
 | 1주차 | 샘플 프로젝트·가상 산출물·가상 CR 15건·정답셋, 하네스 골격, 채팅 모드(MCP) | ✅ |
 | 2주차 | 정적 분석 그래프, 필수 후보·근거 유효 게이트, 정합성 점검, 근거 수준, 결정 기록·저널·스킬 생성, 대시보드, 화면 테스트 | ✅ |
-| 3주차 | 지식 검색(RAG) — 유사 과거 CR·용어집, 실제 LLM 으로 15건 채팅 모드 실측, 산출물 매핑 정교화, 위험도 규칙 보정 | 진행 중 |
+| 3주차 | 지식 검색(RAG) — 유사 과거 CR·용어집, 인프라·보안 CR, 현장 문서 연결, **실제 AI 30회 실측 (리플 없음 vs 있음)** | ✅ |
 | 4주차 | 문서 업로드 → LLM 초안 → 승인 흐름, API 모드 동등성 시험, 설치 없이 실행(jpackage), 발표 자료 | 예정 |
 
 </details>

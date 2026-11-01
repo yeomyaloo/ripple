@@ -1,0 +1,883 @@
+{
+  "id" : "CR-001-20261101-135525-691",
+  "crId" : "CR-001",
+  "mode" : "chat",
+  "specHash" : "b868e60fbc4a87e0",
+  "createdAt" : "2026-11-01 13:55:25",
+  "completedAt" : "2026-11-01 13:57:42",
+  "startedMillis" : 1793508925782,
+  "durationMillis" : 136477,
+  "phase" : "DONE",
+  "completedPhases" : [ "INTAKE", "INTENT", "TRACE", "SCOPE", "ARTIFACT_MAP", "RISK", "EFFORT_BASIS", "IMPROVE", "COHERENCE", "REPORT" ],
+  "cr" : {
+    "crId" : "CR-001",
+    "title" : "VIP 등급 만들어 주세요",
+    "requestDate" : "2026-10-02",
+    "department" : "마케팅팀",
+    "requester" : "가상요청자01",
+    "content" : "골드 위에 VIP 등급을 하나 더 만들어 주세요. 누적 구매 300만원 넘는 분들은 VIP로 올려 주시고, 할인은 7%, 적립은 5%로 해 주세요. 회원 목록, 상세, 통계 화면에서도 VIP가 보여야 합니다.",
+    "reason" : "우수 고객 이탈 방지 프로모션",
+    "desiredDate" : "2026-11-30",
+    "urgency" : "상",
+    "attachments" : ""
+  },
+  "intent" : {
+    "changeTypes" : [ "CODE_VALUE_ADD", "POLICY_VALUE_CHANGE", "SCREEN_CHANGE", "DATA_MIGRATION" ],
+    "keywords" : [ "등급", "회원 등급", "VIP", "GOLD", "MemberGrade", "GRADE", "CK_MEMBER_GRADE", "MEMBER_GRADE", "DiscountPolicy", "gradeDiscountRate", "PointService", "earnRate", "StatMapper", "selectGradeStats", "누적 구매" ],
+    "valueSet" : "MemberGrade",
+    "newValues" : [ "VIP" ],
+    "questions" : [ "누적 구매 300만원 기준의 기간(전체 누적/연간)과 '넘는'(초과) 여부 확인 필요", "기존 회원 VIP 일괄 재산정 시점 확인 필요" ]
+  },
+  "trace" : {
+    "impacts" : [ {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/member/MemberGrade.java",
+      "change" : "enum 에 VIP(\"VIP\") 추가",
+      "evidence" : "src/main/java/com/example/shop/member/MemberGrade.java:6",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/member/GradeService.java",
+      "change" : "VIP_THRESHOLD(3,000,000) 추가, calculateGrade 에 VIP 분기, remainingToNextGrade switch 에 GOLD→VIP/VIP 케이스 추가",
+      "evidence" : "src/main/java/com/example/shop/member/GradeService.java:10",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/discount/DiscountPolicy.java",
+      "change" : "gradeDiscountRate switch 에 VIP 7% 추가",
+      "evidence" : "src/main/java/com/example/shop/discount/DiscountPolicy.java:16",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/point/PointService.java",
+      "change" : "earnRate switch 에 VIP 5% 추가",
+      "evidence" : "src/main/java/com/example/shop/point/PointService.java:23",
+      "newItem" : false
+    }, {
+      "kind" : "SQL",
+      "target" : "StatMapper.selectGradeStats",
+      "change" : "CASE 에 VIP 추가 (ORDER BY M.GRADE 가 문자열 정렬이라 VIP 순서 확인 필요)",
+      "evidence" : "src/main/resources/mapper/StatMapper.xml:9",
+      "newItem" : false
+    }, {
+      "kind" : "TABLE",
+      "target" : "TB_MEMBER",
+      "change" : "CK_MEMBER_GRADE CHECK 제약에 VIP 추가 (DDL 변경)",
+      "evidence" : "src/main/resources/db/schema.sql:14",
+      "newItem" : false
+    }, {
+      "kind" : "CODE",
+      "target" : "MEMBER_GRADE",
+      "change" : "공통코드에 VIP 행 추가 (SORT_ORDER 4)",
+      "evidence" : "src/main/resources/db/data.sql:5",
+      "newItem" : false
+    }, {
+      "kind" : "SCREEN",
+      "target" : "SCR-MBR-001",
+      "change" : "회원 목록 등급 필터 option 에 VIP 추가",
+      "evidence" : "src/main/resources/templates/member/list.html:13",
+      "newItem" : false
+    }, {
+      "kind" : "SCREEN",
+      "target" : "SCR-MBR-002",
+      "change" : "회원 상세 등급 배지 th:case VIP 와 badge-vip 스타일 추가",
+      "evidence" : "src/main/resources/templates/member/detail.html:14",
+      "newItem" : false
+    }, {
+      "kind" : "SCREEN",
+      "target" : "SCR-MBR-003",
+      "change" : "회원 등록/수정 등급 select 에 VIP option 추가",
+      "evidence" : "src/main/resources/templates/member/form.html:17",
+      "newItem" : false
+    }, {
+      "kind" : "SCREEN",
+      "target" : "SCR-ORD-003",
+      "change" : "주문서 안내 문구(등급 할인·적립률)에 VIP 7%/5% 반영",
+      "evidence" : "src/main/resources/templates/order/form.html:17",
+      "newItem" : false
+    }, {
+      "kind" : "SCREEN",
+      "target" : "SCR-STA-001",
+      "change" : "통계 화면에 VIP 행 표시 (selectGradeStats 결과 반영)",
+      "evidence" : "src/main/java/com/example/shop/stat/StatController.java:17",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/admin/AdminController.java",
+      "change" : "월 배치 recalculateAll 호출부 — 기존 회원 VIP 재산정 시 실행 필요",
+      "evidence" : "src/main/java/com/example/shop/admin/AdminController.java:26",
+      "newItem" : false
+    } ],
+    "excluded" : [ {
+      "target" : "src/main/java/com/example/shop/member/Member.java",
+      "reason" : "grade 를 enum 타입으로 보유할 뿐 값 나열 없음, 수정 불필요"
+    }, {
+      "target" : "src/main/java/com/example/shop/member/MemberSearchDto.java",
+      "reason" : "grade 문자열 필터 필드, 값 하드코딩 없음"
+    }, {
+      "target" : "MemberMapper.updateGrade",
+      "reason" : "등급 이름을 파라미터로 받아 갱신, 값 하드코딩 없음"
+    } ]
+  },
+  "scope" : {
+    "decision" : "CHANGE",
+    "requirementIds" : [ "REQ-MBR-004", "REQ-MBR-005", "REQ-MBR-006" ],
+    "quotes" : [ {
+      "requirementId" : "REQ-MBR-004",
+      "text" : "회원 등급은 브론즈, 실버, 골드 3단계로 운영한다."
+    }, {
+      "requirementId" : "REQ-MBR-005",
+      "text" : "30만원 이상은 실버, 100만원 이상은 골드로 한다."
+    }, {
+      "requirementId" : "REQ-MBR-006",
+      "text" : "등급별 할인율은 실버 3%, 골드 5%이며, 포인트 적립률은 브론즈 1%, 실버 2%, 골드 3%로 한다."
+    } ],
+    "rationale" : "기준선은 등급을 3단계로 정의하고 승급 기준과 할인·적립률을 명시한다. VIP 신설은 이 요구사항 내용을 바꾸는 것이므로 결함 수정이 아닌 변경(CHANGE)이다. 계약 제1항에 따라 공수 산정 후 별도 협의 대상이다. 과거 다이아 등급 신설(PCR-2025-001)도 같은 유형이며 9.5MD, 위험도 HIGH 였다.",
+    "knowledgeRefs" : [ {
+      "docId" : "CON-MAINT-2025",
+      "evidence" : "knowledge/contracts/CON-MAINT-2025.md:17",
+      "quote" : "① 기준선 요구사항의 내용을 바꾸는 요청은 변경으로 보고, 소요 공수를 산정하여 별도 협의한다.",
+      "use" : "기준선 내용 변경은 별도 협의 대상"
+    }, {
+      "docId" : "PCR-2025-001",
+      "evidence" : "knowledge/past-crs/PCR-2025-001.md:19",
+      "quote" : "골드 위에 다이아 등급을 추가해 주세요. 연 구매 500만원 이상, 할인 8% 적립 6%.",
+      "use" : "유사 선례 참고"
+    } ]
+  },
+  "improve" : {
+    "suggestions" : [ {
+      "title" : "등급 값 반영 위치 체크리스트와 통합 테스트",
+      "detail" : "과거 다이아 등급 신설에서 화면 배지 1곳 누락으로 결함이 났다. enum, 서비스 switch 3곳, 통계 SQL CASE, 화면 4곳, CHECK 제약, 공통코드를 체크리스트로 묶고 등급별 할인·적립·화면 표시 테스트를 추가한다."
+    }, {
+      "title" : "기존 회원 재산정은 점검 시간에 운영 규모 사본으로 검증",
+      "detail" : "VIP 기준(300만원) 변경은 월 등급 재산정 배치(recalculateAll)에 영향을 준다. 과거 배치 시간 초과 장애가 있어 운영 규모 사본으로 수행 시간을 측정하고 점검 시간에 실행한다."
+    }, {
+      "title" : "통계 SQL 정렬 및 등급 정의 단일화",
+      "detail" : "selectGradeStats 의 ORDER BY M.GRADE 는 문자열 정렬이라 VIP 순서가 어긋날 수 있어 공통코드 SORT_ORDER 기준 정렬을 검토한다. 중장기로 등급 라벨·할인·적립률을 enum 한곳에서 관리하도록 정리한다."
+    } ],
+    "knowledgeRefs" : [ {
+      "docId" : "PCR-2025-001",
+      "evidence" : "knowledge/past-crs/PCR-2025-001.md:27",
+      "quote" : "등급 값이 enum·switch 3곳·통계 SQL CASE·화면 4곳·CHECK 제약·공통코드에 흩어져 있어 화면 배지 1곳 누락으로 결함 발생",
+      "use" : "누락 방지 체크리스트 근거"
+    }, {
+      "docId" : "INC-2025-003",
+      "evidence" : "knowledge/incidents/INC-2025-003.md:26",
+      "quote" : "등급 기준·재산정 로직 변경 시 운영 규모 사본으로 수행 시간 측정.",
+      "use" : "재산정 배치 검증"
+    } ]
+  },
+  "candidates" : [ {
+    "key" : "sources:src/main/java/com/example/shop/member/MemberGrade.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/MemberGrade.java",
+    "enforced" : true,
+    "evidence" : "src/main/java/com/example/shop/member/MemberGrade.java:3",
+    "reasons" : [ "값 집합 정의(MemberGrade)", "클래스명 일치(grade)", "클래스명 일치(member)", "클래스명 일치(membergrade)" ]
+  }, {
+    "key" : "tables:TB_MEMBER",
+    "kind" : "TABLE",
+    "target" : "TB_MEMBER",
+    "enforced" : true,
+    "evidence" : "src/main/resources/db/schema.sql:14",
+    "reasons" : [ "값 3개 나열 [BRONZE, SILVER, GOLD] (CHECK:CK_MEMBER_GRADE)", "테이블·컬럼 일치(grade)", "테이블·컬럼 일치(member)" ]
+  }, {
+    "key" : "codes:MEMBER_GRADE",
+    "kind" : "CODE",
+    "target" : "MEMBER_GRADE",
+    "enforced" : true,
+    "evidence" : "src/main/resources/db/data.sql:3",
+    "reasons" : [ "값 3개 나열 [BRONZE, SILVER, GOLD] (CODE:MEMBER_GRADE)", "공통코드 그룹 일치(grade)", "공통코드 그룹 일치(member)", "공통코드 그룹 일치(membergrade)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/discount/DiscountPolicy.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/discount/DiscountPolicy.java",
+    "enforced" : true,
+    "evidence" : "src/main/java/com/example/shop/discount/DiscountPolicy.java:12",
+    "reasons" : [ "값 3개 나열 [BRONZE, SILVER, GOLD] (DiscountPolicy#gradeDiscountRate)", "클래스명 일치(discountpolicy)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/GradeService.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/GradeService.java",
+    "enforced" : true,
+    "evidence" : "src/main/java/com/example/shop/member/GradeService.java:21",
+    "reasons" : [ "값 3개 나열 [GOLD, SILVER, BRONZE] (GradeService#calculateGrade)", "값 3개 나열 [BRONZE, SILVER, GOLD] (GradeService#remainingToNextGrade)", "클래스명 일치(grade)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/point/PointService.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/point/PointService.java",
+    "enforced" : true,
+    "evidence" : "src/main/java/com/example/shop/point/PointService.java:19",
+    "reasons" : [ "값 3개 나열 [BRONZE, SILVER, GOLD] (PointService#earnRate)", "클래스명 일치(pointservice)" ]
+  }, {
+    "key" : "sql:StatMapper.selectGradeStats",
+    "kind" : "SQL",
+    "target" : "StatMapper.selectGradeStats",
+    "enforced" : true,
+    "evidence" : "src/main/resources/mapper/StatMapper.xml:7",
+    "reasons" : [ "값 3개 나열 [BRONZE, SILVER, GOLD] (SQL:StatMapper.selectGradeStats)", "SQL 구문·컬럼 일치(grade)", "SQL 구문·컬럼 일치(selectgradestats)" ]
+  }, {
+    "key" : "screens:SCR-MBR-002",
+    "kind" : "SCREEN",
+    "target" : "SCR-MBR-002",
+    "enforced" : true,
+    "evidence" : "src/main/resources/templates/member/detail.html:14",
+    "reasons" : [ "값 3개 나열 [GOLD, SILVER, BRONZE] (TPL:member/detail.html)", "템플릿 일치(member)", "호출 역추적 MemberController#detail → member/detail.html" ]
+  }, {
+    "key" : "screens:SCR-MBR-003",
+    "kind" : "SCREEN",
+    "target" : "SCR-MBR-003",
+    "enforced" : true,
+    "evidence" : "src/main/resources/templates/member/form.html:15",
+    "reasons" : [ "값 3개 나열 [BRONZE, SILVER, GOLD] (TPL:member/form.html)", "템플릿 일치(grade)", "템플릿 일치(member)" ]
+  }, {
+    "key" : "screens:SCR-MBR-001",
+    "kind" : "SCREEN",
+    "target" : "SCR-MBR-001",
+    "enforced" : true,
+    "evidence" : "src/main/resources/templates/member/list.html:11",
+    "reasons" : [ "값 3개 나열 [BRONZE, SILVER, GOLD] (TPL:member/list.html)", "템플릿 일치(grade)", "템플릿 일치(member)", "호출 역추적 MemberController#list → member/list.html" ]
+  }, {
+    "key" : "screens:SCR-ORD-003",
+    "kind" : "SCREEN",
+    "target" : "SCR-ORD-003",
+    "enforced" : true,
+    "evidence" : "src/main/resources/templates/order/form.html:17",
+    "reasons" : [ "값 3개 나열 [BRONZE, SILVER, GOLD] (TPL:order/form.html)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/Member.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/Member.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/Member.java:5",
+    "reasons" : [ "필드명 일치(grade)", "클래스명 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/MemberController.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/MemberController.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/MemberController.java:11",
+    "reasons" : [ "클래스명 일치(member)", "호출 역추적(src/main/java/com/example/shop/member/GradeService.java)", "호출 역추적(src/main/java/com/example/shop/member/Member.java)", "호출 역추적(src/main/java/com/example/shop/member/MemberMapper.java)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/MemberMapper.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/MemberMapper.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/MemberMapper.java:7",
+    "reasons" : [ "클래스명 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/MemberSearchDto.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/MemberSearchDto.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/MemberSearchDto.java:5",
+    "reasons" : [ "필드명 일치(grade)", "클래스명 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/MemberService.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/MemberService.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/MemberService.java:7",
+    "reasons" : [ "클래스명 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/MemberStatus.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/MemberStatus.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/MemberStatus.java:3",
+    "reasons" : [ "클래스명 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/order/CancelService.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/order/CancelService.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/order/CancelService.java:12",
+    "reasons" : [ "필드명 일치(pointservice)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/order/OrderService.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/order/OrderService.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/order/OrderService.java:16",
+    "reasons" : [ "필드명 일치(discountpolicy)", "필드명 일치(pointservice)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/stat/GradeStat.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/stat/GradeStat.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/stat/GradeStat.java:3",
+    "reasons" : [ "클래스명 일치(grade)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/stat/StatMapper.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/stat/StatMapper.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/stat/StatMapper.java:7",
+    "reasons" : [ "클래스명 일치(statmapper)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/stat/StatService.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/stat/StatService.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/stat/StatService.java:7",
+    "reasons" : [ "필드명 일치(statmapper)" ]
+  }, {
+    "key" : "sql:MemberMapper.memberColumns",
+    "kind" : "SQL",
+    "target" : "MemberMapper.memberColumns",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:5",
+    "reasons" : [ "SQL 구문·컬럼 일치(member)" ]
+  }, {
+    "key" : "sql:MemberMapper.selectMembers",
+    "kind" : "SQL",
+    "target" : "MemberMapper.selectMembers",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:23",
+    "reasons" : [ "SQL 구문·컬럼 일치(grade)", "SQL 구문·컬럼 일치(member)" ]
+  }, {
+    "key" : "sql:MemberMapper.countMembers",
+    "kind" : "SQL",
+    "target" : "MemberMapper.countMembers",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:31",
+    "reasons" : [ "SQL 구문·컬럼 일치(grade)", "SQL 구문·컬럼 일치(member)" ]
+  }, {
+    "key" : "sql:MemberMapper.selectMember",
+    "kind" : "SQL",
+    "target" : "MemberMapper.selectMember",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:36",
+    "reasons" : [ "SQL 구문·컬럼 일치(grade)", "SQL 구문·컬럼 일치(member)" ]
+  }, {
+    "key" : "sql:MemberMapper.selectAllActive",
+    "kind" : "SQL",
+    "target" : "MemberMapper.selectAllActive",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:42",
+    "reasons" : [ "SQL 구문·컬럼 일치(grade)" ]
+  }, {
+    "key" : "sql:MemberMapper.insertMember",
+    "kind" : "SQL",
+    "target" : "MemberMapper.insertMember",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:48",
+    "reasons" : [ "SQL 구문·컬럼 일치(grade)", "SQL 구문·컬럼 일치(member)" ]
+  }, {
+    "key" : "sql:MemberMapper.updateMember",
+    "kind" : "SQL",
+    "target" : "MemberMapper.updateMember",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:53",
+    "reasons" : [ "SQL 구문·컬럼 일치(member)" ]
+  }, {
+    "key" : "sql:MemberMapper.updateGrade",
+    "kind" : "SQL",
+    "target" : "MemberMapper.updateGrade",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:59",
+    "reasons" : [ "SQL 구문·컬럼 일치(grade)" ]
+  }, {
+    "key" : "codes:MEMBER_STATUS",
+    "kind" : "CODE",
+    "target" : "MEMBER_STATUS",
+    "enforced" : false,
+    "evidence" : "src/main/resources/db/data.sql:6",
+    "reasons" : [ "공통코드 그룹 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/order/OrderController.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/order/OrderController.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/order/OrderController.java:46",
+    "reasons" : [ "호출 역추적(src/main/java/com/example/shop/discount/DiscountPolicy.java)", "호출 역추적(src/main/java/com/example/shop/point/PointService.java)", "호출 역추적(src/main/java/com/example/shop/member/Member.java)", "호출 역추적(src/main/java/com/example/shop/member/MemberMapper.java)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/admin/AdminController.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/admin/AdminController.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/admin/AdminController.java:24",
+    "reasons" : [ "호출 역추적(src/main/java/com/example/shop/member/GradeService.java)", "호출 역추적(src/main/java/com/example/shop/member/Member.java)", "호출 역추적(src/main/java/com/example/shop/member/MemberMapper.java)", "호출 역추적(MemberMapper.selectAllActive)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/stat/StatController.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/stat/StatController.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/stat/StatController.java:17",
+    "reasons" : [ "호출 역추적(StatMapper.selectGradeStats)", "호출 역추적(src/main/java/com/example/shop/stat/StatMapper.java)" ]
+  }, {
+    "key" : "screens:SCR-STA-001",
+    "kind" : "SCREEN",
+    "target" : "SCR-STA-001",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/stat/StatController.java:17",
+    "reasons" : [ "호출 역추적 StatController#dashboard → stat/dashboard.html" ]
+  } ],
+  "evidenceLevels" : {
+    "sources:src/main/java/com/example/shop/member/MemberGrade.java" : "L3",
+    "sources:src/main/java/com/example/shop/member/GradeService.java" : "L3",
+    "sources:src/main/java/com/example/shop/discount/DiscountPolicy.java" : "L3",
+    "sources:src/main/java/com/example/shop/point/PointService.java" : "L3",
+    "sql:StatMapper.selectGradeStats" : "L3",
+    "tables:TB_MEMBER" : "L3",
+    "codes:MEMBER_GRADE" : "L3",
+    "screens:SCR-MBR-001" : "L3",
+    "screens:SCR-MBR-002" : "L3",
+    "screens:SCR-MBR-003" : "L3",
+    "screens:SCR-ORD-003" : "L3",
+    "screens:SCR-STA-001" : "L3",
+    "sources:src/main/java/com/example/shop/admin/AdminController.java" : "L3"
+  },
+  "artifacts" : {
+    "rule" : "rule-v1",
+    "requirements" : [ "REQ-MBR-004", "REQ-MBR-005", "REQ-MBR-006" ],
+    "screens" : [ "SCR-MBR-001", "SCR-MBR-002", "SCR-MBR-003", "SCR-ORD-003", "SCR-STA-001" ],
+    "tcs" : [ "TC-MBR-007", "TC-MBR-008" ],
+    "regressionTcs" : [ "TC-CPN-002", "TC-CPN-003", "TC-LGN-002", "TC-MBR-001", "TC-MBR-002", "TC-MBR-003", "TC-MBR-004", "TC-MBR-005", "TC-MBR-006", "TC-ORD-003", "TC-ORD-004", "TC-ORD-007", "TC-ORD-008", "TC-ORD-009", "TC-ORD-010", "TC-PNT-001", "TC-PNT-002", "TC-STA-001", "TC-STA-002" ],
+    "programs" : [ "PGM-002", "PGM-026", "PGM-027", "PGM-030", "PGM-055", "PGM-074" ],
+    "interfaces" : [ {
+      "id" : "IF-004",
+      "name" : "일 매출 전송",
+      "partner" : "회계 시스템",
+      "method" : "SFTP (CSV) · 매일 05:00",
+      "why" : "프로그램 StatMapper",
+      "direct" : false
+    } ],
+    "batchJobs" : [ {
+      "id" : "BAT-001",
+      "name" : "월 등급 재산정",
+      "cycle" : "매월 1일 02:00 · PRD-BAT-01",
+      "why" : "프로그램 GradeService"
+    }, {
+      "id" : "BAT-003",
+      "name" : "일별 매출 집계",
+      "cycle" : "매일 01:00 · PRD-BAT-01",
+      "why" : "프로그램 StatMapper"
+    }, {
+      "id" : "BAT-004",
+      "name" : "회계 매출 전송",
+      "cycle" : "매일 05:00 · PRD-BAT-01",
+      "why" : "프로그램 StatMapper, 연계 IF-004"
+    } ]
+  },
+  "risk" : {
+    "level" : "HIGH",
+    "score" : 14,
+    "factors" : [ {
+      "id" : "IMPACT_BREADTH",
+      "name" : "영향 범위",
+      "score" : 3,
+      "basis" : "영향 항목 13개 (기존 13 + 신규 0)"
+    }, {
+      "id" : "MONEY_LOGIC",
+      "name" : "금액·결제 로직",
+      "score" : 3,
+      "basis" : "금액 관련 대상 포함(discount)"
+    }, {
+      "id" : "DB_STRUCTURE",
+      "name" : "DB 구조 변경",
+      "score" : 2,
+      "basis" : "테이블 신설 0 / 변경 1"
+    }, {
+      "id" : "DATA_MIGRATION",
+      "name" : "데이터 이관",
+      "score" : 3,
+      "basis" : "데이터 이관·재산정 포함"
+    }, {
+      "id" : "CODE_SYNC",
+      "name" : "코드값 동기화",
+      "score" : 2,
+      "basis" : "값 동기화 필수 위치 11곳"
+    }, {
+      "id" : "NEW_COMPONENT",
+      "name" : "신규 구성요소",
+      "score" : 0,
+      "basis" : "신규 구성요소 0개"
+    }, {
+      "id" : "EXTERNAL",
+      "name" : "외부 연계",
+      "score" : 0,
+      "basis" : "없음"
+    }, {
+      "id" : "ARTIFACT_BURDEN",
+      "name" : "산출물 수정 부담",
+      "score" : 1,
+      "basis" : "수정 산출물 10건"
+    }, {
+      "id" : "SECURITY_SEVERITY",
+      "name" : "보안 심각도",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "SERVICE_DOWNTIME",
+      "name" : "서비스 중단",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "PROD_FOOTPRINT",
+      "name" : "운영 서버 작업",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "ROLLBACK_DIFFICULTY",
+      "name" : "되돌리기 난이도",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "APP_COUPLING",
+      "name" : "앱 결합 변경",
+      "score" : 0,
+      "basis" : "해당 없음"
+    } ]
+  },
+  "effort" : {
+    "lines" : [ {
+      "item" : "SOURCE src/main/java/com/example/shop/member/MemberGrade.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/member/GradeService.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/discount/DiscountPolicy.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/point/PointService.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SQL StatMapper.selectGradeStats",
+      "type" : "수정",
+      "min" : 0.2,
+      "max" : 0.5
+    }, {
+      "item" : "TABLE TB_MEMBER",
+      "type" : "수정",
+      "min" : 0.3,
+      "max" : 0.8
+    }, {
+      "item" : "CODE MEMBER_GRADE",
+      "type" : "수정",
+      "min" : 0.1,
+      "max" : 0.2
+    }, {
+      "item" : "SCREEN SCR-MBR-001",
+      "type" : "수정",
+      "min" : 0.3,
+      "max" : 1.0
+    }, {
+      "item" : "SCREEN SCR-MBR-002",
+      "type" : "수정",
+      "min" : 0.3,
+      "max" : 1.0
+    }, {
+      "item" : "SCREEN SCR-MBR-003",
+      "type" : "수정",
+      "min" : 0.3,
+      "max" : 1.0
+    }, {
+      "item" : "SCREEN SCR-ORD-003",
+      "type" : "수정",
+      "min" : 0.3,
+      "max" : 1.0
+    }, {
+      "item" : "SCREEN SCR-STA-001",
+      "type" : "수정",
+      "min" : 0.3,
+      "max" : 1.0
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/admin/AdminController.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "요구사항 정의서 수정 3건",
+      "type" : "산출물",
+      "min" : 0.15,
+      "max" : 0.45
+    }, {
+      "item" : "화면설계서 수정 5건",
+      "type" : "산출물",
+      "min" : 0.5,
+      "max" : 1.25
+    }, {
+      "item" : "테스트케이스 수정·수행 2건",
+      "type" : "산출물",
+      "min" : 0.1,
+      "max" : 0.2
+    }, {
+      "item" : "회귀 테스트 19건",
+      "type" : "산출물",
+      "min" : 0.95,
+      "max" : 1.9
+    }, {
+      "item" : "연계 시험 IF-004 일 매출 전송 (상대: 회계 시스템)",
+      "type" : "연계",
+      "min" : 0.25,
+      "max" : 0.5
+    }, {
+      "item" : "배치 회귀 BAT-001 월 등급 재산정",
+      "type" : "배치",
+      "min" : 0.1,
+      "max" : 0.25
+    }, {
+      "item" : "배치 회귀 BAT-003 일별 매출 집계",
+      "type" : "배치",
+      "min" : 0.1,
+      "max" : 0.25
+    }, {
+      "item" : "배치 회귀 BAT-004 회계 매출 전송",
+      "type" : "배치",
+      "min" : 0.1,
+      "max" : 0.25
+    } ],
+    "subtotalMin" : 5.6,
+    "subtotalMax" : 15.3,
+    "bufferMin" : 0.1,
+    "bufferMax" : 0.2,
+    "min" : 6.16,
+    "max" : 18.36,
+    "roles" : [ {
+      "id" : "DEV",
+      "name" : "개발",
+      "share" : 0.65,
+      "min" : 4.0,
+      "max" : 11.93,
+      "unitPricePerMd" : null
+    }, {
+      "id" : "QA",
+      "name" : "테스트",
+      "share" : 0.2,
+      "min" : 1.23,
+      "max" : 3.67,
+      "unitPricePerMd" : null
+    }, {
+      "id" : "PM",
+      "name" : "PM·산출물",
+      "share" : 0.15,
+      "min" : 0.92,
+      "max" : 2.75,
+      "unitPricePerMd" : null
+    } ],
+    "external" : false,
+    "basis" : [ "영향 항목 13건을 종류별 단위 MD(가정치)로 합산", "산출물 수정(요구사항 3, 화면설계 5, TC 2)과 회귀 TC 19건 포함", "인터페이스 정의서·배치 목록과 겹치는 연계 1건·배치 3건의 연계 시험·배치 회귀 포함", "관리·버퍼 10~20% 가산 → 참고 범위 6.16~18.36 MD", "단위값은 가정치이며 팀 경험치로 보정 필요. 금액은 담당자가 계약 단가로 확정", "유사 과거 CR(PRECEDENT): 유사 실적 1건 9.5~9.5 MD (중앙 9.5) — 참고 범위와 같은 수준", "유사 과거 CR 실제 투입 비율(타임시트 9.5 MD): DEV 65% · QA 22% · PM 13%" ],
+    "precedents" : {
+      "items" : [ {
+        "docId" : "PCR-2025-001",
+        "title" : "다이아 등급 신설",
+        "score" : 35.965,
+        "level" : "PRECEDENT",
+        "changeTypes" : [ "CODE_VALUE_ADD", "POLICY_VALUE_CHANGE" ],
+        "actualMd" : 9.5,
+        "risk" : "HIGH",
+        "defectsAfter" : 2,
+        "evidence" : "knowledge/past-crs/PCR-2025-001.md:22",
+        "lessonEvidence" : "knowledge/past-crs/PCR-2025-001.md:27",
+        "lesson" : "등급 값이 enum·switch 3곳·통계 SQL CASE·화면 4곳·CHECK 제약·공통코드에 흩어져 있어 화면 배지 1곳 누락으로 결함 발생"
+      } ],
+      "n" : 1,
+      "min" : 9.5,
+      "max" : 9.5,
+      "median" : 9.5,
+      "gap" : "WITHIN",
+      "note" : "유사 실적 1건 9.5~9.5 MD (중앙 9.5) — 참고 범위와 같은 수준",
+      "roleSplit" : {
+        "totalMd" : 9.5,
+        "shares" : {
+          "DEV" : 0.65,
+          "QA" : 0.22,
+          "PM" : 0.13
+        },
+        "crIds" : [ "PCR-2025-001" ]
+      }
+    }
+  },
+  "infra" : {
+    "isInfra" : false,
+    "category" : "APP",
+    "categoryLabel" : "앱",
+    "withApp" : true
+  },
+  "schedule" : {
+    "start" : "2026-10-02",
+    "emergency" : false,
+    "mode" : "정기 변경 — 위원회 승인 후 정기 점검 시간",
+    "steps" : [ {
+      "name" : "분석·작업 계획",
+      "fromMin" : "2026-10-02",
+      "toMin" : "2026-10-02",
+      "fromMax" : "2026-10-02",
+      "toMax" : "2026-10-05",
+      "note" : "영향 분석·작업 계획·되돌리기 계획"
+    }, {
+      "name" : "개발",
+      "fromMin" : "2026-10-05",
+      "toMin" : "2026-10-06",
+      "fromMax" : "2026-10-06",
+      "toMax" : "2026-10-13",
+      "note" : "개발 11.93 MD ÷ 2명"
+    }, {
+      "name" : "시험",
+      "fromMin" : "2026-10-07",
+      "toMin" : "2026-10-08",
+      "fromMax" : "2026-10-14",
+      "toMax" : "2026-10-19",
+      "note" : "테스트 3.67 MD ÷ 1명"
+    }, {
+      "name" : "변경관리위원회 승인",
+      "fromMin" : "2026-10-15",
+      "toMin" : "2026-10-15",
+      "fromMax" : "2026-10-22",
+      "toMax" : "2026-10-22",
+      "note" : "정기 위원회 (목요일)"
+    }, {
+      "name" : "운영 반영",
+      "fromMin" : "2026-10-25",
+      "toMin" : "2026-10-25",
+      "fromMax" : "2026-11-01",
+      "toMax" : "2026-11-01",
+      "note" : "정기 점검 일 02:00~05:00"
+    }, {
+      "name" : "운영 반영 후 안정화 관찰",
+      "fromMin" : "2026-10-26",
+      "toMin" : "2026-10-30",
+      "fromMax" : "2026-11-02",
+      "toMax" : "2026-11-06",
+      "note" : "위험도 HIGH → 5영업일"
+    } ],
+    "windows" : [ "2026-10-25" ],
+    "windowsMax" : [ "2026-11-01" ],
+    "windowLabel" : "일 02:00~05:00",
+    "releaseMin" : "2026-10-25",
+    "releaseMax" : "2026-11-01",
+    "completionMin" : "2026-10-30",
+    "completionMax" : "2026-11-06",
+    "calendarDaysMin" : 29,
+    "calendarDaysMax" : 36,
+    "freezeMoved" : false,
+    "desiredDate" : "2026-11-30",
+    "status" : "OK",
+    "note" : "희망 완료일(2026-11-30) 안에 반영 — 운영 반영 2026-10-25 ~ 2026-11-01",
+    "basis" : [ "시작 = 요청일(2026-10-02), 영업일(월~금)만 계산 · 공휴일 미반영(가정)", "단계 기간 = 역할 공수 ÷ 투입 인원 {DEV=2, QA=1, INFRA=1, PM=1} (올림)", "운영 반영 = 변경관리위원회(목요일) 승인 → 사전 공지 3영업일 → 정기 점검 시간 일 02:00~05:00" ]
+  },
+  "context" : {
+    "interfaces" : [ {
+      "id" : "IF-004",
+      "name" : "일 매출 전송",
+      "partner" : "회계 시스템",
+      "method" : "SFTP (CSV) · 매일 05:00",
+      "why" : "프로그램 StatMapper",
+      "direct" : false
+    } ],
+    "batches" : [ {
+      "id" : "BAT-001",
+      "name" : "월 등급 재산정",
+      "cycle" : "매월 1일 02:00 · PRD-BAT-01",
+      "why" : "프로그램 GradeService"
+    }, {
+      "id" : "BAT-003",
+      "name" : "일별 매출 집계",
+      "cycle" : "매일 01:00 · PRD-BAT-01",
+      "why" : "프로그램 StatMapper"
+    }, {
+      "id" : "BAT-004",
+      "name" : "회계 매출 전송",
+      "cycle" : "매일 05:00 · PRD-BAT-01",
+      "why" : "프로그램 StatMapper, 연계 IF-004"
+    } ],
+    "incidentTotal" : 7,
+    "incidents" : [ {
+      "docId" : "INC-2025-005",
+      "title" : "DB 접속 풀 고갈로 전체 화면 지연",
+      "occurred" : "2025-08-21",
+      "severity" : 1,
+      "durationMinutes" : 35,
+      "overlap" : [ "StatMapper", "SCR-STA-001", "BAT-003" ],
+      "lesson" : "운영 DB 작업·배치 재실행은 점검 시간에만. 접속 풀 상한 30 유지.",
+      "evidence" : "knowledge/incidents/INC-2025-005.md:26"
+    }, {
+      "docId" : "INC-2026-009",
+      "title" : "회계 매출 전송 누락",
+      "occurred" : "2026-05-02",
+      "severity" : 2,
+      "durationMinutes" : 0,
+      "overlap" : [ "StatMapper", "IF-004", "BAT-004" ],
+      "lesson" : "BAT-004 는 BAT-003 완료 확인 후 실행.",
+      "evidence" : "knowledge/incidents/INC-2026-009.md:26"
+    }, {
+      "docId" : "INC-2026-010",
+      "title" : "통계 화면 응답 지연",
+      "occurred" : "2026-08-11",
+      "severity" : 3,
+      "durationMinutes" : 0,
+      "overlap" : [ "StatMapper", "SCR-STA-001", "BAT-003" ],
+      "lesson" : "통계 조회는 집계 결과만 읽는다.",
+      "evidence" : "knowledge/incidents/INC-2026-010.md:26"
+    }, {
+      "docId" : "INC-2025-003",
+      "title" : "월 등급 재산정 배치 시간 초과",
+      "occurred" : "2025-06-01",
+      "severity" : 3,
+      "durationMinutes" : 120,
+      "overlap" : [ "GradeService", "BAT-001" ],
+      "lesson" : "등급 기준·재산정 로직 변경 시 운영 규모 사본으로 수행 시간 측정.",
+      "evidence" : "knowledge/incidents/INC-2025-003.md:26"
+    }, {
+      "docId" : "INC-2026-007",
+      "title" : "동시 주문 시 재고 음수",
+      "occurred" : "2026-01-15",
+      "severity" : 3,
+      "durationMinutes" : 0,
+      "overlap" : [ "SCR-ORD-003" ],
+      "lesson" : "조건부 차감(재고 >= 수량)으로 변경.",
+      "evidence" : "knowledge/incidents/INC-2026-007.md:26"
+    } ],
+    "advisories" : [ ],
+    "procedures" : [ {
+      "docId" : "PRC-001",
+      "title" : "운영 배포 절차서 (발췌, 가상)",
+      "use" : "운영 반영 순서·확인·되돌리기",
+      "evidence" : "knowledge/procedures/PRC-001.md:10"
+    }, {
+      "docId" : "PRC-003",
+      "title" : "운영 DB 작업 절차 (가상)",
+      "use" : "DB 백업·리허설·전환",
+      "evidence" : "knowledge/procedures/PRC-003.md:10"
+    }, {
+      "docId" : "STD-001",
+      "title" : "개발 표준 (발췌, 가상)",
+      "use" : "개발 표준 (코드값·정책값·연계·개인정보)",
+      "evidence" : "knowledge/procedures/STD-001.md:10"
+    } ]
+  },
+  "coherence" : {
+    "warnings" : [ {
+      "code" : "C7",
+      "message" : "정책값 변경인데 정책 상수 또는 새 값이 비어 있습니다 [확인 필요]"
+    }, {
+      "code" : "C15",
+      "message" : "같은 곳에서 난 1·2등급 장애 이력 2건 (INC-2025-005, INC-2026-009, INC-2026-010, INC-2025-003, INC-2026-007) — 재발 방지 항목을 시험에 넣으세요"
+    } ],
+    "blanks" : 3
+  },
+  "accuracy" : null,
+  "reportPath" : "../runs/B-CR-001-1/work/reports/CR-001-20261101-135525-691.md",
+  "journalPath" : "../runs/B-CR-001-1/work/journal/CR-001-20261101-135525-691.md",
+  "submissions" : 4,
+  "rejections" : { },
+  "rejectionLog" : [ ],
+  "prompts" : {
+    "IMPROVE" : "# IMPROVE — 개선 방향 (참고 의견)\r\n\r\n이번 변경을 하면서 함께 고려할 구조 개선·위험 완화를 1~3개 제안합니다.\r\n제출 형식: `{suggestions: [{title, detail}], knowledgeRefs?}` — 사실(분석 결과)에 근거하고, 비용·일정은 쓰지 않습니다.\r\n- `ripple_similar_crs` 로 유사 과거 CR 의 **회고**(반영 후 결함 원인)를 확인하고, 같은 실수를 막는 제안을 우선합니다. 인용하면 `knowledgeRefs` 에 `evidence`·`quote` 를 그대로 넣습니다.\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-001)\n\n### 하네스 계산 결과\n- 위험도 HIGH (14점) — 점수 높은 요인: 영향 범위 3, 금액·결제 로직 3, DB 구조 변경 2, 데이터 이관 3, 코드값 동기화 2\n- 참고 소요 6.16~18.36 MD · 유사 실적 1건 9.5~9.5 MD (중앙 9.5) — 참고 범위와 같은 수준\n\n### 같은 곳에서 난 과거 장애 (재발 방지 — 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n- INC-2025-005 DB 접속 풀 고갈로 전체 화면 지연 (1등급) — `knowledge/incidents/INC-2025-005.md:26` \"운영 DB 작업·배치 재실행은 점검 시간에만. 접속 풀 상한 30 유지.\"\n- INC-2026-009 회계 매출 전송 누락 (2등급) — `knowledge/incidents/INC-2026-009.md:26` \"BAT-004 는 BAT-003 완료 확인 후 실행.\"\n- INC-2026-010 통계 화면 응답 지연 (3등급) — `knowledge/incidents/INC-2026-010.md:26` \"통계 조회는 집계 결과만 읽는다.\"\n- INC-2025-003 월 등급 재산정 배치 시간 초과 (3등급) — `knowledge/incidents/INC-2025-003.md:26` \"등급 기준·재산정 로직 변경 시 운영 규모 사본으로 수행 시간 측정.\"\n- INC-2026-007 동시 주문 시 재고 음수 (3등급) — `knowledge/incidents/INC-2026-007.md:26` \"조건부 차감(재고 >= 수량)으로 변경.\"\n\n### 영향 받는 외부 연계\n- IF-004 일 매출 전송 (회계 시스템)\n\n### 비슷한 과거 CR 회고 (개선 제안에 반영하고, 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n- PCR-2025-001 다이아 등급 신설 — `knowledge/past-crs/PCR-2025-001.md:27` \"등급 값이 enum·switch 3곳·통계 SQL CASE·화면 4곳·CHECK 제약·공통코드에 흩어져 있어 화면 배지 1곳 누락으로 결함 발생\"\n",
+    "INTENT" : "# INTENT — 의도 해석\n\nCR 요청서(일상어)를 읽고 무엇을 바꾸려는지 정리합니다.\n\n제출 형식\n- `changeTypes`: taxonomy 의 허용 코드값만 (예: CODE_VALUE_ADD, POLICY_VALUE_CHANGE, FIELD_ADD, SCREEN_CHANGE, QUERY_CHANGE, NEW_FEATURE, DEFECT_FIX, EXTERNAL_INTEGRATION, DATA_MIGRATION, TEXT_CHANGE)\n- `keywords`: 업무 용어 + 코드 토큰 (예: \"등급\", \"grade\", \"VIP\")\n- `valueSet`: 코드값 추가면 값 집합 이름 (enum 이름, 예: MemberGrade)\n- `newValues`: 추가할 값\n- `policyConstant` / `newPolicyValue`: 정책값 변경이면 상수 이름과 새 값 (`ripple_find_references` 로 상수 이름 확인)\n- `externalSystems`: 외부 연계 대상\n- `questions`: 요청서만으로 알 수 없어 확인이 필요한 것\n\n인프라·보안 요청(보안 취약점·인증서·TLS·방화벽·버전 업그레이드·서버 증설)이면 추가로\n- `changeTypes` 에 SECURITY_PATCH / INFRA_UPGRADE / INFRA_CONFIG / NETWORK_POLICY / INFRA_CAPACITY 중 해당하는 것\n- `infraComponents`: 바꿀 구성요소 ID — `ripple_get_infra` 로 확인한 ID 만 (없는 ID 는 거부됩니다. 서버 증설처럼 구성요소가 아니면 비워 둠)\n- `environments`: 작업할 환경(DEV·STG·PRD) — 비우면 설치된 모든 환경\n- `severity`: 보안 심각도(CRITICAL·HIGH·MEDIUM·LOW) — 요청서·취약점 공지에 있는 값만. 모르면 null 로 두고 `questions` 에\n- `cves`, `targetVersion`: 요청서에 있으면\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-001)\n\n### 요청서\n- 제목: VIP 등급 만들어 주세요\n- 내용: 골드 위에 VIP 등급을 하나 더 만들어 주세요. 누적 구매 300만원 넘는 분들은 VIP로 올려 주시고, 할인은 7%, 적립은 5%로 해 주세요. 회원 목록, 상세, 통계 화면에서도 VIP가 보여야 합니다.\n\n### 업무 용어 → 코드 용어 (용어집 검색 결과 — `keywords` 에 코드 용어도 넣으세요)\n- **회원 등급**: MemberGrade, GRADE, CK_MEMBER_GRADE, MEMBER_GRADE · 화면 SCR-MBR-001, SCR-MBR-002, SCR-MBR-003 (`knowledge/glossary/GLS-001.md`)\n- **등급 할인**: DiscountPolicy, gradeDiscountRate · 화면 SCR-ORD-003 (`knowledge/glossary/GLS-009.md`)\n- **통계**: StatMapper, selectGradeStats, selectDailySales · 화면 SCR-STA-001 (`knowledge/glossary/GLS-016.md`)\n- **포인트 적립**: PointService, earnRate, TB_POINT_HIST · 화면 SCR-ORD-003 (`knowledge/glossary/GLS-010.md`)\n- **쿠폰**: CouponService, TB_COUPON, TB_COUPON_USE · 화면 SCR-CPN-001 (`knowledge/glossary/GLS-011.md`)\n\n### 허용 변경유형 (`changeTypes` 는 이 중에서만)\n- `CODE_VALUE_ADD` 코드값 추가 (등급·결제수단 등 값 집합에 값 추가)\n- `POLICY_VALUE_CHANGE` 정책값 변경 (기간·금액·횟수 등 상수)\n- `FIELD_ADD` 항목(컬럼·필드) 추가\n- `SCREEN_CHANGE` 화면 표시·입력 변경\n- `QUERY_CHANGE` 조회 조건·정렬 변경\n- `NEW_FEATURE` 신규 기능\n- `DEFECT_FIX` 결함 수정\n- `EXTERNAL_INTEGRATION` 외부 연계\n- `DATA_MIGRATION` 데이터 이관·재산정\n- `TEXT_CHANGE` 문구 변경\n- `SECURITY_PATCH` 보안 취약점 조치 (같은 메이저 버전 안의 패치·설정 강화)\n- `INFRA_UPGRADE` 인프라 구성요소 메이저 업그레이드·교체 (OS·DB·미들웨어·런타임)\n- `INFRA_CONFIG` 인프라 설정 변경 (TLS·인증서·접속 설정 등)\n- `NETWORK_POLICY` 방화벽·접근 정책 변경\n- `INFRA_CAPACITY` 서버 증설·축소\n\n### 비슷한 과거 CR 의 변경유형 (참고)\n- PCR-2025-001 다이아 등급 신설 → [CODE_VALUE_ADD, POLICY_VALUE_CHANGE]\n- PCR-2025-022 회원 상세에 최근 주문 5건 → [SCREEN_CHANGE, QUERY_CHANGE]\n",
+    "SCOPE" : "# SCOPE — 계약 범위 판정\n\n요구사항 기준선과 비교해 판정합니다.\n\n- IN_SCOPE: 기준선 요구사항을 충족하지 못한 결함 수정 등 — 추가 비용 없음\n- CHANGE: 기준선 요구사항 내용 변경\n- NEW: 기준선에 없는 기능\n\n제출 형식: `{decision, requirementIds, quotes: [{requirementId, text}], rationale, knowledgeRefs?}`\n- IN_SCOPE/CHANGE 는 근거 요구사항 원문 인용이 1건 이상 필요합니다. 인용은 원문의 일부를 **그대로** 복사합니다.\n- NEW 는 관련 요구사항이 없음을 rationale 에 적습니다.\n- 계약 조항(무상 하자보수 범위 등)이나 회의록 합의가 판정에 영향을 주면 `ripple_search_docs` 로 찾아 `knowledgeRefs: [{docId, evidence, quote, use}]` 로 덧붙입니다. `quote` 는 그 줄의 원문 그대로여야 합니다(KNOWLEDGE_QUOTE).\n- 비슷한 과거 CR 의 판정은 `ripple_similar_crs` 로 참고할 수 있습니다. 단, 판정의 주 근거는 기준선 원문입니다.\n- 인프라·보안 요청은 비기능 요구사항(REQ-INF·REQ-SEC·REQ-OPR)과 계약 제8조(보안·인프라 작업)로 판정합니다.\n  보안 패치·설정 강화(같은 메이저 버전)와 기준선 미충족 보안 설정은 IN_SCOPE, 메이저 업그레이드·증설처럼 기준선 구성을 바꾸면 CHANGE 입니다.\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-001)\n\n### 관련 요구사항 기준선 (원문 — 인용은 여기서 **그대로** 복사)\n- **REQ-STA-001** [통계] 통계 화면에서 등급별 회원 수와 주문 금액을 표시한다.\n- **REQ-MBR-006** [회원] 등급별 할인율은 실버 3%, 골드 5%이며, 포인트 적립률은 브론즈 1%, 실버 2%, 골드 3%로 한다.\n- **REQ-MBR-002** [회원] 회원 상세 화면에서 기본정보, 등급, 누적 주문금액, 다음 등급까지 남은 금액, 포인트를 표시한다.\n- **REQ-MBR-005** [회원] 등급은 매월 1일 누적 주문금액 기준으로 재산정하며, 30만원 이상은 실버, 100만원 이상은 골드로 한다.\n- **REQ-MBR-004** [회원] 회원 등급은 브론즈, 실버, 골드 3단계로 운영한다.\n- **REQ-ORD-002** [주문] 주문 상세 화면에서 주문 상품, 상품금액, 할인, 배송비, 결제금액을 표시한다.\n- **REQ-MBR-001** [회원] 관리자는 회원 목록을 이름·아이디, 등급, 상태 조건으로 검색하고 20건 단위로 조회할 수 있어야 한다.\n- **REQ-PNT-001** [포인트] 결제 완료 시 등급별 적립률로 포인트를 적립하고, 주문 취소 시 적립 포인트를 회수한다.\n목록에 없으면 `ripple_get_requirements` 로 더 찾으세요. 관련 요구사항이 없으면 NEW 입니다.\n\n### 계약 조항 (판정 기준 — 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n- CON-MAINT-2025 `knowledge/contracts/CON-MAINT-2025.md:17` \"① 기준선 요구사항의 내용을 바꾸는 요청은 변경으로 보고, 소요 공수를 산정하여 별도 협의한다.\"\n- CON-RATE-2025 `knowledge/contracts/CON-RATE-2025.md:22` \"긴급 변경(접수 후 3영업일 안 반영): 단가의 20% 가산\"\n- CON-SLA-2025 `knowledge/contracts/CON-SLA-2025.md:13` \"| 등급 | 기준 | 최초 대응 | 복구 목표 |\"\n",
+    "TRACE" : "# TRACE — 영향 추적\n\n1. `ripple_impact_candidates` 로 후보를 받습니다. `enforced: true` 인 **필수 후보**는 반드시 `impacts` 에 넣거나 `excluded` 에 사유를 적습니다.\n2. `ripple_find_references`, `ripple_get_screen`, `ripple_search_code`, `ripple_read_file` 로 후보를 확인하고 빠진 곳을 찾습니다.\n3. 항목 형식: `{kind, target, change, evidence, newItem}`\n   - kind: SOURCE(파일 경로) / SQL(`Mapper.구문id`) / SCREEN(화면ID) / TABLE(테이블명) / CODE(공통코드 그룹)\n   - evidence: `sample-project 기준 경로:줄번호` — 실제 존재하는 줄이어야 합니다.\n   - 새로 만드는 것은 `newItem: true`, evidence 는 null.\n4. 확인 결과 영향이 없으면 `excluded: [{target, reason}]` 로 남깁니다 (찾은 게 없음도 답입니다).\n\n인프라 영향 (운영 환경 `sample-infra`)\n- kind: SERVER(서버 ID, 예 PRD-WAS-01) / COMPONENT(구성요소 ID, 예 TOMCAT_EMBED) / NETWORK(방화벽 정책 ID, 예 FW-005)\n- evidence: **sample-infra 기준** `경로:줄` — `ripple_get_infra` 결과의 evidence 나 `ripple_read_infra_file` 로 확인한 설정 줄\n- 작업할 서버는 환경별로 모두 적습니다(운영·검증·개발). 이중화·중단 시간·일정은 하네스가 계산합니다.\n- 새 서버·새 정책은 `newItem: true`, evidence 는 null.\n- 앱과 묶인 구성요소(JDK·내장 Tomcat·JDBC·DB)는 앱 쪽 수정 위치(예: `pom.xml`)도 SOURCE 로 함께 적습니다.\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-001)\n\n### 정적 분석 그래프 후보 35건 (필수 11건)\n필수 후보는 `impacts` 에 넣거나 `excluded` 에 사유를 적어야 통과합니다. 근거는 아래 `파일:줄` 을 그대로 써도 됩니다.\n\n- **[필수]** `sources:src/main/java/com/example/shop/member/MemberGrade.java` — 근거 `src/main/java/com/example/shop/member/MemberGrade.java:3` · 값 집합 정의(MemberGrade)\n- **[필수]** `tables:TB_MEMBER` — 근거 `src/main/resources/db/schema.sql:14` · 값 3개 나열 [BRONZE, SILVER, GOLD] (CHECK:CK_MEMBER_GRADE)\n- **[필수]** `codes:MEMBER_GRADE` — 근거 `src/main/resources/db/data.sql:3` · 값 3개 나열 [BRONZE, SILVER, GOLD] (CODE:MEMBER_GRADE)\n- **[필수]** `sources:src/main/java/com/example/shop/discount/DiscountPolicy.java` — 근거 `src/main/java/com/example/shop/discount/DiscountPolicy.java:12` · 값 3개 나열 [BRONZE, SILVER, GOLD] (DiscountPolicy#gradeDiscountRate)\n- **[필수]** `sources:src/main/java/com/example/shop/member/GradeService.java` — 근거 `src/main/java/com/example/shop/member/GradeService.java:21` · 값 3개 나열 [GOLD, SILVER, BRONZE] (GradeService#calculateGrade)\n- **[필수]** `sources:src/main/java/com/example/shop/point/PointService.java` — 근거 `src/main/java/com/example/shop/point/PointService.java:19` · 값 3개 나열 [BRONZE, SILVER, GOLD] (PointService#earnRate)\n- **[필수]** `sql:StatMapper.selectGradeStats` — 근거 `src/main/resources/mapper/StatMapper.xml:7` · 값 3개 나열 [BRONZE, SILVER, GOLD] (SQL:StatMapper.selectGradeStats)\n- **[필수]** `screens:SCR-MBR-002` — 근거 `src/main/resources/templates/member/detail.html:14` · 값 3개 나열 [GOLD, SILVER, BRONZE] (TPL:member/detail.html)\n- **[필수]** `screens:SCR-MBR-003` — 근거 `src/main/resources/templates/member/form.html:15` · 값 3개 나열 [BRONZE, SILVER, GOLD] (TPL:member/form.html)\n- **[필수]** `screens:SCR-MBR-001` — 근거 `src/main/resources/templates/member/list.html:11` · 값 3개 나열 [BRONZE, SILVER, GOLD] (TPL:member/list.html)\n- **[필수]** `screens:SCR-ORD-003` — 근거 `src/main/resources/templates/order/form.html:17` · 값 3개 나열 [BRONZE, SILVER, GOLD] (TPL:order/form.html)\n- `sources:src/main/java/com/example/shop/member/Member.java` — 근거 `src/main/java/com/example/shop/member/Member.java:5` · 필드명 일치(grade)\n- `sources:src/main/java/com/example/shop/member/MemberController.java` — 근거 `src/main/java/com/example/shop/member/MemberController.java:11` · 클래스명 일치(member)\n- `sources:src/main/java/com/example/shop/member/MemberMapper.java` — 근거 `src/main/java/com/example/shop/member/MemberMapper.java:7` · 클래스명 일치(member)\n- `sources:src/main/java/com/example/shop/member/MemberSearchDto.java` — 근거 `src/main/java/com/example/shop/member/MemberSearchDto.java:5` · 필드명 일치(grade)\n- `sources:src/main/java/com/example/shop/member/MemberService.java` — 근거 `src/main/java/com/example/shop/member/MemberService.java:7` · 클래스명 일치(member)\n- `sources:src/main/java/com/example/shop/member/MemberStatus.java` — 근거 `src/main/java/com/example/shop/member/MemberStatus.java:3` · 클래스명 일치(member)\n- `sources:src/main/java/com/example/shop/order/CancelService.java` — 근거 `src/main/java/com/example/shop/order/CancelService.java:12` · 필드명 일치(pointservice)\n- `sources:src/main/java/com/example/shop/order/OrderService.java` — 근거 `src/main/java/com/example/shop/order/OrderService.java:16` · 필드명 일치(discountpolicy)\n\n### 비슷한 과거 CR 회고 (같은 실수를 막으세요)\n- PCR-2025-001 다이아 등급 신설 — `knowledge/past-crs/PCR-2025-001.md:27` \"등급 값이 enum·switch 3곳·통계 SQL CASE·화면 4곳·CHECK 제약·공통코드에 흩어져 있어 화면 배지 1곳 누락으로 결함 발생\"\n"
+  },
+  "review" : null
+}

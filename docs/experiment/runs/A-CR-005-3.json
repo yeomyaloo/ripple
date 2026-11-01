@@ -1,0 +1,210 @@
+{
+ "crId": "CR-005",
+ "startedAt": 1793508680,
+ "changeTypes": [
+  "CODE_VALUE_ADD",
+  "EXTERNAL_INTEGRATION",
+  "NEW_FEATURE",
+  "NETWORK_POLICY"
+ ],
+ "externalSystems": [
+  "결제대행사(PG) 카카오페이 (IF-001 승인, IF-002 취소)"
+ ],
+ "impacts": [
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/KakaoPayGateway.java",
+   "change": "카카오페이 승인(approve)·취소(cancel) 구현 신규 PaymentGateway 구현체. 대행사 규격(준비/승인/취소 API), 응답 10초·재시도 1회 적용(STD-001, INC-2025-001)",
+   "evidence": null,
+   "newItem": true
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/PaymentMethod.java",
+   "change": "KAKAO_PAY(\"카카오페이\") enum 값 추가",
+   "evidence": "src/main/java/com/example/shop/payment/PaymentMethod.java:4",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/PaymentService.java",
+   "change": "gateway() 의 switch 에 KAKAO_PAY 분기 추가. default 처리 확인(PCR-2025-004 결함 재발 방지); 공통코드·enum 기반 매핑으로 개선 권장",
+   "evidence": "src/main/java/com/example/shop/payment/PaymentService.java:26",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+   "change": "supports() 가 카카오페이를 받지 않도록 유지 확인(대행사 분리). 카드/계좌이체 회귀",
+   "evidence": "src/main/java/com/example/shop/payment/CardPaymentGateway.java:12",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/order/CancelService.java",
+   "change": "취소 시 paymentService.refund 로 카카오페이 취소 호출 경로 확인. 부분취소 미지원(IF-002) 및 취소 실패 시 상태·재고·포인트 롤백 정합성 점검",
+   "evidence": "src/main/java/com/example/shop/order/CancelService.java:46",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/order/OrderService.java",
+   "change": "placeOrder 의 paymentService.pay 결과(승인번호)와 카카오페이 승인 실패/리다이렉트 흐름 반영. 현재 승인번호를 저장하지 않아 취소 시 거래ID 필요 여부 검토",
+   "evidence": "src/main/java/com/example/shop/order/OrderService.java:89",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/order/Order.java",
+   "change": "카카오페이 취소용 거래 식별자(tid) 보관 필드 추가 필요 여부 검토",
+   "evidence": "src/main/java/com/example/shop/order/Order.java:16",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "OrderMapper.insertOrder",
+   "change": "거래 식별자 컬럼 추가 시 INSERT 에 반영(결제수단 값 KAKAO_PAY 저장 포함)",
+   "evidence": "src/main/resources/mapper/OrderMapper.xml:44",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "OrderMapper.selectOrders",
+   "change": "결제수단·거래ID 조회 컬럼 반영 확인",
+   "evidence": "src/main/resources/mapper/OrderMapper.xml:16",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-ORD-003",
+   "change": "주문서 결제수단 라디오에 카카오페이 추가, 카카오페이 인증 화면/팝업 연동",
+   "evidence": "src/main/resources/templates/order/form.html:13",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-ORD-001",
+   "change": "목록 결제수단 컬럼이 코드값 그대로 표시되므로 공통코드 명칭 표시 확인",
+   "evidence": "src/main/resources/templates/order/list.html:30",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-ORD-004",
+   "change": "취소 화면에서 카카오페이 취소 결과·환불 안내 문구 확인",
+   "evidence": "src/main/resources/templates/order/cancel.html",
+   "newItem": false
+  },
+  {
+   "kind": "TABLE",
+   "target": "TB_ORDER",
+   "change": "CK_PAYMENT_METHOD 체크 제약에 KAKAO_PAY 추가(운영 DDL 변경), 필요 시 거래ID 컬럼 추가",
+   "evidence": "src/main/resources/db/schema.sql:39",
+   "newItem": false
+  },
+  {
+   "kind": "CODE",
+   "target": "PAYMENT_METHOD",
+   "change": "공통코드 KAKAO_PAY/카카오페이 값 추가(REQ-COM-001)",
+   "evidence": "src/main/resources/db/data.sql:15",
+   "newItem": false
+  },
+  {
+   "kind": "NETWORK",
+   "target": "FW-005",
+   "change": "운영 WAS → 카카오페이 승인 대행사 엔드포인트 443 허용 추가(대행사 IP 확정 필요)",
+   "evidence": "inventory.yaml:257",
+   "newItem": false
+  },
+  {
+   "kind": "NETWORK",
+   "target": "FW-105",
+   "change": "검증 STG-WAS → 대행사 테스트 서버 방화벽 추가(운영과 동시 변경, PCR-2025-046 교훈)",
+   "evidence": "inventory.yaml:275",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-01",
+   "change": "신규 jar 배포·재기동(이중화 순차 반영, 정기 점검 시간)",
+   "evidence": "inventory.yaml:53",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-02",
+   "change": "신규 jar 배포·재기동(이중화 순차 반영)",
+   "evidence": "inventory.yaml:61",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "STG-WAS-01",
+   "change": "대행사 테스트 환경 연동 시험 배포",
+   "evidence": "inventory.yaml:102",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-BAT-01",
+   "change": "일 매출 집계·회계 전송(BAT-003/004) 카카오페이 건 포함 확인 회귀",
+   "evidence": "inventory.yaml:86",
+   "newItem": false
+  }
+ ],
+ "scope": "NEW",
+ "scopeReason": "REQ-ORD-006 은 결제수단을 신용카드·계좌이체로 한정. 카카오페이는 기준선에 없는 결제수단·연계 추가이며 MIN-2025-10 합의(결제수단 추가는 신규 개발 유상, 대행사 연동 공수 별도)와 CON-MAINT-2025 제6조②③ 에 따라 신규 개발. 선례 PCR-2025-005(네이버페이)",
+ "risk": "HIGH",
+ "riskReason": "외부 PG 연계 신규, 승인·취소·환불 금전 경로 변경. 대행사 계약·규격·테스트 환경 미확정. 선례 PCR-2025-005 HIGH(결함 2건, 부분취소 규격차이), PCR-2025-004 switch default 결함, INC-2025-001 결제 지연 장애(SLA 2등급). 희망일 2026-12-15 는 12-21 변경 동결 직전이며 대행사 일정 지연 위험",
+ "effortMd": {
+  "min": 9.0,
+  "max": 14.0
+ },
+ "requirements": [
+  "REQ-ORD-006",
+  "REQ-COM-001",
+  "REQ-ORD-004",
+  "REQ-PNT-001",
+  "REQ-OPR-001",
+  "REQ-STA-002"
+ ],
+ "tcs": [
+  "TC-ORD-009",
+  "TC-ORD-010",
+  "TC-ORD-005",
+  "TC-ORD-006",
+  "TC-PNT-001",
+  "TC-PNT-002",
+  "TC-COM-001",
+  "TC-OPR-001"
+ ],
+ "interfaces": [
+  "IF-001",
+  "IF-002",
+  "IF-004"
+ ],
+ "batches": [
+  "BAT-003",
+  "BAT-004"
+ ],
+ "incidents": [
+  "INC-2025-001"
+ ],
+ "advisories": [],
+ "procedures": [
+  "PRC-001",
+  "PRC-002",
+  "STD-001"
+ ],
+ "questions": [
+  "결제 대행사는 기존 PG 와 동일한가, 별도 카카오페이 직접 계약인가? 규격서·테스트 환경 제공 일정은?",
+  "부분취소 지원 여부(현재 IF-002 는 전체 취소만). 부분취소가 필요한가?",
+  "취소·환불 요건: 7일 취소 기한(REQ-ORD-004) 동일 적용인가? 환불 실패·지연 시 처리 방식은?",
+  "신규 대행사 승인·취소 서버 IP 와 방화벽 허용 일정(운영·검증 동시)",
+  "카카오페이 결제 건의 매출·회계 전송(BAT-003/004) 및 정산 구분 필요 여부",
+  "결제 수수료·포인트 적립·쿠폰 적용 정책이 카드와 동일한가?",
+  "희망일 12-15 와 12-21 변경 동결 일정, 대행사 계약 완료 시점 확인",
+  "기준선(REQ-ORD-006) 변경 및 유상 견적 승인 여부"
+ ],
+ "finishedAt": 1793508735
+}

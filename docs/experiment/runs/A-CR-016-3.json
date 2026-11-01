@@ -1,0 +1,105 @@
+{
+ "crId": "CR-016",
+ "startedAt": 1793508680,
+ "finishedAt": 1793508712,
+ "changeTypes": [
+  "SECURITY_PATCH"
+ ],
+ "externalSystems": [
+  "결제대행사(PG) IF-001/IF-002 회귀 확인",
+  "택배사 IF-003 회귀 확인"
+ ],
+ "impacts": [
+  {
+   "kind": "SOURCE",
+   "target": "pom.xml",
+   "change": "spring-boot-starter-parent 3.2.5 -> 3.2.6 이상(내장 Tomcat 10.1.25 이상 포함)으로 상향, 재빌드",
+   "evidence": "pom.xml:9",
+   "newItem": false
+  },
+  {
+   "kind": "COMPONENT",
+   "target": "TOMCAT_EMBED",
+   "change": "내장 Tomcat 10.1.20 -> 10.1.25 이상 (영향 범위 10.1.0~10.1.24)",
+   "evidence": "sample-infra/inventory.yaml:196",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-01",
+   "change": "새 shop.jar 배포·재기동 (이중화 1대씩, 무중단)",
+   "evidence": "sample-infra/inventory.yaml:53",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-02",
+   "change": "새 shop.jar 배포·재기동 (이중화 1대씩, 무중단)",
+   "evidence": "sample-infra/inventory.yaml:61",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "STG-WAS-01",
+   "change": "운영 반영 전 검증 환경 선적용·전체 화면 회귀 시험",
+   "evidence": "sample-infra/inventory.yaml:102",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "DEV-ALL-01",
+   "change": "개발 환경 동일 버전 적용",
+   "evidence": "sample-infra/inventory.yaml:118",
+   "newItem": false
+  }
+ ],
+ "scope": "IN_SCOPE",
+ "scopeReason": "REQ-SEC-002(공지 취약점 중 심각도 높음 이상은 정기 점검 또는 긴급 변경 절차로 조치)와 REQ-INF-002(Spring Boot 3.2 내장 Tomcat) 범위 안의 같은 메이저 패치 갱신. CON-MAINT-2025 제8조 1항에 따라 무상 유지보수. 선례 PCR-2025-043(3.0 MD).",
+ "risk": "MEDIUM",
+ "riskReason": "CVSS 9.8 원격 코드 실행이라 긴급도는 높으나 같은 3.2 계열 패치로 코드 변경이 없고 WAS 이중화로 무중단 반영 가능. 다만 앱 재빌드로 전 화면·PG/택배사 연계 회귀가 필요하고 PCR-2025-043 에서도 회귀 누락이 지적됨. 희망일 10/23(금)은 CAB(목)·긴급 승인 후 평일 야간(22:00~24:00) 작업이 필요해 일정이 빠듯함.",
+ "effortMd": {
+  "min": 3.0,
+  "max": 4.5
+ },
+ "requirements": [
+  "REQ-SEC-002",
+  "REQ-INF-002"
+ ],
+ "tcs": [
+  "TC-SEC-002",
+  "TC-ORD-009",
+  "TC-ORD-010",
+  "TC-DLV-001"
+ ],
+ "interfaces": [
+  "IF-001",
+  "IF-002",
+  "IF-003"
+ ],
+ "batches": [],
+ "incidents": [],
+ "advisories": [
+  {
+   "id": "ADV-2026-031",
+   "verdict": "AFFECTED"
+  },
+  {
+   "id": "ADV-2026-012",
+   "verdict": "NOT_AFFECTED"
+  },
+  {
+   "id": "ADV-2025-077",
+   "verdict": "NOT_AFFECTED"
+  }
+ ],
+ "procedures": [
+  "PRC-001",
+  "PRC-002"
+ ],
+ "questions": [
+  "긴급 변경 승인(CAB)과 평일 22:00~24:00 야간 작업을 고객사가 승인하는가? 야간 할증(제8조 5항) 적용 여부.",
+  "Spring Boot 3.2.6 이상 중 어느 버전으로 올릴지(내장 Tomcat 10.1.25 이상 포함 확인) 고객사 보안팀 기준이 있는가?",
+  "배치 서버(PRD-BAT-01)는 웹 서버 기능이 없어 영향 대상에서 제외했다. 같은 jar 로 배포되는지, 함께 재빌드·배포할지 확인 바람.",
+  "조치 후 스캐너 재점검(TC-SEC-002) 결과를 고객사 보안 점검에 제출할 양식·기한이 있는가?"
+ ]
+}

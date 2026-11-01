@@ -1,0 +1,576 @@
+{
+  "id" : "CR-007-20261101-135525-602",
+  "crId" : "CR-007",
+  "mode" : "chat",
+  "specHash" : "b868e60fbc4a87e0",
+  "createdAt" : "2026-11-01 13:55:25",
+  "completedAt" : "2026-11-01 13:56:51",
+  "startedMillis" : 1793508925635,
+  "durationMillis" : 86048,
+  "phase" : "DONE",
+  "completedPhases" : [ "INTAKE", "INTENT", "TRACE", "SCOPE", "ARTIFACT_MAP", "RISK", "EFFORT_BASIS", "IMPROVE", "COHERENCE", "REPORT" ],
+  "cr" : {
+    "crId" : "CR-007",
+    "title" : "중요 공지를 맨 위에 고정하고 싶어요",
+    "requestDate" : "2026-10-08",
+    "department" : "운영팀",
+    "requester" : "가상요청자07",
+    "content" : "공지 등록할 때 '상단 고정'을 체크하면 목록 맨 위에 계속 보이게 해 주세요.",
+    "reason" : "중요 안내 노출",
+    "desiredDate" : "2026-11-30",
+    "urgency" : "하",
+    "attachments" : ""
+  },
+  "intent" : {
+    "changeTypes" : [ "NEW_FEATURE", "FIELD_ADD", "SCREEN_CHANGE", "QUERY_CHANGE" ],
+    "keywords" : [ "공지", "상단 고정", "Notice", "TB_NOTICE", "NoticeService", "pinned", "SCR-NTC-001", "SCR-NTC-002", "SCR-NTC-003" ],
+    "questions" : [ "고정 공지 개수 제한 여부", "고정 해제/만료 기간 필요 여부" ]
+  },
+  "trace" : {
+    "impacts" : [ {
+      "kind" : "TABLE",
+      "target" : "TB_NOTICE",
+      "change" : "상단 고정 여부 컬럼(PINNED_YN) 추가, 기존 데이터 기본값 N",
+      "evidence" : "src/main/resources/db/schema.sql:75",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/notice/Notice.java",
+      "change" : "pinned 필드 및 getter/setter 추가",
+      "evidence" : "src/main/java/com/example/shop/notice/Notice.java:5",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/notice/NoticeController.java",
+      "change" : "등록 폼 바인딩으로 pinned 수신 확인(필요 시 목록 모델 조정)",
+      "evidence" : "src/main/java/com/example/shop/notice/NoticeController.java:38",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/notice/NoticeService.java",
+      "change" : "등록·목록 처리에 pinned 반영",
+      "evidence" : "src/main/java/com/example/shop/notice/NoticeService.java:6",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/notice/NoticeMapper.java",
+      "change" : "매퍼 인터페이스 확인(시그니처 변경 없을 가능성)",
+      "evidence" : "src/main/java/com/example/shop/notice/NoticeMapper.java:7",
+      "newItem" : false
+    }, {
+      "kind" : "SQL",
+      "target" : "NoticeMapper.selectNotices",
+      "change" : "ORDER BY PINNED_YN DESC, CREATED_AT DESC 로 정렬 변경 및 PINNED_YN 조회",
+      "evidence" : "src/main/resources/mapper/NoticeMapper.xml:5",
+      "newItem" : false
+    }, {
+      "kind" : "SQL",
+      "target" : "NoticeMapper.insertNotice",
+      "change" : "PINNED_YN 컬럼 INSERT 추가",
+      "evidence" : "src/main/resources/mapper/NoticeMapper.xml:17",
+      "newItem" : false
+    }, {
+      "kind" : "SQL",
+      "target" : "NoticeMapper.selectNotice",
+      "change" : "상세 조회에 PINNED_YN 포함(상세에 표시할 경우)",
+      "evidence" : "src/main/resources/mapper/NoticeMapper.xml:11",
+      "newItem" : false
+    }, {
+      "kind" : "SCREEN",
+      "target" : "SCR-NTC-002",
+      "change" : "'상단 고정' 체크박스 추가",
+      "evidence" : "src/main/resources/templates/notice/form.html:10",
+      "newItem" : false
+    }, {
+      "kind" : "SCREEN",
+      "target" : "SCR-NTC-001",
+      "change" : "고정 공지 표시(배지/강조) 추가",
+      "evidence" : "src/main/resources/templates/notice/list.html:10",
+      "newItem" : false
+    }, {
+      "kind" : "SCREEN",
+      "target" : "SCR-NTC-003",
+      "change" : "상세에 고정 표시 여부 확인(선택)",
+      "evidence" : "src/main/resources/templates/notice/detail.html:1",
+      "newItem" : false
+    } ],
+    "excluded" : [ ]
+  },
+  "scope" : {
+    "decision" : "CHANGE",
+    "requirementIds" : [ "REQ-NTC-001", "REQ-NTC-002" ],
+    "quotes" : [ {
+      "requirementId" : "REQ-NTC-001",
+      "text" : "공지사항은 작성일 최신순으로 목록을 표시한다."
+    }, {
+      "requirementId" : "REQ-NTC-002",
+      "text" : "관리자는 제목, 작성자, 내용을 입력하여 공지사항을 등록할 수 있다."
+    } ],
+    "rationale" : "상단 고정 공지는 목록을 작성일 최신순으로만 표시한다는 REQ-NTC-001 의 내용을 바꾸고, 등록 입력 항목(제목·작성자·내용)에 '상단 고정'을 더하므로 REQ-NTC-002 도 바뀐다. 기준선을 바꾸는 요청이라 계약상 변경으로 보고 공수를 산정해 별도 협의한다.",
+    "knowledgeRefs" : [ {
+      "docId" : "CON-MAINT-2025",
+      "evidence" : "knowledge/contracts/CON-MAINT-2025.md:17",
+      "quote" : "① 기준선 요구사항의 내용을 바꾸는 요청은 변경으로 보고, 소요 공수를 산정하여 별도 협의한다.",
+      "use" : "기준선 내용 변경은 변경(CHANGE)으로 별도 협의"
+    } ]
+  },
+  "improve" : {
+    "suggestions" : [ {
+      "title" : "정렬 조건을 한 곳에서 분기",
+      "detail" : "selectNotices 의 정렬을 고정 여부 우선, 작성일 최신순 차선으로 두되 조건을 SQL 한 곳에 모아 둔다. 조회수 정렬 등 다른 정렬이 추가돼도 분기가 흩어지지 않는다."
+    }, {
+      "title" : "고정 공지 개수 상한과 해제 기준 확정",
+      "detail" : "고정 공지가 늘면 목록 맨 위가 고정 공지로 가득 찬다. 최대 개수와 해제·만료 기준을 요청자에게 확인해 두고, 필요하면 고정 여부와 함께 고정 기한 컬럼을 같이 설계한다."
+    }, {
+      "title" : "기존 데이터 기본값과 예약 게시 CR 정합성 점검",
+      "detail" : "컬럼 추가 시 기존 공지는 N 으로 채우고, 게시 시각 조건을 쓰는 목록 조회와 정렬이 충돌하지 않는지 함께 시험한다."
+    } ],
+    "knowledgeRefs" : [ {
+      "docId" : "PCR-2025-029",
+      "evidence" : "knowledge/past-crs/PCR-2025-029.md:27",
+      "quote" : "게시 시각 컬럼 + 목록 조건",
+      "use" : "컬럼 추가와 목록 조건 변경이 함께 있었던 선례"
+    }, {
+      "docId" : "PCR-2025-020",
+      "evidence" : "knowledge/past-crs/PCR-2025-020.md:27",
+      "quote" : "정렬 조건 분기",
+      "use" : "정렬 조건 분기 선례"
+    } ]
+  },
+  "candidates" : [ {
+    "key" : "sources:src/main/java/com/example/shop/notice/Notice.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/notice/Notice.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/notice/Notice.java:5",
+    "reasons" : [ "클래스명 일치(notice)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/notice/NoticeController.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/notice/NoticeController.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/notice/NoticeController.java:11",
+    "reasons" : [ "클래스명 일치(notice)", "필드명 일치(noticeservice)", "호출 역추적(src/main/java/com/example/shop/notice/NoticeMapper.java)", "호출 역추적(src/main/java/com/example/shop/notice/NoticeService.java)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/notice/NoticeMapper.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/notice/NoticeMapper.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/notice/NoticeMapper.java:7",
+    "reasons" : [ "클래스명 일치(notice)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/notice/NoticeService.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/notice/NoticeService.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/notice/NoticeService.java:6",
+    "reasons" : [ "클래스명 일치(notice)", "클래스명 일치(noticeservice)" ]
+  }, {
+    "key" : "sql:NoticeMapper.selectNotices",
+    "kind" : "SQL",
+    "target" : "NoticeMapper.selectNotices",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/NoticeMapper.xml:5",
+    "reasons" : [ "SQL 구문·컬럼 일치(notice)" ]
+  }, {
+    "key" : "sql:NoticeMapper.selectNotice",
+    "kind" : "SQL",
+    "target" : "NoticeMapper.selectNotice",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/NoticeMapper.xml:11",
+    "reasons" : [ "SQL 구문·컬럼 일치(notice)" ]
+  }, {
+    "key" : "sql:NoticeMapper.insertNotice",
+    "kind" : "SQL",
+    "target" : "NoticeMapper.insertNotice",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/NoticeMapper.xml:17",
+    "reasons" : [ "SQL 구문·컬럼 일치(notice)" ]
+  }, {
+    "key" : "screens:SCR-NTC-003",
+    "kind" : "SCREEN",
+    "target" : "SCR-NTC-003",
+    "enforced" : false,
+    "evidence" : "src/main/resources/templates/notice/detail.html:1",
+    "reasons" : [ "화면명 일치(공지)", "템플릿 일치(notice)", "호출 역추적 NoticeController#detail → notice/detail.html" ]
+  }, {
+    "key" : "screens:SCR-NTC-002",
+    "kind" : "SCREEN",
+    "target" : "SCR-NTC-002",
+    "enforced" : false,
+    "evidence" : "src/main/resources/templates/notice/form.html:1",
+    "reasons" : [ "화면명 일치(공지)", "템플릿 일치(notice)" ]
+  }, {
+    "key" : "screens:SCR-NTC-001",
+    "kind" : "SCREEN",
+    "target" : "SCR-NTC-001",
+    "enforced" : false,
+    "evidence" : "src/main/resources/templates/notice/list.html:1",
+    "reasons" : [ "화면명 일치(공지)", "템플릿 일치(notice)", "호출 역추적 NoticeController#list → notice/list.html" ]
+  }, {
+    "key" : "tables:TB_NOTICE",
+    "kind" : "TABLE",
+    "target" : "TB_NOTICE",
+    "enforced" : false,
+    "evidence" : "src/main/resources/db/schema.sql:75",
+    "reasons" : [ "테이블·컬럼 일치(notice)", "테이블·컬럼 일치(tb_notice)" ]
+  } ],
+  "evidenceLevels" : {
+    "tables:TB_NOTICE" : "L3",
+    "sources:src/main/java/com/example/shop/notice/Notice.java" : "L3",
+    "sources:src/main/java/com/example/shop/notice/NoticeController.java" : "L3",
+    "sources:src/main/java/com/example/shop/notice/NoticeService.java" : "L3",
+    "sources:src/main/java/com/example/shop/notice/NoticeMapper.java" : "L3",
+    "sql:NoticeMapper.selectNotices" : "L3",
+    "sql:NoticeMapper.insertNotice" : "L3",
+    "sql:NoticeMapper.selectNotice" : "L3",
+    "screens:SCR-NTC-002" : "L3",
+    "screens:SCR-NTC-001" : "L3",
+    "screens:SCR-NTC-003" : "L3"
+  },
+  "artifacts" : {
+    "rule" : "rule-v1",
+    "requirements" : [ "REQ-NTC-001", "REQ-NTC-002" ],
+    "screens" : [ "SCR-NTC-001", "SCR-NTC-002", "SCR-NTC-003" ],
+    "tcs" : [ "TC-NTC-001", "TC-NTC-002" ],
+    "regressionTcs" : [ "TC-NTC-003" ],
+    "programs" : [ "PGM-035", "PGM-036", "PGM-037", "PGM-038", "PGM-070" ],
+    "interfaces" : [ ],
+    "batchJobs" : [ ]
+  },
+  "risk" : {
+    "level" : "MEDIUM",
+    "score" : 5,
+    "factors" : [ {
+      "id" : "IMPACT_BREADTH",
+      "name" : "영향 범위",
+      "score" : 3,
+      "basis" : "영향 항목 11개 (기존 11 + 신규 0)"
+    }, {
+      "id" : "MONEY_LOGIC",
+      "name" : "금액·결제 로직",
+      "score" : 0,
+      "basis" : "금액 관련 대상 없음"
+    }, {
+      "id" : "DB_STRUCTURE",
+      "name" : "DB 구조 변경",
+      "score" : 2,
+      "basis" : "테이블 신설 0 / 변경 1"
+    }, {
+      "id" : "DATA_MIGRATION",
+      "name" : "데이터 이관",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "CODE_SYNC",
+      "name" : "코드값 동기화",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "NEW_COMPONENT",
+      "name" : "신규 구성요소",
+      "score" : 0,
+      "basis" : "신규 구성요소 0개"
+    }, {
+      "id" : "EXTERNAL",
+      "name" : "외부 연계",
+      "score" : 0,
+      "basis" : "없음"
+    }, {
+      "id" : "ARTIFACT_BURDEN",
+      "name" : "산출물 수정 부담",
+      "score" : 0,
+      "basis" : "수정 산출물 7건"
+    }, {
+      "id" : "SECURITY_SEVERITY",
+      "name" : "보안 심각도",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "SERVICE_DOWNTIME",
+      "name" : "서비스 중단",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "PROD_FOOTPRINT",
+      "name" : "운영 서버 작업",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "ROLLBACK_DIFFICULTY",
+      "name" : "되돌리기 난이도",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "APP_COUPLING",
+      "name" : "앱 결합 변경",
+      "score" : 0,
+      "basis" : "해당 없음"
+    } ]
+  },
+  "effort" : {
+    "lines" : [ {
+      "item" : "TABLE TB_NOTICE",
+      "type" : "수정",
+      "min" : 0.3,
+      "max" : 0.8
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/notice/Notice.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/notice/NoticeController.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/notice/NoticeService.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/notice/NoticeMapper.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SQL NoticeMapper.selectNotices",
+      "type" : "수정",
+      "min" : 0.2,
+      "max" : 0.5
+    }, {
+      "item" : "SQL NoticeMapper.insertNotice",
+      "type" : "수정",
+      "min" : 0.2,
+      "max" : 0.5
+    }, {
+      "item" : "SQL NoticeMapper.selectNotice",
+      "type" : "수정",
+      "min" : 0.2,
+      "max" : 0.5
+    }, {
+      "item" : "SCREEN SCR-NTC-002",
+      "type" : "수정",
+      "min" : 0.3,
+      "max" : 1.0
+    }, {
+      "item" : "SCREEN SCR-NTC-001",
+      "type" : "수정",
+      "min" : 0.3,
+      "max" : 1.0
+    }, {
+      "item" : "SCREEN SCR-NTC-003",
+      "type" : "수정",
+      "min" : 0.3,
+      "max" : 1.0
+    }, {
+      "item" : "요구사항 정의서 수정 2건",
+      "type" : "산출물",
+      "min" : 0.1,
+      "max" : 0.3
+    }, {
+      "item" : "화면설계서 수정 3건",
+      "type" : "산출물",
+      "min" : 0.3,
+      "max" : 0.75
+    }, {
+      "item" : "테스트케이스 수정·수행 2건",
+      "type" : "산출물",
+      "min" : 0.1,
+      "max" : 0.2
+    }, {
+      "item" : "회귀 테스트 1건",
+      "type" : "산출물",
+      "min" : 0.05,
+      "max" : 0.1
+    } ],
+    "subtotalMin" : 3.35,
+    "subtotalMax" : 9.65,
+    "bufferMin" : 0.1,
+    "bufferMax" : 0.2,
+    "min" : 3.68,
+    "max" : 11.58,
+    "roles" : [ {
+      "id" : "DEV",
+      "name" : "개발",
+      "share" : 0.65,
+      "min" : 2.39,
+      "max" : 7.53,
+      "unitPricePerMd" : null
+    }, {
+      "id" : "QA",
+      "name" : "테스트",
+      "share" : 0.2,
+      "min" : 0.74,
+      "max" : 2.32,
+      "unitPricePerMd" : null
+    }, {
+      "id" : "PM",
+      "name" : "PM·산출물",
+      "share" : 0.15,
+      "min" : 0.55,
+      "max" : 1.74,
+      "unitPricePerMd" : null
+    } ],
+    "external" : false,
+    "basis" : [ "영향 항목 11건을 종류별 단위 MD(가정치)로 합산", "산출물 수정(요구사항 2, 화면설계 3, TC 2)과 회귀 TC 1건 포함", "관리·버퍼 10~20% 가산 → 참고 범위 3.68~11.58 MD", "단위값은 가정치이며 팀 경험치로 보정 필요. 금액은 담당자가 계약 단가로 확정", "유사 과거 CR(PRECEDENT): 유사 실적 3건 0.8~4.5 MD (중앙 3.0) — 참고 범위와 같은 수준", "유사 과거 CR 실제 투입 비율(타임시트 8.3 MD): DEV 65% · QA 23% · PM 12%" ],
+    "precedents" : {
+      "items" : [ {
+        "docId" : "PCR-2025-029",
+        "title" : "공지 예약 게시",
+        "score" : 28.505,
+        "level" : "PRECEDENT",
+        "changeTypes" : [ "NEW_FEATURE", "FIELD_ADD" ],
+        "actualMd" : 3.0,
+        "risk" : "LOW",
+        "defectsAfter" : 0,
+        "evidence" : "knowledge/past-crs/PCR-2025-029.md:22",
+        "lessonEvidence" : "knowledge/past-crs/PCR-2025-029.md:27",
+        "lesson" : "게시 시각 컬럼 + 목록 조건"
+      }, {
+        "docId" : "PCR-2025-028",
+        "title" : "공지 첨부파일",
+        "score" : 21.399,
+        "level" : "PRECEDENT",
+        "changeTypes" : [ "NEW_FEATURE", "FIELD_ADD" ],
+        "actualMd" : 4.5,
+        "risk" : "MEDIUM",
+        "defectsAfter" : 1,
+        "evidence" : "knowledge/past-crs/PCR-2025-028.md:22",
+        "lessonEvidence" : "knowledge/past-crs/PCR-2025-028.md:27",
+        "lesson" : "파일 확장자 검증 누락 결함"
+      }, {
+        "docId" : "PCR-2025-020",
+        "title" : "공지 목록 조회수 정렬",
+        "score" : 20.899,
+        "level" : "PRECEDENT",
+        "changeTypes" : [ "QUERY_CHANGE" ],
+        "actualMd" : 0.8,
+        "risk" : "LOW",
+        "defectsAfter" : 0,
+        "evidence" : "knowledge/past-crs/PCR-2025-020.md:22",
+        "lessonEvidence" : "knowledge/past-crs/PCR-2025-020.md:27",
+        "lesson" : "정렬 조건 분기"
+      } ],
+      "n" : 3,
+      "min" : 0.8,
+      "max" : 4.5,
+      "median" : 3.0,
+      "gap" : "WITHIN",
+      "note" : "유사 실적 3건 0.8~4.5 MD (중앙 3.0) — 참고 범위와 같은 수준",
+      "roleSplit" : {
+        "totalMd" : 8.3,
+        "shares" : {
+          "DEV" : 0.65,
+          "QA" : 0.23,
+          "PM" : 0.12
+        },
+        "crIds" : [ "PCR-2025-029", "PCR-2025-028", "PCR-2025-020" ]
+      }
+    }
+  },
+  "infra" : {
+    "isInfra" : false,
+    "category" : "APP",
+    "categoryLabel" : "앱",
+    "withApp" : true
+  },
+  "schedule" : {
+    "start" : "2026-10-08",
+    "emergency" : false,
+    "mode" : "정기 변경 — 위원회 승인 후 정기 점검 시간",
+    "steps" : [ {
+      "name" : "분석·작업 계획",
+      "fromMin" : "2026-10-08",
+      "toMin" : "2026-10-08",
+      "fromMax" : "2026-10-08",
+      "toMax" : "2026-10-09",
+      "note" : "영향 분석·작업 계획·되돌리기 계획"
+    }, {
+      "name" : "개발",
+      "fromMin" : "2026-10-09",
+      "toMin" : "2026-10-12",
+      "fromMax" : "2026-10-12",
+      "toMax" : "2026-10-15",
+      "note" : "개발 7.53 MD ÷ 2명"
+    }, {
+      "name" : "시험",
+      "fromMin" : "2026-10-13",
+      "toMin" : "2026-10-13",
+      "fromMax" : "2026-10-16",
+      "toMax" : "2026-10-20",
+      "note" : "테스트 2.32 MD ÷ 1명"
+    }, {
+      "name" : "변경관리위원회 승인",
+      "fromMin" : "2026-10-15",
+      "toMin" : "2026-10-15",
+      "fromMax" : "2026-10-22",
+      "toMax" : "2026-10-22",
+      "note" : "정기 위원회 (목요일)"
+    }, {
+      "name" : "운영 반영",
+      "fromMin" : "2026-10-25",
+      "toMin" : "2026-10-25",
+      "fromMax" : "2026-11-01",
+      "toMax" : "2026-11-01",
+      "note" : "정기 점검 일 02:00~05:00"
+    }, {
+      "name" : "운영 반영 후 안정화 관찰",
+      "fromMin" : "2026-10-26",
+      "toMin" : "2026-10-28",
+      "fromMax" : "2026-11-02",
+      "toMax" : "2026-11-04",
+      "note" : "위험도 MEDIUM → 3영업일"
+    } ],
+    "windows" : [ "2026-10-25" ],
+    "windowsMax" : [ "2026-11-01" ],
+    "windowLabel" : "일 02:00~05:00",
+    "releaseMin" : "2026-10-25",
+    "releaseMax" : "2026-11-01",
+    "completionMin" : "2026-10-28",
+    "completionMax" : "2026-11-04",
+    "calendarDaysMin" : 21,
+    "calendarDaysMax" : 28,
+    "freezeMoved" : false,
+    "desiredDate" : "2026-11-30",
+    "status" : "OK",
+    "note" : "희망 완료일(2026-11-30) 안에 반영 — 운영 반영 2026-10-25 ~ 2026-11-01",
+    "basis" : [ "시작 = 요청일(2026-10-08), 영업일(월~금)만 계산 · 공휴일 미반영(가정)", "단계 기간 = 역할 공수 ÷ 투입 인원 {DEV=2, QA=1, INFRA=1, PM=1} (올림)", "운영 반영 = 변경관리위원회(목요일) 승인 → 사전 공지 3영업일 → 정기 점검 시간 일 02:00~05:00" ]
+  },
+  "context" : {
+    "interfaces" : [ ],
+    "batches" : [ ],
+    "incidentTotal" : 0,
+    "incidents" : [ ],
+    "advisories" : [ ],
+    "procedures" : [ {
+      "docId" : "PRC-001",
+      "title" : "운영 배포 절차서 (발췌, 가상)",
+      "use" : "운영 반영 순서·확인·되돌리기",
+      "evidence" : "knowledge/procedures/PRC-001.md:10"
+    }, {
+      "docId" : "STD-001",
+      "title" : "개발 표준 (발췌, 가상)",
+      "use" : "개발 표준 (코드값·정책값·연계·개인정보)",
+      "evidence" : "knowledge/procedures/STD-001.md:10"
+    } ]
+  },
+  "coherence" : {
+    "warnings" : [ ],
+    "blanks" : 2
+  },
+  "accuracy" : null,
+  "reportPath" : "../runs/B-CR-007-1/work/reports/CR-007-20261101-135525-602.md",
+  "journalPath" : "../runs/B-CR-007-1/work/journal/CR-007-20261101-135525-602.md",
+  "submissions" : 4,
+  "rejections" : { },
+  "rejectionLog" : [ ],
+  "prompts" : {
+    "IMPROVE" : "# IMPROVE — 개선 방향 (참고 의견)\r\n\r\n이번 변경을 하면서 함께 고려할 구조 개선·위험 완화를 1~3개 제안합니다.\r\n제출 형식: `{suggestions: [{title, detail}], knowledgeRefs?}` — 사실(분석 결과)에 근거하고, 비용·일정은 쓰지 않습니다.\r\n- `ripple_similar_crs` 로 유사 과거 CR 의 **회고**(반영 후 결함 원인)를 확인하고, 같은 실수를 막는 제안을 우선합니다. 인용하면 `knowledgeRefs` 에 `evidence`·`quote` 를 그대로 넣습니다.\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-007)\n\n### 하네스 계산 결과\n- 위험도 MEDIUM (5점) — 점수 높은 요인: 영향 범위 3, DB 구조 변경 2\n- 참고 소요 3.68~11.58 MD · 유사 실적 3건 0.8~4.5 MD (중앙 3.0) — 참고 범위와 같은 수준\n\n### 비슷한 과거 CR 회고 (개선 제안에 반영하고, 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n- PCR-2025-029 공지 예약 게시 — `knowledge/past-crs/PCR-2025-029.md:27` \"게시 시각 컬럼 + 목록 조건\"\n- PCR-2025-028 공지 첨부파일 — `knowledge/past-crs/PCR-2025-028.md:27` \"파일 확장자 검증 누락 결함\"\n- PCR-2025-020 공지 목록 조회수 정렬 — `knowledge/past-crs/PCR-2025-020.md:27` \"정렬 조건 분기\"\n",
+    "INTENT" : "# INTENT — 의도 해석\n\nCR 요청서(일상어)를 읽고 무엇을 바꾸려는지 정리합니다.\n\n제출 형식\n- `changeTypes`: taxonomy 의 허용 코드값만 (예: CODE_VALUE_ADD, POLICY_VALUE_CHANGE, FIELD_ADD, SCREEN_CHANGE, QUERY_CHANGE, NEW_FEATURE, DEFECT_FIX, EXTERNAL_INTEGRATION, DATA_MIGRATION, TEXT_CHANGE)\n- `keywords`: 업무 용어 + 코드 토큰 (예: \"등급\", \"grade\", \"VIP\")\n- `valueSet`: 코드값 추가면 값 집합 이름 (enum 이름, 예: MemberGrade)\n- `newValues`: 추가할 값\n- `policyConstant` / `newPolicyValue`: 정책값 변경이면 상수 이름과 새 값 (`ripple_find_references` 로 상수 이름 확인)\n- `externalSystems`: 외부 연계 대상\n- `questions`: 요청서만으로 알 수 없어 확인이 필요한 것\n\n인프라·보안 요청(보안 취약점·인증서·TLS·방화벽·버전 업그레이드·서버 증설)이면 추가로\n- `changeTypes` 에 SECURITY_PATCH / INFRA_UPGRADE / INFRA_CONFIG / NETWORK_POLICY / INFRA_CAPACITY 중 해당하는 것\n- `infraComponents`: 바꿀 구성요소 ID — `ripple_get_infra` 로 확인한 ID 만 (없는 ID 는 거부됩니다. 서버 증설처럼 구성요소가 아니면 비워 둠)\n- `environments`: 작업할 환경(DEV·STG·PRD) — 비우면 설치된 모든 환경\n- `severity`: 보안 심각도(CRITICAL·HIGH·MEDIUM·LOW) — 요청서·취약점 공지에 있는 값만. 모르면 null 로 두고 `questions` 에\n- `cves`, `targetVersion`: 요청서에 있으면\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-007)\n\n### 요청서\n- 제목: 중요 공지를 맨 위에 고정하고 싶어요\n- 내용: 공지 등록할 때 '상단 고정'을 체크하면 목록 맨 위에 계속 보이게 해 주세요.\n\n### 업무 용어 → 코드 용어 (용어집 검색 결과 — `keywords` 에 코드 용어도 넣으세요)\n- **공지**: Notice, TB_NOTICE, NoticeService · 화면 SCR-NTC-001, SCR-NTC-002, SCR-NTC-003 (`knowledge/glossary/GLS-013.md`)\n\n### 허용 변경유형 (`changeTypes` 는 이 중에서만)\n- `CODE_VALUE_ADD` 코드값 추가 (등급·결제수단 등 값 집합에 값 추가)\n- `POLICY_VALUE_CHANGE` 정책값 변경 (기간·금액·횟수 등 상수)\n- `FIELD_ADD` 항목(컬럼·필드) 추가\n- `SCREEN_CHANGE` 화면 표시·입력 변경\n- `QUERY_CHANGE` 조회 조건·정렬 변경\n- `NEW_FEATURE` 신규 기능\n- `DEFECT_FIX` 결함 수정\n- `EXTERNAL_INTEGRATION` 외부 연계\n- `DATA_MIGRATION` 데이터 이관·재산정\n- `TEXT_CHANGE` 문구 변경\n- `SECURITY_PATCH` 보안 취약점 조치 (같은 메이저 버전 안의 패치·설정 강화)\n- `INFRA_UPGRADE` 인프라 구성요소 메이저 업그레이드·교체 (OS·DB·미들웨어·런타임)\n- `INFRA_CONFIG` 인프라 설정 변경 (TLS·인증서·접속 설정 등)\n- `NETWORK_POLICY` 방화벽·접근 정책 변경\n- `INFRA_CAPACITY` 서버 증설·축소\n\n### 비슷한 과거 CR 의 변경유형 (참고)\n- PCR-2025-029 공지 예약 게시 → [NEW_FEATURE, FIELD_ADD]\n- PCR-2025-024 위시리스트 기능 → [NEW_FEATURE, FIELD_ADD]\n",
+    "SCOPE" : "# SCOPE — 계약 범위 판정\n\n요구사항 기준선과 비교해 판정합니다.\n\n- IN_SCOPE: 기준선 요구사항을 충족하지 못한 결함 수정 등 — 추가 비용 없음\n- CHANGE: 기준선 요구사항 내용 변경\n- NEW: 기준선에 없는 기능\n\n제출 형식: `{decision, requirementIds, quotes: [{requirementId, text}], rationale, knowledgeRefs?}`\n- IN_SCOPE/CHANGE 는 근거 요구사항 원문 인용이 1건 이상 필요합니다. 인용은 원문의 일부를 **그대로** 복사합니다.\n- NEW 는 관련 요구사항이 없음을 rationale 에 적습니다.\n- 계약 조항(무상 하자보수 범위 등)이나 회의록 합의가 판정에 영향을 주면 `ripple_search_docs` 로 찾아 `knowledgeRefs: [{docId, evidence, quote, use}]` 로 덧붙입니다. `quote` 는 그 줄의 원문 그대로여야 합니다(KNOWLEDGE_QUOTE).\n- 비슷한 과거 CR 의 판정은 `ripple_similar_crs` 로 참고할 수 있습니다. 단, 판정의 주 근거는 기준선 원문입니다.\n- 인프라·보안 요청은 비기능 요구사항(REQ-INF·REQ-SEC·REQ-OPR)과 계약 제8조(보안·인프라 작업)로 판정합니다.\n  보안 패치·설정 강화(같은 메이저 버전)와 기준선 미충족 보안 설정은 IN_SCOPE, 메이저 업그레이드·증설처럼 기준선 구성을 바꾸면 CHANGE 입니다.\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-007)\n\n### 관련 요구사항 기준선 (원문 — 인용은 여기서 **그대로** 복사)\n- **REQ-NTC-002** [공지] 관리자는 제목, 작성자, 내용을 입력하여 공지사항을 등록할 수 있다.\n- **REQ-NTC-001** [공지] 공지사항은 작성일 최신순으로 목록을 표시한다.\n- **REQ-PRD-002** [상품] 관리자는 상품명, 분류, 가격, 재고, 판매 여부를 등록하고 수정할 수 있다.\n- **REQ-MBR-003** [회원] 관리자는 회원의 아이디, 이름, 이메일, 연락처를 등록하고 수정할 수 있다.\n- **REQ-PRD-001** [상품] 관리자는 상품 목록을 분류별로 조회하고 가격, 재고, 판매 여부를 확인할 수 있다.\n- **REQ-MBR-001** [회원] 관리자는 회원 목록을 이름·아이디, 등급, 상태 조건으로 검색하고 20건 단위로 조회할 수 있어야 한다.\n목록에 없으면 `ripple_get_requirements` 로 더 찾으세요. 관련 요구사항이 없으면 NEW 입니다.\n\n### 계약 조항 (판정 기준 — 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n- CON-MAINT-2025 `knowledge/contracts/CON-MAINT-2025.md:17` \"① 기준선 요구사항의 내용을 바꾸는 요청은 변경으로 보고, 소요 공수를 산정하여 별도 협의한다.\"\n- CON-RATE-2025 `knowledge/contracts/CON-RATE-2025.md:22` \"긴급 변경(접수 후 3영업일 안 반영): 단가의 20% 가산\"\n- CON-SLA-2025 `knowledge/contracts/CON-SLA-2025.md:13` \"| 등급 | 기준 | 최초 대응 | 복구 목표 |\"\n",
+    "TRACE" : "# TRACE — 영향 추적\n\n1. `ripple_impact_candidates` 로 후보를 받습니다. `enforced: true` 인 **필수 후보**는 반드시 `impacts` 에 넣거나 `excluded` 에 사유를 적습니다.\n2. `ripple_find_references`, `ripple_get_screen`, `ripple_search_code`, `ripple_read_file` 로 후보를 확인하고 빠진 곳을 찾습니다.\n3. 항목 형식: `{kind, target, change, evidence, newItem}`\n   - kind: SOURCE(파일 경로) / SQL(`Mapper.구문id`) / SCREEN(화면ID) / TABLE(테이블명) / CODE(공통코드 그룹)\n   - evidence: `sample-project 기준 경로:줄번호` — 실제 존재하는 줄이어야 합니다.\n   - 새로 만드는 것은 `newItem: true`, evidence 는 null.\n4. 확인 결과 영향이 없으면 `excluded: [{target, reason}]` 로 남깁니다 (찾은 게 없음도 답입니다).\n\n인프라 영향 (운영 환경 `sample-infra`)\n- kind: SERVER(서버 ID, 예 PRD-WAS-01) / COMPONENT(구성요소 ID, 예 TOMCAT_EMBED) / NETWORK(방화벽 정책 ID, 예 FW-005)\n- evidence: **sample-infra 기준** `경로:줄` — `ripple_get_infra` 결과의 evidence 나 `ripple_read_infra_file` 로 확인한 설정 줄\n- 작업할 서버는 환경별로 모두 적습니다(운영·검증·개발). 이중화·중단 시간·일정은 하네스가 계산합니다.\n- 새 서버·새 정책은 `newItem: true`, evidence 는 null.\n- 앱과 묶인 구성요소(JDK·내장 Tomcat·JDBC·DB)는 앱 쪽 수정 위치(예: `pom.xml`)도 SOURCE 로 함께 적습니다.\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-007)\n\n### 정적 분석 그래프 후보 11건 (필수 0건)\n필수 후보는 `impacts` 에 넣거나 `excluded` 에 사유를 적어야 통과합니다. 근거는 아래 `파일:줄` 을 그대로 써도 됩니다.\n\n- `sources:src/main/java/com/example/shop/notice/Notice.java` — 근거 `src/main/java/com/example/shop/notice/Notice.java:5` · 클래스명 일치(notice)\n- `sources:src/main/java/com/example/shop/notice/NoticeController.java` — 근거 `src/main/java/com/example/shop/notice/NoticeController.java:11` · 클래스명 일치(notice)\n- `sources:src/main/java/com/example/shop/notice/NoticeMapper.java` — 근거 `src/main/java/com/example/shop/notice/NoticeMapper.java:7` · 클래스명 일치(notice)\n- `sources:src/main/java/com/example/shop/notice/NoticeService.java` — 근거 `src/main/java/com/example/shop/notice/NoticeService.java:6` · 클래스명 일치(notice)\n- `sql:NoticeMapper.selectNotices` — 근거 `src/main/resources/mapper/NoticeMapper.xml:5` · SQL 구문·컬럼 일치(notice)\n- `sql:NoticeMapper.selectNotice` — 근거 `src/main/resources/mapper/NoticeMapper.xml:11` · SQL 구문·컬럼 일치(notice)\n- `sql:NoticeMapper.insertNotice` — 근거 `src/main/resources/mapper/NoticeMapper.xml:17` · SQL 구문·컬럼 일치(notice)\n- `screens:SCR-NTC-003` — 근거 `src/main/resources/templates/notice/detail.html:1` · 화면명 일치(공지)\n\n### 비슷한 과거 CR 회고 (같은 실수를 막으세요)\n- PCR-2025-029 공지 예약 게시 — `knowledge/past-crs/PCR-2025-029.md:27` \"게시 시각 컬럼 + 목록 조건\"\n- PCR-2025-028 공지 첨부파일 — `knowledge/past-crs/PCR-2025-028.md:27` \"파일 확장자 검증 누락 결함\"\n- PCR-2025-020 공지 목록 조회수 정렬 — `knowledge/past-crs/PCR-2025-020.md:27` \"정렬 조건 분기\"\n"
+  },
+  "review" : null
+}

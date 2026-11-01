@@ -1,0 +1,130 @@
+{
+ "crId": "CR-016",
+ "startedAt": 1793508343,
+ "finishedAt": 1793508373,
+ "changeTypes": [
+  "SECURITY_PATCH",
+  "VERSION_UPGRADE"
+ ],
+ "externalSystems": [
+  "결제대행사(PG)",
+  "택배사",
+  "회계 시스템"
+ ],
+ "impacts": [
+  {
+   "kind": "SOURCE",
+   "target": "pom.xml",
+   "change": "spring-boot-starter-parent 3.2.5 -> 3.2.6 이상(내장 Tomcat 10.1.25+ 포함)으로 상향, 재빌드",
+   "evidence": "pom.xml:9",
+   "newItem": false
+  },
+  {
+   "kind": "COMPONENT",
+   "target": "TOMCAT_EMBED",
+   "change": "내장 Tomcat 10.1.20(영향 범위 10.1.0~10.1.24)을 10.1.25 이상으로 교체",
+   "evidence": "inventory.yaml:196",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-01",
+   "change": "새 shop.jar 배포·재기동(이중화 한 대씩)",
+   "evidence": "inventory.yaml:53",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-02",
+   "change": "새 shop.jar 배포·재기동(이중화 한 대씩)",
+   "evidence": "inventory.yaml:61",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "STG-WAS-01",
+   "change": "운영 반영 전 같은 산출물로 검증·회귀 시험",
+   "evidence": "inventory.yaml:102",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "DEV-ALL-01",
+   "change": "개발 환경 동일 버전 반영",
+   "evidence": "inventory.yaml:118",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-BAT-01",
+   "change": "같은 pom.xml 로 빌드되는 shop-batch 재빌드·회귀 확인(웹 서버 기능이 없어 취약점 직접 영향은 없음, TOMCAT_EMBED 미탑재)",
+   "evidence": "inventory.yaml:86",
+   "newItem": false
+  },
+  {
+   "kind": "NETWORK",
+   "target": "FW-003",
+   "change": "웹->WAS 8080 구간: 신규 규칙 변경은 없고 한 대씩 제외 시 절체 확인",
+   "evidence": "inventory.yaml:245",
+   "newItem": false
+  }
+ ],
+ "scope": "IN_SCOPE",
+ "scopeReason": "REQ-SEC-002(심각도 높음 이상 취약점은 정기 점검 또는 긴급 변경 절차로 조치)와 REQ-INF-002(Spring Boot 3.2 내장 Tomcat) 안의 같은 마이너 패치 갱신이다. CON-MAINT-2025 제8조 1항에 따라 유지보수 범위로 추가 비용 없음, MIN-2026-06도 보안 패치는 무상. 단 야간 작업 할증(제8조 5항)은 적용될 수 있다.",
+ "risk": "MEDIUM",
+ "riskReason": "CVSS 9.8 긴급이나 같은 3.2 마이너의 패치 상향이고 WAS 이중화로 무중단 반영 가능. 과거 PCR-2025-043 동일 건 사후 MEDIUM, 결함 0건. 재빌드로 전체 화면·외부 연계(PG 등) 회귀 필요, 이번 주 내 긴급 승인·야간 작업 일정이 부담.",
+ "effortMd": {
+  "min": 3.0,
+  "max": 4.5
+ },
+ "requirements": [
+  "REQ-SEC-002",
+  "REQ-INF-002"
+ ],
+ "tcs": [
+  "TC-SEC-002",
+  "TC-INF-002",
+  "TC-INF-001",
+  "TC-OPR-001"
+ ],
+ "interfaces": [
+  "IF-001",
+  "IF-002",
+  "IF-003",
+  "IF-004"
+ ],
+ "batches": [
+  "BAT-001",
+  "BAT-002",
+  "BAT-003",
+  "BAT-004"
+ ],
+ "incidents": [
+  "INC-2025-001"
+ ],
+ "advisories": [
+  {
+   "id": "ADV-2026-031",
+   "verdict": "AFFECTED"
+  },
+  {
+   "id": "ADV-2026-012",
+   "verdict": "NOT_AFFECTED"
+  },
+  {
+   "id": "ADV-2025-077",
+   "verdict": "NOT_AFFECTED"
+  }
+ ],
+ "procedures": [
+  "PRC-001",
+  "PRC-002",
+  "STD-001"
+ ],
+ "questions": [
+  "Spring Boot 목표 버전을 3.2.6 이상 중 어느 것으로 할지(최신 3.2.x 권장) 확인",
+  "긴급 변경관리위원회 승인과 평일 야간(22~24시) 작업 일정, 야간 할증 적용 여부 확인",
+  "배치 서버(shop-batch)도 같은 버전으로 재빌드해 맞출지 여부",
+  "희망일 2026-10-23까지 STG 회귀 시험 인력·시간 확보 가능 여부"
+ ]
+}

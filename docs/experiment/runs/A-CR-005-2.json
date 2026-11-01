@@ -1,0 +1,241 @@
+{
+ "crId": "CR-005",
+ "startedAt": 1793508529,
+ "finishedAt": 1793508593,
+ "changeTypes": [
+  "CODE_VALUE_ADD",
+  "EXTERNAL_INTEGRATION",
+  "SCREEN_CHANGE",
+  "DB_CONSTRAINT_CHANGE",
+  "NETWORK_POLICY"
+ ],
+ "externalSystems": [
+  "결제대행사(PG)/카카오페이"
+ ],
+ "impacts": [
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/PaymentMethod.java",
+   "change": "열거값 KAKAO_PAY(카카오페이) 추가",
+   "evidence": "src/main/java/com/example/shop/payment/PaymentMethod.java:4",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/PaymentService.java",
+   "change": "gateway() 의 결제수단 switch 에 KAKAO_PAY 분기 추가. default 가 예외를 던지므로 누락 시 주문 실패(PCR-2025-004 결함 재발 주의)",
+   "evidence": "src/main/java/com/example/shop/payment/PaymentService.java:26",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+   "change": "supports() 는 CARD·BANK_TRANSFER 만 받으므로 카카오페이는 처리 불가. 별도 게이트웨이로 분리하고 이 클래스는 영향 확인",
+   "evidence": "src/main/java/com/example/shop/payment/CardPaymentGateway.java:12",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/KakaoPayGateway.java",
+   "change": "카카오페이 승인(ready/approve)·전체취소 구현. 대행사 규격 연동, 타임아웃 10초·1회 재시도 규칙 적용",
+   "evidence": null,
+   "newItem": true
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/PaymentGateway.java",
+   "change": "카카오페이는 결제 준비→사용자 인증 리다이렉트→승인 2단계라 approve/cancel 단일 호출 인터페이스 확장 필요 여부 검토",
+   "evidence": "src/main/java/com/example/shop/payment/PaymentGateway.java:8",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/order/OrderService.java",
+   "change": "placeOrder 가 pay() 를 동기 호출. 리다이렉트형 승인 흐름이면 주문 생성·상태(PAID) 갱신·재고·포인트 적립 순서 조정",
+   "evidence": "src/main/java/com/example/shop/order/OrderService.java:89",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/order/CancelService.java",
+   "change": "취소 시 refund() 호출. 카카오페이 취소 연동 확인 및 PG 취소 실패 시 상태·재고·포인트 복구 처리(현재 DB 선반영 후 refund)",
+   "evidence": "src/main/java/com/example/shop/order/CancelService.java:46",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/order/OrderController.java",
+   "change": "승인 결과 콜백/리다이렉트 복귀 엔드포인트 추가 가능성 (주문서 제출 처리부 확인)",
+   "evidence": "src/main/java/com/example/shop/order/OrderController.java:46",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-ORD-003",
+   "change": "주문서 결제수단 라디오에 카카오페이 추가, 카카오페이 인증 화면 이동/복귀 처리",
+   "evidence": "src/main/resources/templates/order/form.html:13",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-ORD-001",
+   "change": "주문 목록의 결제수단 값을 코드 그대로 표시. 공통코드 명칭 표시 필요",
+   "evidence": "src/main/resources/templates/order/list.html:30",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-ORD-004",
+   "change": "취소 화면 카카오페이 환불 안내 문구 확인",
+   "evidence": "src/main/resources/templates/order/cancel.html:1",
+   "newItem": false
+  },
+  {
+   "kind": "TABLE",
+   "target": "TB_ORDER",
+   "change": "PAYMENT_METHOD CHECK 제약이 CARD, BANK_TRANSFER 만 허용. KAKAO_PAY 추가 시 운영 DB DDL 변경 필요. 승인번호/거래ID 저장 컬럼도 검토(현재 approve 반환값 미저장)",
+   "evidence": "src/main/resources/db/schema.sql:39",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "OrderMapper.insertOrder",
+   "change": "PAYMENT_METHOD 입력값 추가 허용 확인, 승인 거래ID 컬럼 추가 시 INSERT 수정",
+   "evidence": "src/main/resources/mapper/OrderMapper.xml:45",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "OrderMapper.selectOrders",
+   "change": "결제수단 조회 컬럼. 코드 명칭 표시용 조인 검토",
+   "evidence": "src/main/resources/mapper/OrderMapper.xml:16",
+   "newItem": false
+  },
+  {
+   "kind": "CODE",
+   "target": "PAYMENT_METHOD",
+   "change": "공통코드에 KAKAO_PAY/카카오페이 값 추가 (REQ-COM-001)",
+   "evidence": "src/main/resources/db/data.sql:15",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "StatMapper.selectDailySales",
+   "change": "결제수단 구분 없는 합계라 직접 수정 불필요. 카카오페이 취소·정산 금액이 일 매출(BAT-003/004, IF-004)에 반영되는지 회귀 확인",
+   "evidence": "src/main/resources/mapper/StatMapper.xml:19",
+   "newItem": false
+  },
+  {
+   "kind": "NETWORK",
+   "target": "FW-005",
+   "change": "운영 WAS→결제대행사 443 허용. 카카오페이 승인 서버가 기존 PG IP(203.0.113.10)와 다르면 허용 대역 추가 필요",
+   "evidence": "inventory.yaml:257",
+   "newItem": false
+  },
+  {
+   "kind": "NETWORK",
+   "target": "FW-105",
+   "change": "검증 WAS→대행사 테스트 443. 카카오페이 테스트 환경 접속 허용 필요(운영·검증 동시 변경, PCR-2025-046 회고)",
+   "evidence": "inventory.yaml:275",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-01",
+   "change": "신규 jar 배포·재기동 (이중화, 한 대씩)",
+   "evidence": "inventory.yaml:53",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-02",
+   "change": "신규 jar 배포·재기동 (이중화, 한 대씩)",
+   "evidence": "inventory.yaml:61",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "STG-WAS-01",
+   "change": "대행사 테스트 환경 연동 시험",
+   "evidence": "inventory.yaml:102",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-BAT-01",
+   "change": "회계 매출 전송 배치가 같은 서비스 코드 사용. 반영 시 배치 시간대 회피",
+   "evidence": "inventory.yaml:86",
+   "newItem": false
+  }
+ ],
+ "scope": "NEW",
+ "scopeReason": "REQ-ORD-006 은 결제수단을 신용카드·계좌이체로 한정. 카카오페이는 기준선에 없는 신규 결제수단이며 MIN-2025-10 에서 결제수단 추가는 신규 개발(유상), 대행사 연동 공수 별도 산정으로 합의. 선례 PCR-2025-005(네이버페이)도 같은 유형.",
+ "risk": "HIGH",
+ "riskReason": "외부 대행사 신규 연동(승인·취소), 계약 진행 중이라 규격·테스트 환경 일정 불확실(희망일 2026-12-15, 12-21 변경 동결 직전). 운영 DB 제약 변경 필요. 결제·환불 금전 흐름이며 선례 PCR-2025-005 가 HIGH, 11MD, 결함 2건. INC-2025-001 결제 지연 장애 전례. switch default 누락 결함(PCR-2025-004) 재발 가능.",
+ "effortMd": {
+  "min": 9.0,
+  "max": 14.0
+ },
+ "requirements": [
+  "REQ-ORD-006",
+  "REQ-ORD-003",
+  "REQ-ORD-004",
+  "REQ-COM-001",
+  "REQ-PNT-001",
+  "REQ-STA-002",
+  "REQ-OPR-001"
+ ],
+ "tcs": [
+  "TC-ORD-009",
+  "TC-ORD-010",
+  "TC-ORD-005",
+  "TC-ORD-006",
+  "TC-PNT-001",
+  "TC-PNT-002",
+  "TC-COM-001",
+  "TC-OPR-001",
+  "TC-STA-002"
+ ],
+ "interfaces": [
+  "IF-001",
+  "IF-002",
+  "IF-004"
+ ],
+ "batches": [
+  "BAT-003",
+  "BAT-004"
+ ],
+ "incidents": [
+  "INC-2025-001",
+  "INC-2026-009"
+ ],
+ "advisories": [
+  {
+   "id": "ADV-2026-031",
+   "verdict": "UNKNOWN"
+  },
+  {
+   "id": "ADV-2026-012",
+   "verdict": "NOT_AFFECTED"
+  },
+  {
+   "id": "ADV-2025-077",
+   "verdict": "NOT_AFFECTED"
+  }
+ ],
+ "procedures": [
+  "PRC-001",
+  "PRC-002",
+  "PRC-003",
+  "STD-001"
+ ],
+ "questions": [
+  "카카오페이를 기존 결제대행사 경유로 붙이는지, 카카오페이 직접 연동인지, 대행사 계약 완료 시점은 언제인가",
+  "대행사 테스트 환경 제공일과 연동 규격서 전달 일정은 언제인가",
+  "카카오페이 승인·취소 서버 IP 대역과 인증 후 복귀(콜백) URL 은 무엇인가",
+  "부분취소가 필요한가 (IF-002 는 전체 취소만 지원)",
+  "취소·환불 시 포인트 회수와 쿠폰 복원 정책이 카드와 같은가",
+  "희망일 2026-12-15 는 12-21 변경 동결 직전이라 일정 지연 시 2027-01 로 밀림, 수용 가능한가",
+  "결제 승인번호 저장과 정산 보고 요건이 있는가"
+ ]
+}

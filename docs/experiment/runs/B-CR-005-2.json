@@ -1,0 +1,797 @@
+{
+  "id" : "CR-005-20261101-135525-521",
+  "crId" : "CR-005",
+  "mode" : "chat",
+  "specHash" : "b868e60fbc4a87e0",
+  "createdAt" : "2026-11-01 13:55:25",
+  "completedAt" : "2026-11-01 13:57:40",
+  "startedMillis" : 1793508925540,
+  "durationMillis" : 134875,
+  "phase" : "DONE",
+  "completedPhases" : [ "INTAKE", "INTENT", "TRACE", "SCOPE", "ARTIFACT_MAP", "RISK", "EFFORT_BASIS", "IMPROVE", "COHERENCE", "REPORT" ],
+  "cr" : {
+    "crId" : "CR-005",
+    "title" : "카카오페이 결제 추가 요청",
+    "requestDate" : "2026-10-06",
+    "department" : "영업기획팀",
+    "requester" : "가상요청자05",
+    "content" : "결제할 때 카카오페이도 쓸 수 있게 해 주세요. 결제 대행사와 계약은 진행 중입니다. 취소·환불도 똑같이 되어야 합니다.",
+    "reason" : "간편결제 수요 대응",
+    "desiredDate" : "2026-12-15",
+    "urgency" : "상",
+    "attachments" : ""
+  },
+  "intent" : {
+    "changeTypes" : [ "CODE_VALUE_ADD", "EXTERNAL_INTEGRATION", "NETWORK_POLICY" ],
+    "keywords" : [ "결제", "결제수단", "카카오페이", "KAKAOPAY", "PaymentMethod", "PAYMENT_METHOD", "CK_PAYMENT_METHOD", "PaymentGateway", "취소", "환불", "결제대행사", "PG" ],
+    "valueSet" : "PaymentMethod",
+    "newValues" : [ "KAKAOPAY" ],
+    "externalSystems" : [ "카카오페이", "결제대행사(PG)" ],
+    "questions" : [ "결제대행사 계약 진행 중 - 카카오페이 연동 규격·테스트 계정 확정 시점 [확인 필요]", "카카오페이 취소·환불 API 및 부분취소 지원 범위 [확인 필요]", "카카오페이 접속 IP/도메인에 따른 방화벽 정책 추가 필요 여부 [확인 필요]" ]
+  },
+  "trace" : {
+    "impacts" : [ {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/payment/PaymentMethod.java",
+      "change" : "enum 에 KAKAOPAY 값 추가",
+      "evidence" : "src/main/java/com/example/shop/payment/PaymentMethod.java:3",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/payment/PaymentService.java",
+      "change" : "gateway() switch 에 KAKAOPAY 분기 추가 (default 예외 처리로 누락 시 주문 실패), pay/refund 가 카카오페이 대행 경로로 가도록 확인",
+      "evidence" : "src/main/java/com/example/shop/payment/PaymentService.java:27",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+      "change" : "supports() 는 카드·계좌이체 전용으로 유지 (카카오페이 포함하지 않음), 카카오페이는 별도 게이트웨이로 분리",
+      "evidence" : "src/main/java/com/example/shop/payment/CardPaymentGateway.java:12",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/payment/KakaoPayPaymentGateway.java",
+      "change" : "카카오페이 승인(approve)·취소(cancel) 구현 신규 게이트웨이",
+      "evidence" : null,
+      "newItem" : true
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/order/CancelService.java",
+      "change" : "취소 시 paymentService.refund 가 카카오페이 취소를 호출 - 호출 흐름 회귀 확인, 코드 변경은 최소",
+      "evidence" : "src/main/java/com/example/shop/order/CancelService.java:46",
+      "newItem" : false
+    }, {
+      "kind" : "TABLE",
+      "target" : "TB_ORDER",
+      "change" : "CK_PAYMENT_METHOD CHECK 제약에 KAKAOPAY 추가 (운영 DDL 변경)",
+      "evidence" : "src/main/resources/db/schema.sql:39",
+      "newItem" : false
+    }, {
+      "kind" : "CODE",
+      "target" : "PAYMENT_METHOD",
+      "change" : "공통코드에 KAKAOPAY(카카오페이) 추가",
+      "evidence" : "src/main/resources/db/data.sql:14",
+      "newItem" : false
+    }, {
+      "kind" : "SCREEN",
+      "target" : "SCR-ORD-003",
+      "change" : "결제수단 라디오에 카카오페이 항목 추가",
+      "evidence" : "src/main/resources/templates/order/form.html:12",
+      "newItem" : false
+    }, {
+      "kind" : "NETWORK",
+      "target" : "FW-005",
+      "change" : "운영 WAS 에서 카카오페이 승인·취소 접속 대상 허용 여부 확인 및 필요 시 정책 추가 (PG 경유 시 기존 정책 재사용 가능 [확인 필요])",
+      "evidence" : "inventory.yaml:257",
+      "newItem" : false
+    }, {
+      "kind" : "NETWORK",
+      "target" : "FW-105",
+      "change" : "검증 WAS 에서 카카오페이 테스트 접속 허용 (운영과 함께 변경)",
+      "evidence" : "inventory.yaml:275",
+      "newItem" : false
+    } ],
+    "excluded" : [ {
+      "target" : "src/main/java/com/example/shop/order/Order.java",
+      "reason" : "paymentMethod 는 문자열 필드로 값 추가에 코드 변경 없음"
+    }, {
+      "target" : "src/main/java/com/example/shop/order/OrderRequest.java",
+      "reason" : "paymentMethod 문자열 전달만 하며 값 검증 없음"
+    }, {
+      "target" : "src/main/java/com/example/shop/payment/PaymentGateway.java",
+      "reason" : "인터페이스 시그니처 변경 없음 (supports/approve/cancel)"
+    }, {
+      "target" : "sql:OrderMapper.selectOrders",
+      "reason" : "컬럼 값만 조회, 쿼리 변경 없음"
+    }, {
+      "target" : "sql:OrderMapper.insertOrder",
+      "reason" : "컬럼 값만 삽입, 쿼리 변경 없음"
+    }, {
+      "target" : "SCR-ORD-004",
+      "reason" : "취소 화면은 결제수단 무관, 변경 없음"
+    }, {
+      "target" : "SCR-ORD-001",
+      "reason" : "목록은 결제수단 값만 표시, 코드명 매핑 변경 외 수정 없음"
+    } ]
+  },
+  "scope" : {
+    "decision" : "CHANGE",
+    "requirementIds" : [ "REQ-ORD-006", "REQ-COM-001" ],
+    "quotes" : [ {
+      "requirementId" : "REQ-ORD-006",
+      "text" : "결제수단은 신용카드와 계좌이체를 지원한다."
+    }, {
+      "requirementId" : "REQ-COM-001",
+      "text" : "등급·상태·결제수단 등 코드값은 공통코드로 관리한다."
+    } ],
+    "rationale" : "기준선 REQ-ORD-006 은 결제수단을 신용카드·계좌이체로 한정한다. 카카오페이 추가는 이 요구사항 내용의 변경이며 결함 수정이 아니다. 결제수단 코드값은 공통코드로 관리해야 하므로 공통코드·CHECK 제약도 함께 바뀐다. 회의록 합의상 결제수단 추가는 유상이고 대행사 연동 공수는 별도 산정이다. 대행사 계약이 진행 중이라 규격 확정 전 일정 리스크가 있다.",
+    "knowledgeRefs" : [ {
+      "docId" : "MIN-2025-10",
+      "evidence" : "knowledge/minutes/MIN-2025-10.md:15",
+      "quote" : "합의: 결제수단 추가는 신규 개발(유상), 대행사 연동 공수는 별도 산정.",
+      "use" : "결제수단 추가는 유상 합의"
+    }, {
+      "docId" : "CON-MAINT-2025",
+      "evidence" : "knowledge/contracts/CON-MAINT-2025.md:19",
+      "quote" : "③ 외부 기관·대행사 연계 작업의 공수는 상대방 일정과 규격에 따라 별도 협의한다.",
+      "use" : "대행사 연계 공수 별도 협의"
+    }, {
+      "docId" : "PCR-2025-005",
+      "evidence" : "knowledge/past-crs/PCR-2025-005.md:27",
+      "quote" : "대행사 테스트 환경 일정 지연으로 3 MD 대기, 부분취소 규격 차이로 재작업",
+      "use" : "유사 선례 11MD, HIGH 위험"
+    } ]
+  },
+  "improve" : {
+    "suggestions" : [ {
+      "title" : "결제수단 분기 기본값 처리 점검",
+      "detail" : "PaymentService.gateway() 의 switch 는 값마다 분기를 직접 나열하고 default 는 예외를 던진다. KAKAOPAY 분기를 빠뜨리면 주문이 실패한다. 값 추가 때 승인과 취소 양쪽에서 분기와 대행사 매핑을 함께 확인하는 시험을 넣는다. 가능하면 enum 에서 게이트웨이를 찾도록 바꿔 분기 누락을 줄인다."
+    }, {
+      "title" : "취소·환불 규격과 대행사 테스트 환경 선확인",
+      "detail" : "현재 결제 취소 연계(IF-002)는 부분 취소를 지원하지 않는다. 카카오페이 취소 규격 차이로 재작업이 난 선례가 있으므로, 계약 진행 중인 지금 대행사에 취소 규격과 테스트 환경 제공 일정을 먼저 확인한다. 취소는 CancelService 에서 환불을 호출하므로 취소 시험 케이스를 함께 만든다."
+    }, {
+      "title" : "운영·검증 방화벽 동시 반영",
+      "detail" : "카카오페이 접속 대상이 기존 PG 와 다르면 운영(FW-005)과 검증(FW-105) 정책을 같은 날 함께 변경한다. 따로 바꾸면 검증 시험이 지연된 선례가 있다."
+    } ],
+    "knowledgeRefs" : [ {
+      "docId" : "PCR-2025-004",
+      "evidence" : "knowledge/past-crs/PCR-2025-004.md:27",
+      "quote" : "결제수단 switch 분기 기본값 처리 누락으로 무통장 주문이 카드 대행사로 전송된 결함",
+      "use" : "분기 누락 방지"
+    }, {
+      "docId" : "PCR-2025-005",
+      "evidence" : "knowledge/past-crs/PCR-2025-005.md:27",
+      "quote" : "대행사 테스트 환경 일정 지연으로 3 MD 대기, 부분취소 규격 차이로 재작업",
+      "use" : "취소 규격·테스트 환경 선확인"
+    }, {
+      "docId" : "PCR-2025-046",
+      "evidence" : "knowledge/past-crs/PCR-2025-046.md:27",
+      "quote" : "운영과 검증 방화벽을 같이 바꾸지 않아 검증 환경 시험이 하루 지연",
+      "use" : "방화벽 동시 변경"
+    }, {
+      "docId" : "INC-2025-001",
+      "evidence" : "knowledge/incidents/INC-2025-001.md:26",
+      "quote" : "연계 응답 제한 10초·재시도 1회 적용. 결제 관련 변경 시 대행사 테스트 환경 시험 필수.",
+      "use" : "대행사 테스트 환경 시험 필수"
+    } ]
+  },
+  "candidates" : [ {
+    "key" : "sources:src/main/java/com/example/shop/payment/PaymentMethod.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/payment/PaymentMethod.java",
+    "enforced" : true,
+    "evidence" : "src/main/java/com/example/shop/payment/PaymentMethod.java:3",
+    "reasons" : [ "값 집합 정의(PaymentMethod)", "클래스명 일치(payment)", "클래스명 일치(paymentmethod)" ]
+  }, {
+    "key" : "tables:TB_ORDER",
+    "kind" : "TABLE",
+    "target" : "TB_ORDER",
+    "enforced" : true,
+    "evidence" : "src/main/resources/db/schema.sql:39",
+    "reasons" : [ "값 2개 나열 [CARD, BANK_TRANSFER] (CHECK:CK_PAYMENT_METHOD)", "테이블·컬럼 일치(paymentmethod)", "테이블·컬럼 일치(payment_method)" ]
+  }, {
+    "key" : "codes:PAYMENT_METHOD",
+    "kind" : "CODE",
+    "target" : "PAYMENT_METHOD",
+    "enforced" : true,
+    "evidence" : "src/main/resources/db/data.sql:14",
+    "reasons" : [ "값 2개 나열 [CARD, BANK_TRANSFER] (CODE:PAYMENT_METHOD)", "공통코드 그룹 일치(payment)", "공통코드 그룹 일치(paymentmethod)", "공통코드 그룹 일치(payment_method)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+    "enforced" : true,
+    "evidence" : "src/main/java/com/example/shop/payment/CardPaymentGateway.java:12",
+    "reasons" : [ "값 2개 나열 [CARD, BANK_TRANSFER] (CardPaymentGateway#supports)", "클래스명 일치(payment)", "클래스명 일치(paymentgateway)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/payment/PaymentService.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/payment/PaymentService.java",
+    "enforced" : true,
+    "evidence" : "src/main/java/com/example/shop/payment/PaymentService.java:27",
+    "reasons" : [ "값 2개 나열 [CARD, BANK_TRANSFER] (PaymentService#gateway)", "클래스명 일치(payment)" ]
+  }, {
+    "key" : "screens:SCR-ORD-003",
+    "kind" : "SCREEN",
+    "target" : "SCR-ORD-003",
+    "enforced" : true,
+    "evidence" : "src/main/resources/templates/order/form.html:12",
+    "reasons" : [ "값 2개 나열 [CARD, BANK_TRANSFER] (TPL:order/form.html)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/order/CancelService.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/order/CancelService.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/order/CancelService.java:12",
+    "reasons" : [ "클래스명 일치(cancel)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/order/Order.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/order/Order.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/order/Order.java:7",
+    "reasons" : [ "필드명 일치(paymentmethod)", "필드명 일치(payment_method)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/order/OrderRequest.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/order/OrderRequest.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/order/OrderRequest.java:6",
+    "reasons" : [ "필드명 일치(paymentmethod)", "필드명 일치(payment_method)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/payment/PaymentGateway.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/payment/PaymentGateway.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/payment/PaymentGateway.java:5",
+    "reasons" : [ "클래스명 일치(payment)", "클래스명 일치(paymentgateway)" ]
+  }, {
+    "key" : "sql:OrderMapper.selectOrders",
+    "kind" : "SQL",
+    "target" : "OrderMapper.selectOrders",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/OrderMapper.xml:14",
+    "reasons" : [ "SQL 구문·컬럼 일치(paymentmethod)", "SQL 구문·컬럼 일치(payment_method)" ]
+  }, {
+    "key" : "sql:OrderMapper.insertOrder",
+    "kind" : "SQL",
+    "target" : "OrderMapper.insertOrder",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/OrderMapper.xml:43",
+    "reasons" : [ "SQL 구문·컬럼 일치(paymentmethod)", "SQL 구문·컬럼 일치(payment_method)" ]
+  }, {
+    "key" : "screens:SCR-ORD-004",
+    "kind" : "SCREEN",
+    "target" : "SCR-ORD-004",
+    "enforced" : false,
+    "evidence" : "src/main/resources/templates/order/cancel.html:1",
+    "reasons" : [ "화면명 일치(취소)", "템플릿 일치(cancel)" ]
+  }, {
+    "key" : "screens:SCR-ORD-001",
+    "kind" : "SCREEN",
+    "target" : "SCR-ORD-001",
+    "enforced" : false,
+    "evidence" : "src/main/resources/templates/order/list.html:1",
+    "reasons" : [ "템플릿 일치(paymentmethod)", "템플릿 일치(payment_method)", "호출 역추적 OrderController#list → order/list.html" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/order/OrderController.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/order/OrderController.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/order/OrderController.java:46",
+    "reasons" : [ "호출 역추적(src/main/java/com/example/shop/payment/PaymentService.java)", "호출 역추적(src/main/java/com/example/shop/order/CancelService.java)", "호출 역추적(OrderMapper.selectOrders)", "호출 역추적(OrderMapper.insertOrder)" ]
+  }, {
+    "key" : "screens:SCR-ORD-002",
+    "kind" : "SCREEN",
+    "target" : "SCR-ORD-002",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/order/OrderController.java:32",
+    "reasons" : [ "호출 역추적 OrderController#detail → order/detail.html" ]
+  }, {
+    "key" : "network:FW-005",
+    "kind" : "NETWORK",
+    "target" : "FW-005",
+    "enforced" : false,
+    "evidence" : "inventory.yaml:257",
+    "reasons" : [ "방화벽 정책 일치 (결제 승인 요청 (외부 결제대행사 PG))" ]
+  }, {
+    "key" : "network:FW-105",
+    "kind" : "NETWORK",
+    "target" : "FW-105",
+    "enforced" : false,
+    "evidence" : "inventory.yaml:275",
+    "reasons" : [ "방화벽 정책 일치 (결제 승인 시험 (외부 결제대행사 PG 테스트))" ]
+  } ],
+  "evidenceLevels" : {
+    "sources:src/main/java/com/example/shop/payment/PaymentMethod.java" : "L3",
+    "sources:src/main/java/com/example/shop/payment/PaymentService.java" : "L3",
+    "sources:src/main/java/com/example/shop/payment/CardPaymentGateway.java" : "L3",
+    "sources:src/main/java/com/example/shop/payment/KakaoPayPaymentGateway.java" : "NEW",
+    "sources:src/main/java/com/example/shop/order/CancelService.java" : "L3",
+    "tables:TB_ORDER" : "L3",
+    "codes:PAYMENT_METHOD" : "L3",
+    "screens:SCR-ORD-003" : "L3",
+    "network:FW-005" : "L3",
+    "network:FW-105" : "L3"
+  },
+  "artifacts" : {
+    "rule" : "rule-v1",
+    "requirements" : [ "REQ-COM-001", "REQ-ORD-006" ],
+    "screens" : [ "SCR-ORD-003" ],
+    "tcs" : [ "TC-COM-001", "TC-ORD-009", "TC-ORD-010" ],
+    "regressionTcs" : [ "TC-CPN-002", "TC-CPN-003", "TC-MBR-008", "TC-OPR-001", "TC-ORD-003", "TC-ORD-004", "TC-ORD-005", "TC-ORD-006", "TC-ORD-007", "TC-ORD-008", "TC-PNT-001" ],
+    "programs" : [ "PGM-039", "PGM-049", "PGM-051", "PGM-052" ],
+    "infraDocs" : [ "작업계획서·되돌리기(롤백) 계획", "작업 결과 보고서", "구성 목록(sample-infra/inventory.yaml) 갱신" ],
+    "interfaces" : [ {
+      "id" : "IF-001",
+      "name" : "결제 승인",
+      "partner" : "결제대행사(PG)",
+      "method" : "HTTPS REST (JSON) · 실시간",
+      "why" : "프로그램 CardPaymentGateway, 프로그램 PaymentService, 방화벽 FW-005, 방화벽 FW-105",
+      "direct" : true
+    }, {
+      "id" : "IF-002",
+      "name" : "결제 취소",
+      "partner" : "결제대행사(PG)",
+      "method" : "HTTPS REST (JSON) · 실시간",
+      "why" : "프로그램 PaymentService, 프로그램 CancelService, 방화벽 FW-005, 방화벽 FW-105",
+      "direct" : true
+    } ],
+    "batchJobs" : [ ]
+  },
+  "risk" : {
+    "level" : "HIGH",
+    "score" : 14,
+    "factors" : [ {
+      "id" : "IMPACT_BREADTH",
+      "name" : "영향 범위",
+      "score" : 3,
+      "basis" : "영향 항목 10개 (기존 9 + 신규 1)"
+    }, {
+      "id" : "MONEY_LOGIC",
+      "name" : "금액·결제 로직",
+      "score" : 3,
+      "basis" : "금액 관련 대상 포함(payment)"
+    }, {
+      "id" : "DB_STRUCTURE",
+      "name" : "DB 구조 변경",
+      "score" : 2,
+      "basis" : "테이블 신설 0 / 변경 1"
+    }, {
+      "id" : "DATA_MIGRATION",
+      "name" : "데이터 이관",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "CODE_SYNC",
+      "name" : "코드값 동기화",
+      "score" : 2,
+      "basis" : "값 동기화 필수 위치 6곳"
+    }, {
+      "id" : "NEW_COMPONENT",
+      "name" : "신규 구성요소",
+      "score" : 1,
+      "basis" : "신규 구성요소 1개"
+    }, {
+      "id" : "EXTERNAL",
+      "name" : "외부 연계",
+      "score" : 3,
+      "basis" : "외부 연계 [카카오페이, 결제대행사(PG)]"
+    }, {
+      "id" : "ARTIFACT_BURDEN",
+      "name" : "산출물 수정 부담",
+      "score" : 0,
+      "basis" : "수정 산출물 6건"
+    }, {
+      "id" : "SECURITY_SEVERITY",
+      "name" : "보안 심각도",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "SERVICE_DOWNTIME",
+      "name" : "서비스 중단",
+      "score" : 0,
+      "basis" : "운영 서비스 중단 없음 (이중화·전환·신규)"
+    }, {
+      "id" : "PROD_FOOTPRINT",
+      "name" : "운영 서버 작업",
+      "score" : 0,
+      "basis" : "운영 서버 0대 작업"
+    }, {
+      "id" : "ROLLBACK_DIFFICULTY",
+      "name" : "되돌리기 난이도",
+      "score" : 0,
+      "basis" : "같은 버전 안 변경·설정"
+    }, {
+      "id" : "APP_COUPLING",
+      "name" : "앱 결합 변경",
+      "score" : 0,
+      "basis" : "앱과 무관한 구성요소"
+    } ]
+  },
+  "effort" : {
+    "lines" : [ {
+      "item" : "SOURCE src/main/java/com/example/shop/payment/PaymentMethod.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/payment/PaymentService.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/payment/KakaoPayPaymentGateway.java",
+      "type" : "신규",
+      "min" : 0.5,
+      "max" : 1.5
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/order/CancelService.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "TABLE TB_ORDER",
+      "type" : "수정",
+      "min" : 0.3,
+      "max" : 0.8
+    }, {
+      "item" : "CODE PAYMENT_METHOD",
+      "type" : "수정",
+      "min" : 0.1,
+      "max" : 0.2
+    }, {
+      "item" : "SCREEN SCR-ORD-003",
+      "type" : "수정",
+      "min" : 0.3,
+      "max" : 1.0
+    }, {
+      "item" : "NETWORK FW-005",
+      "type" : "수정",
+      "min" : 0.1,
+      "max" : 0.25
+    }, {
+      "item" : "NETWORK FW-105",
+      "type" : "수정",
+      "min" : 0.1,
+      "max" : 0.25
+    }, {
+      "item" : "요구사항 정의서 수정 2건",
+      "type" : "산출물",
+      "min" : 0.1,
+      "max" : 0.3
+    }, {
+      "item" : "화면설계서 수정 1건",
+      "type" : "산출물",
+      "min" : 0.1,
+      "max" : 0.25
+    }, {
+      "item" : "테스트케이스 수정·수행 3건",
+      "type" : "산출물",
+      "min" : 0.15,
+      "max" : 0.3
+    }, {
+      "item" : "회귀 테스트 11건",
+      "type" : "산출물",
+      "min" : 0.55,
+      "max" : 1.1
+    }, {
+      "item" : "연계 시험 IF-001 결제 승인 (상대: 결제대행사(PG))",
+      "type" : "연계",
+      "min" : 0.25,
+      "max" : 0.5
+    }, {
+      "item" : "연계 시험 IF-002 결제 취소 (상대: 결제대행사(PG))",
+      "type" : "연계",
+      "min" : 0.25,
+      "max" : 0.5
+    }, {
+      "item" : "작업계획서·되돌리기 계획·위원회 자료",
+      "type" : "인프라",
+      "min" : 0.25,
+      "max" : 0.5
+    }, {
+      "item" : "작업 결과 보고·구성 목록 갱신",
+      "type" : "인프라",
+      "min" : 0.1,
+      "max" : 0.25
+    } ],
+    "subtotalMin" : 4.15,
+    "subtotalMax" : 10.7,
+    "bufferMin" : 0.1,
+    "bufferMax" : 0.2,
+    "min" : 4.57,
+    "max" : 12.84,
+    "roles" : [ {
+      "id" : "INFRA",
+      "name" : "인프라",
+      "share" : 0.45,
+      "min" : 2.06,
+      "max" : 5.78,
+      "unitPricePerMd" : null
+    }, {
+      "id" : "DEV",
+      "name" : "개발",
+      "share" : 0.2,
+      "min" : 0.91,
+      "max" : 2.57,
+      "unitPricePerMd" : null
+    }, {
+      "id" : "QA",
+      "name" : "테스트",
+      "share" : 0.2,
+      "min" : 0.91,
+      "max" : 2.57,
+      "unitPricePerMd" : null
+    }, {
+      "id" : "PM",
+      "name" : "PM·산출물",
+      "share" : 0.15,
+      "min" : 0.69,
+      "max" : 1.93,
+      "unitPricePerMd" : null
+    } ],
+    "externalCosts" : [ ],
+    "offHours" : {
+      "min" : 0.0,
+      "max" : 0.0,
+      "note" : "운영 서버 작업 없음"
+    },
+    "external" : true,
+    "externalNote" : "외부 연계 작업은 상대 기관 일정·규격에 따라 달라 범위 밖 '별도 협의'로 표기",
+    "basis" : [ "영향 항목 10건을 종류별 단위 MD(가정치)로 합산", "산출물 수정(요구사항 2, 화면설계 1, TC 3)과 회귀 TC 11건 포함", "인터페이스 정의서·배치 목록과 겹치는 연계 2건·배치 0건의 연계 시험·배치 회귀 포함", "관리·버퍼 10~20% 가산 → 참고 범위 4.57~12.84 MD", "외부 연계 작업은 범위 밖 — 별도 협의", "인프라: 서버 0대(운영 0)를 작업 성격(접속 시험)별 단위 MD 로, 검증·작업 문서 포함", "단위값은 가정치이며 팀 경험치로 보정 필요. 금액은 담당자가 계약 단가로 확정", "유사 과거 CR(PRECEDENT): 유사 실적 3건 0.5~11.0 MD (중앙 5.0) — 참고 범위와 같은 수준", "유사 과거 CR 실제 투입 비율(타임시트 16.5 MD): DEV 63% · QA 22% · PM 13% · INFRA 2%" ],
+    "precedents" : {
+      "items" : [ {
+        "docId" : "PCR-2025-005",
+        "title" : "결제수단 네이버페이 연동",
+        "score" : 41.031,
+        "level" : "PRECEDENT",
+        "changeTypes" : [ "CODE_VALUE_ADD", "EXTERNAL_INTEGRATION" ],
+        "actualMd" : 11.0,
+        "risk" : "HIGH",
+        "defectsAfter" : 2,
+        "evidence" : "knowledge/past-crs/PCR-2025-005.md:22",
+        "lessonEvidence" : "knowledge/past-crs/PCR-2025-005.md:27",
+        "lesson" : "대행사 테스트 환경 일정 지연으로 3 MD 대기, 부분취소 규격 차이로 재작업"
+      }, {
+        "docId" : "PCR-2025-004",
+        "title" : "결제수단 무통장입금 추가",
+        "score" : 31.571,
+        "level" : "PRECEDENT",
+        "changeTypes" : [ "CODE_VALUE_ADD" ],
+        "actualMd" : 5.0,
+        "risk" : "MEDIUM",
+        "defectsAfter" : 1,
+        "evidence" : "knowledge/past-crs/PCR-2025-004.md:22",
+        "lessonEvidence" : "knowledge/past-crs/PCR-2025-004.md:27",
+        "lesson" : "결제수단 switch 분기 기본값 처리 누락으로 무통장 주문이 카드 대행사로 전송된 결함"
+      }, {
+        "docId" : "PCR-2025-046",
+        "title" : "결제대행사 접속 IP 추가 허용",
+        "score" : 30.912,
+        "level" : "PRECEDENT",
+        "changeTypes" : [ "NETWORK_POLICY" ],
+        "actualMd" : 0.5,
+        "risk" : "LOW",
+        "defectsAfter" : 0,
+        "evidence" : "knowledge/past-crs/PCR-2025-046.md:22",
+        "lessonEvidence" : "knowledge/past-crs/PCR-2025-046.md:27",
+        "lesson" : "운영과 검증 방화벽을 같이 바꾸지 않아 검증 환경 시험이 하루 지연"
+      } ],
+      "n" : 3,
+      "min" : 0.5,
+      "max" : 11.0,
+      "median" : 5.0,
+      "gap" : "WITHIN",
+      "note" : "유사 실적 3건 0.5~11.0 MD (중앙 5.0) — 참고 범위와 같은 수준",
+      "roleSplit" : {
+        "totalMd" : 16.5,
+        "shares" : {
+          "DEV" : 0.63,
+          "QA" : 0.22,
+          "PM" : 0.13,
+          "INFRA" : 0.02
+        },
+        "crIds" : [ "PCR-2025-005", "PCR-2025-004", "PCR-2025-046" ]
+      }
+    }
+  },
+  "infra" : {
+    "isInfra" : true,
+    "category" : "INFRA",
+    "categoryLabel" : "인프라",
+    "withApp" : true,
+    "nature" : "NETWORK",
+    "natureLabel" : "접속 시험",
+    "severity" : null,
+    "components" : [ ],
+    "appCoupled" : false,
+    "componentTypes" : [ ],
+    "eosPassed" : [ ],
+    "servers" : [ ],
+    "network" : [ {
+      "id" : "FW-005",
+      "isNew" : false,
+      "purpose" : "결제 승인 요청 (외부 결제대행사 PG)",
+      "env" : "PRD",
+      "change" : "운영 WAS 에서 카카오페이 승인·취소 접속 대상 허용 여부 확인 및 필요 시 정책 추가 (PG 경유 시 기존 정책 재사용 가능 [확인 필요])"
+    }, {
+      "id" : "FW-105",
+      "isNew" : false,
+      "purpose" : "결제 승인 시험 (외부 결제대행사 PG 테스트)",
+      "env" : "STG",
+      "change" : "검증 WAS 에서 카카오페이 테스트 접속 허용 (운영과 함께 변경)"
+    } ],
+    "prodServers" : 0,
+    "prodNewServers" : 0,
+    "otherServers" : 0,
+    "stagingTouched" : false,
+    "downtime" : {
+      "required" : false,
+      "minutes" : 0,
+      "servers" : [ ],
+      "note" : "운영 서버 작업 없음"
+    },
+    "externalCosts" : [ ],
+    "majorUpgrade" : false,
+    "dbUpgrade" : false
+  },
+  "schedule" : {
+    "start" : "2026-10-06",
+    "emergency" : false,
+    "mode" : "정기 변경 — 위원회 승인 후 정기 점검 시간",
+    "steps" : [ {
+      "name" : "분석·작업 계획",
+      "fromMin" : "2026-10-06",
+      "toMin" : "2026-10-06",
+      "fromMax" : "2026-10-06",
+      "toMax" : "2026-10-07",
+      "note" : "영향 분석·작업 계획·되돌리기 계획"
+    }, {
+      "name" : "앱 수정·재빌드",
+      "fromMin" : "2026-10-07",
+      "toMin" : "2026-10-07",
+      "fromMax" : "2026-10-08",
+      "toMax" : "2026-10-09",
+      "note" : "개발 2.57 MD ÷ 2명"
+    }, {
+      "name" : "개발·검증 환경 적용",
+      "fromMin" : "2026-10-08",
+      "toMin" : "2026-10-12",
+      "fromMax" : "2026-10-12",
+      "toMax" : "2026-10-19",
+      "note" : "인프라 5.78 MD (운영 작업분 제외) ÷ 1명"
+    }, {
+      "name" : "시험",
+      "fromMin" : "2026-10-13",
+      "toMin" : "2026-10-13",
+      "fromMax" : "2026-10-20",
+      "toMax" : "2026-10-22",
+      "note" : "테스트 2.57 MD ÷ 1명"
+    }, {
+      "name" : "변경관리위원회 승인",
+      "fromMin" : "2026-10-15",
+      "toMin" : "2026-10-15",
+      "fromMax" : "2026-10-29",
+      "toMax" : "2026-10-29",
+      "note" : "정기 위원회 (목요일)"
+    }, {
+      "name" : "운영 반영",
+      "fromMin" : "2026-10-25",
+      "toMin" : "2026-10-25",
+      "fromMax" : "2026-11-08",
+      "toMax" : "2026-11-08",
+      "note" : "정기 점검 일 02:00~05:00"
+    }, {
+      "name" : "운영 반영 후 안정화 관찰",
+      "fromMin" : "2026-10-26",
+      "toMin" : "2026-10-30",
+      "fromMax" : "2026-11-09",
+      "toMax" : "2026-11-13",
+      "note" : "위험도 HIGH → 5영업일"
+    } ],
+    "windows" : [ "2026-10-25" ],
+    "windowsMax" : [ "2026-11-08" ],
+    "windowLabel" : "일 02:00~05:00",
+    "releaseMin" : "2026-10-25",
+    "releaseMax" : "2026-11-08",
+    "completionMin" : "2026-10-30",
+    "completionMax" : "2026-11-13",
+    "calendarDaysMin" : 25,
+    "calendarDaysMax" : 39,
+    "freezeMoved" : false,
+    "desiredDate" : "2026-12-15",
+    "status" : "OK",
+    "note" : "희망 완료일(2026-12-15) 안에 반영 — 운영 반영 2026-10-25 ~ 2026-11-08",
+    "basis" : [ "시작 = 요청일(2026-10-06), 영업일(월~금)만 계산 · 공휴일 미반영(가정)", "단계 기간 = 역할 공수 ÷ 투입 인원 {DEV=2, QA=1, INFRA=1, PM=1} (올림)", "운영 반영 = 변경관리위원회(목요일) 승인 → 사전 공지 3영업일 → 정기 점검 시간 일 02:00~05:00" ]
+  },
+  "context" : {
+    "interfaces" : [ {
+      "id" : "IF-001",
+      "name" : "결제 승인",
+      "partner" : "결제대행사(PG)",
+      "method" : "HTTPS REST (JSON) · 실시간",
+      "why" : "프로그램 CardPaymentGateway, 프로그램 PaymentService, 방화벽 FW-005, 방화벽 FW-105",
+      "direct" : true
+    }, {
+      "id" : "IF-002",
+      "name" : "결제 취소",
+      "partner" : "결제대행사(PG)",
+      "method" : "HTTPS REST (JSON) · 실시간",
+      "why" : "프로그램 PaymentService, 프로그램 CancelService, 방화벽 FW-005, 방화벽 FW-105",
+      "direct" : true
+    } ],
+    "batches" : [ ],
+    "incidentTotal" : 3,
+    "incidents" : [ {
+      "docId" : "INC-2025-001",
+      "title" : "결제 승인 지연으로 주문 실패",
+      "occurred" : "2025-03-14",
+      "severity" : 2,
+      "durationMinutes" : 45,
+      "overlap" : [ "CardPaymentGateway", "PaymentService", "IF-001" ],
+      "lesson" : "연계 응답 제한 10초·재시도 1회 적용. 결제 관련 변경 시 대행사 테스트 환경 시험 필수.",
+      "evidence" : "knowledge/incidents/INC-2025-001.md:26"
+    }, {
+      "docId" : "INC-2026-007",
+      "title" : "동시 주문 시 재고 음수",
+      "occurred" : "2026-01-15",
+      "severity" : 3,
+      "durationMinutes" : 0,
+      "overlap" : [ "SCR-ORD-003" ],
+      "lesson" : "조건부 차감(재고 >= 수량)으로 변경.",
+      "evidence" : "knowledge/incidents/INC-2026-007.md:26"
+    }, {
+      "docId" : "INC-2025-004",
+      "title" : "1회용 쿠폰 중복 사용",
+      "occurred" : "2025-07-09",
+      "severity" : 3,
+      "durationMinutes" : 0,
+      "overlap" : [ "SCR-ORD-003" ],
+      "lesson" : "사용 기록에 유일 제약 추가.",
+      "evidence" : "knowledge/incidents/INC-2025-004.md:26"
+    } ],
+    "advisories" : [ ],
+    "procedures" : [ {
+      "docId" : "PRC-001",
+      "title" : "운영 배포 절차서 (발췌, 가상)",
+      "use" : "운영 반영 순서·확인·되돌리기",
+      "evidence" : "knowledge/procedures/PRC-001.md:10"
+    }, {
+      "docId" : "PRC-002",
+      "title" : "작업계획서·되돌리기 계획 양식 (가상)",
+      "use" : "작업계획서·되돌리기 계획 작성",
+      "evidence" : "knowledge/procedures/PRC-002.md:10"
+    }, {
+      "docId" : "STD-001",
+      "title" : "개발 표준 (발췌, 가상)",
+      "use" : "개발 표준 (코드값·정책값·연계·개인정보)",
+      "evidence" : "knowledge/procedures/STD-001.md:10"
+    } ]
+  },
+  "coherence" : {
+    "warnings" : [ {
+      "code" : "C15",
+      "message" : "같은 곳에서 난 1·2등급 장애 이력 1건 (INC-2025-001, INC-2026-007, INC-2025-004) — 재발 방지 항목을 시험에 넣으세요"
+    } ],
+    "blanks" : 3
+  },
+  "accuracy" : null,
+  "reportPath" : "../runs/B-CR-005-2/work/reports/CR-005-20261101-135525-521.md",
+  "journalPath" : "../runs/B-CR-005-2/work/journal/CR-005-20261101-135525-521.md",
+  "submissions" : 4,
+  "rejections" : { },
+  "rejectionLog" : [ ],
+  "prompts" : {
+    "IMPROVE" : "# IMPROVE — 개선 방향 (참고 의견)\r\n\r\n이번 변경을 하면서 함께 고려할 구조 개선·위험 완화를 1~3개 제안합니다.\r\n제출 형식: `{suggestions: [{title, detail}], knowledgeRefs?}` — 사실(분석 결과)에 근거하고, 비용·일정은 쓰지 않습니다.\r\n- `ripple_similar_crs` 로 유사 과거 CR 의 **회고**(반영 후 결함 원인)를 확인하고, 같은 실수를 막는 제안을 우선합니다. 인용하면 `knowledgeRefs` 에 `evidence`·`quote` 를 그대로 넣습니다.\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-005)\n\n### 하네스 계산 결과\n- 위험도 HIGH (14점) — 점수 높은 요인: 영향 범위 3, 금액·결제 로직 3, DB 구조 변경 2, 코드값 동기화 2, 외부 연계 3\n- 참고 소요 4.57~12.84 MD · 유사 실적 3건 0.5~11.0 MD (중앙 5.0) — 참고 범위와 같은 수준\n\n### 같은 곳에서 난 과거 장애 (재발 방지 — 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n- INC-2025-001 결제 승인 지연으로 주문 실패 (2등급) — `knowledge/incidents/INC-2025-001.md:26` \"연계 응답 제한 10초·재시도 1회 적용. 결제 관련 변경 시 대행사 테스트 환경 시험 필수.\"\n- INC-2026-007 동시 주문 시 재고 음수 (3등급) — `knowledge/incidents/INC-2026-007.md:26` \"조건부 차감(재고 >= 수량)으로 변경.\"\n- INC-2025-004 1회용 쿠폰 중복 사용 (3등급) — `knowledge/incidents/INC-2025-004.md:26` \"사용 기록에 유일 제약 추가.\"\n\n### 영향 받는 외부 연계\n- IF-001 결제 승인 (결제대행사(PG))\n- IF-002 결제 취소 (결제대행사(PG))\n\n### 비슷한 과거 CR 회고 (개선 제안에 반영하고, 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n- PCR-2025-005 결제수단 네이버페이 연동 — `knowledge/past-crs/PCR-2025-005.md:27` \"대행사 테스트 환경 일정 지연으로 3 MD 대기, 부분취소 규격 차이로 재작업\"\n- PCR-2025-004 결제수단 무통장입금 추가 — `knowledge/past-crs/PCR-2025-004.md:27` \"결제수단 switch 분기 기본값 처리 누락으로 무통장 주문이 카드 대행사로 전송된 결함\"\n- PCR-2025-046 결제대행사 접속 IP 추가 허용 — `knowledge/past-crs/PCR-2025-046.md:27` \"운영과 검증 방화벽을 같이 바꾸지 않아 검증 환경 시험이 하루 지연\"\n",
+    "INTENT" : "# INTENT — 의도 해석\n\nCR 요청서(일상어)를 읽고 무엇을 바꾸려는지 정리합니다.\n\n제출 형식\n- `changeTypes`: taxonomy 의 허용 코드값만 (예: CODE_VALUE_ADD, POLICY_VALUE_CHANGE, FIELD_ADD, SCREEN_CHANGE, QUERY_CHANGE, NEW_FEATURE, DEFECT_FIX, EXTERNAL_INTEGRATION, DATA_MIGRATION, TEXT_CHANGE)\n- `keywords`: 업무 용어 + 코드 토큰 (예: \"등급\", \"grade\", \"VIP\")\n- `valueSet`: 코드값 추가면 값 집합 이름 (enum 이름, 예: MemberGrade)\n- `newValues`: 추가할 값\n- `policyConstant` / `newPolicyValue`: 정책값 변경이면 상수 이름과 새 값 (`ripple_find_references` 로 상수 이름 확인)\n- `externalSystems`: 외부 연계 대상\n- `questions`: 요청서만으로 알 수 없어 확인이 필요한 것\n\n인프라·보안 요청(보안 취약점·인증서·TLS·방화벽·버전 업그레이드·서버 증설)이면 추가로\n- `changeTypes` 에 SECURITY_PATCH / INFRA_UPGRADE / INFRA_CONFIG / NETWORK_POLICY / INFRA_CAPACITY 중 해당하는 것\n- `infraComponents`: 바꿀 구성요소 ID — `ripple_get_infra` 로 확인한 ID 만 (없는 ID 는 거부됩니다. 서버 증설처럼 구성요소가 아니면 비워 둠)\n- `environments`: 작업할 환경(DEV·STG·PRD) — 비우면 설치된 모든 환경\n- `severity`: 보안 심각도(CRITICAL·HIGH·MEDIUM·LOW) — 요청서·취약점 공지에 있는 값만. 모르면 null 로 두고 `questions` 에\n- `cves`, `targetVersion`: 요청서에 있으면\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-005)\n\n### 요청서\n- 제목: 카카오페이 결제 추가 요청\n- 내용: 결제할 때 카카오페이도 쓸 수 있게 해 주세요. 결제 대행사와 계약은 진행 중입니다. 취소·환불도 똑같이 되어야 합니다.\n\n### 업무 용어 → 코드 용어 (용어집 검색 결과 — `keywords` 에 코드 용어도 넣으세요)\n- **결제수단**: PaymentMethod, PAYMENT_METHOD, CK_PAYMENT_METHOD, PaymentGateway · 화면 SCR-ORD-003 (`knowledge/glossary/GLS-004.md`)\n- **주문 상태**: OrderStatus, CK_ORDER_STATUS · 화면 SCR-ORD-001, SCR-ORD-002 (`knowledge/glossary/GLS-003.md`)\n- **취소 기한**: CANCEL_LIMIT_DAYS, CancelService, OrderPolicy · 화면 SCR-ORD-004 (`knowledge/glossary/GLS-006.md`)\n\n### 허용 변경유형 (`changeTypes` 는 이 중에서만)\n- `CODE_VALUE_ADD` 코드값 추가 (등급·결제수단 등 값 집합에 값 추가)\n- `POLICY_VALUE_CHANGE` 정책값 변경 (기간·금액·횟수 등 상수)\n- `FIELD_ADD` 항목(컬럼·필드) 추가\n- `SCREEN_CHANGE` 화면 표시·입력 변경\n- `QUERY_CHANGE` 조회 조건·정렬 변경\n- `NEW_FEATURE` 신규 기능\n- `DEFECT_FIX` 결함 수정\n- `EXTERNAL_INTEGRATION` 외부 연계\n- `DATA_MIGRATION` 데이터 이관·재산정\n- `TEXT_CHANGE` 문구 변경\n- `SECURITY_PATCH` 보안 취약점 조치 (같은 메이저 버전 안의 패치·설정 강화)\n- `INFRA_UPGRADE` 인프라 구성요소 메이저 업그레이드·교체 (OS·DB·미들웨어·런타임)\n- `INFRA_CONFIG` 인프라 설정 변경 (TLS·인증서·접속 설정 등)\n- `NETWORK_POLICY` 방화벽·접근 정책 변경\n- `INFRA_CAPACITY` 서버 증설·축소\n\n### 비슷한 과거 CR 의 변경유형 (참고)\n- PCR-2025-005 결제수단 네이버페이 연동 → [CODE_VALUE_ADD, EXTERNAL_INTEGRATION]\n- PCR-2025-046 결제대행사 접속 IP 추가 허용 → [NETWORK_POLICY]\n",
+    "SCOPE" : "# SCOPE — 계약 범위 판정\n\n요구사항 기준선과 비교해 판정합니다.\n\n- IN_SCOPE: 기준선 요구사항을 충족하지 못한 결함 수정 등 — 추가 비용 없음\n- CHANGE: 기준선 요구사항 내용 변경\n- NEW: 기준선에 없는 기능\n\n제출 형식: `{decision, requirementIds, quotes: [{requirementId, text}], rationale, knowledgeRefs?}`\n- IN_SCOPE/CHANGE 는 근거 요구사항 원문 인용이 1건 이상 필요합니다. 인용은 원문의 일부를 **그대로** 복사합니다.\n- NEW 는 관련 요구사항이 없음을 rationale 에 적습니다.\n- 계약 조항(무상 하자보수 범위 등)이나 회의록 합의가 판정에 영향을 주면 `ripple_search_docs` 로 찾아 `knowledgeRefs: [{docId, evidence, quote, use}]` 로 덧붙입니다. `quote` 는 그 줄의 원문 그대로여야 합니다(KNOWLEDGE_QUOTE).\n- 비슷한 과거 CR 의 판정은 `ripple_similar_crs` 로 참고할 수 있습니다. 단, 판정의 주 근거는 기준선 원문입니다.\n- 인프라·보안 요청은 비기능 요구사항(REQ-INF·REQ-SEC·REQ-OPR)과 계약 제8조(보안·인프라 작업)로 판정합니다.\n  보안 패치·설정 강화(같은 메이저 버전)와 기준선 미충족 보안 설정은 IN_SCOPE, 메이저 업그레이드·증설처럼 기준선 구성을 바꾸면 CHANGE 입니다.\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-005)\n\n### 관련 요구사항 기준선 (원문 — 인용은 여기서 **그대로** 복사)\n- **REQ-ORD-006** [주문] 결제수단은 신용카드와 계좌이체를 지원한다.\n- **REQ-ORD-003** [주문] 주문 시 상품 재고를 확인하여 재고가 부족한 상품은 주문할 수 없어야 한다.\n- **REQ-ORD-004** [주문] 주문 후 7일 이내이며 배송이 시작되지 않은 주문은 취소할 수 있다.\n- **REQ-PNT-001** [포인트] 결제 완료 시 등급별 적립률로 포인트를 적립하고, 주문 취소 시 적립 포인트를 회수한다.\n- **REQ-COM-001** [공통] 등급·상태·결제수단 등 코드값은 공통코드로 관리한다.\n- **REQ-MBR-001** [회원] 관리자는 회원 목록을 이름·아이디, 등급, 상태 조건으로 검색하고 20건 단위로 조회할 수 있어야 한다.\n- **REQ-ORD-001** [주문] 관리자는 주문 목록을 주문상태와 주문기간으로 검색할 수 있어야 하며, 최신 주문순으로 20건씩 표시한다.\n목록에 없으면 `ripple_get_requirements` 로 더 찾으세요. 관련 요구사항이 없으면 NEW 입니다.\n\n### 계약 조항 (판정 기준 — 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n- CON-MAINT-2025 `knowledge/contracts/CON-MAINT-2025.md:25` \"① 공지된 보안 취약점의 패치와 설정 강화(같은 메이저 버전 안의 갱신)는 유지보수 범위로 보며, 추가 비용을 청구하지 않는다.\"\n- CON-RATE-2025 `knowledge/contracts/CON-RATE-2025.md:25` \"인증서·라이선스·장비 구매 비용은 단가에 포함하지 않는다(고객사 부담).\"\n- CON-SLA-2025 `knowledge/contracts/CON-SLA-2025.md:20` \"월 가용률 99.5% 이상 (정기 점검 시간 제외)\"\n",
+    "TRACE" : "# TRACE — 영향 추적\n\n1. `ripple_impact_candidates` 로 후보를 받습니다. `enforced: true` 인 **필수 후보**는 반드시 `impacts` 에 넣거나 `excluded` 에 사유를 적습니다.\n2. `ripple_find_references`, `ripple_get_screen`, `ripple_search_code`, `ripple_read_file` 로 후보를 확인하고 빠진 곳을 찾습니다.\n3. 항목 형식: `{kind, target, change, evidence, newItem}`\n   - kind: SOURCE(파일 경로) / SQL(`Mapper.구문id`) / SCREEN(화면ID) / TABLE(테이블명) / CODE(공통코드 그룹)\n   - evidence: `sample-project 기준 경로:줄번호` — 실제 존재하는 줄이어야 합니다.\n   - 새로 만드는 것은 `newItem: true`, evidence 는 null.\n4. 확인 결과 영향이 없으면 `excluded: [{target, reason}]` 로 남깁니다 (찾은 게 없음도 답입니다).\n\n인프라 영향 (운영 환경 `sample-infra`)\n- kind: SERVER(서버 ID, 예 PRD-WAS-01) / COMPONENT(구성요소 ID, 예 TOMCAT_EMBED) / NETWORK(방화벽 정책 ID, 예 FW-005)\n- evidence: **sample-infra 기준** `경로:줄` — `ripple_get_infra` 결과의 evidence 나 `ripple_read_infra_file` 로 확인한 설정 줄\n- 작업할 서버는 환경별로 모두 적습니다(운영·검증·개발). 이중화·중단 시간·일정은 하네스가 계산합니다.\n- 새 서버·새 정책은 `newItem: true`, evidence 는 null.\n- 앱과 묶인 구성요소(JDK·내장 Tomcat·JDBC·DB)는 앱 쪽 수정 위치(예: `pom.xml`)도 SOURCE 로 함께 적습니다.\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-005)\n\n### 정적 분석 그래프 후보 18건 (필수 6건)\n필수 후보는 `impacts` 에 넣거나 `excluded` 에 사유를 적어야 통과합니다. 근거는 아래 `파일:줄` 을 그대로 써도 됩니다.\n\n- **[필수]** `sources:src/main/java/com/example/shop/payment/PaymentMethod.java` — 근거 `src/main/java/com/example/shop/payment/PaymentMethod.java:3` · 값 집합 정의(PaymentMethod)\n- **[필수]** `tables:TB_ORDER` — 근거 `src/main/resources/db/schema.sql:39` · 값 2개 나열 [CARD, BANK_TRANSFER] (CHECK:CK_PAYMENT_METHOD)\n- **[필수]** `codes:PAYMENT_METHOD` — 근거 `src/main/resources/db/data.sql:14` · 값 2개 나열 [CARD, BANK_TRANSFER] (CODE:PAYMENT_METHOD)\n- **[필수]** `sources:src/main/java/com/example/shop/payment/CardPaymentGateway.java` — 근거 `src/main/java/com/example/shop/payment/CardPaymentGateway.java:12` · 값 2개 나열 [CARD, BANK_TRANSFER] (CardPaymentGateway#supports)\n- **[필수]** `sources:src/main/java/com/example/shop/payment/PaymentService.java` — 근거 `src/main/java/com/example/shop/payment/PaymentService.java:27` · 값 2개 나열 [CARD, BANK_TRANSFER] (PaymentService#gateway)\n- **[필수]** `screens:SCR-ORD-003` — 근거 `src/main/resources/templates/order/form.html:12` · 값 2개 나열 [CARD, BANK_TRANSFER] (TPL:order/form.html)\n- `sources:src/main/java/com/example/shop/order/CancelService.java` — 근거 `src/main/java/com/example/shop/order/CancelService.java:12` · 클래스명 일치(cancel)\n- `sources:src/main/java/com/example/shop/order/Order.java` — 근거 `src/main/java/com/example/shop/order/Order.java:7` · 필드명 일치(paymentmethod)\n- `sources:src/main/java/com/example/shop/order/OrderRequest.java` — 근거 `src/main/java/com/example/shop/order/OrderRequest.java:6` · 필드명 일치(paymentmethod)\n- `sources:src/main/java/com/example/shop/payment/PaymentGateway.java` — 근거 `src/main/java/com/example/shop/payment/PaymentGateway.java:5` · 클래스명 일치(payment)\n- `sql:OrderMapper.selectOrders` — 근거 `src/main/resources/mapper/OrderMapper.xml:14` · SQL 구문·컬럼 일치(paymentmethod)\n- `sql:OrderMapper.insertOrder` — 근거 `src/main/resources/mapper/OrderMapper.xml:43` · SQL 구문·컬럼 일치(paymentmethod)\n- `screens:SCR-ORD-004` — 근거 `src/main/resources/templates/order/cancel.html:1` · 화면명 일치(취소)\n- `screens:SCR-ORD-001` — 근거 `src/main/resources/templates/order/list.html:1` · 템플릿 일치(paymentmethod)\n\n인프라 후보(servers·components·network)의 근거는 **sample-infra 기준** 경로입니다 (`inventory.yaml:줄`, `config/...:줄`).\n\n### 비슷한 과거 CR 회고 (같은 실수를 막으세요)\n- PCR-2025-005 결제수단 네이버페이 연동 — `knowledge/past-crs/PCR-2025-005.md:27` \"대행사 테스트 환경 일정 지연으로 3 MD 대기, 부분취소 규격 차이로 재작업\"\n- PCR-2025-004 결제수단 무통장입금 추가 — `knowledge/past-crs/PCR-2025-004.md:27` \"결제수단 switch 분기 기본값 처리 누락으로 무통장 주문이 카드 대행사로 전송된 결함\"\n- PCR-2025-046 결제대행사 접속 IP 추가 허용 — `knowledge/past-crs/PCR-2025-046.md:27` \"운영과 검증 방화벽을 같이 바꾸지 않아 검증 환경 시험이 하루 지연\"\n"
+  },
+  "review" : null
+}

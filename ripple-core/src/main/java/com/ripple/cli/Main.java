@@ -113,6 +113,19 @@ public final class Main {
                 System.out.println("Ripple 대시보드: http://127.0.0.1:" + actual + "  (종료: Ctrl+C)");
                 Thread.currentThread().join();
             }
+            case "tool" -> {
+                // 한 번에 도구 하나 호출 — 세션은 work/sessions 에 저장되어 다음 호출로 이어진다 (실측 실험·스크립트용)
+                if (args.isEmpty()) {
+                    throw new IllegalArgumentException("사용법: ripple tool <도구 이름> ['{json}' | @파일.json]");
+                }
+                String name = args.remove(0);
+                String raw = args.isEmpty() ? "{}" : String.join(" ", args);
+                if (raw.startsWith("@")) {
+                    raw = Files.readString(Path.of(raw.substring(1)), StandardCharsets.UTF_8);
+                }
+                new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8)
+                        .println(Json.pretty(new RippleTools(engine, "chat").call(name, Json.MAPPER.readTree(raw))));
+            }
             case "api" -> {
                 if (args.isEmpty()) {
                     throw new IllegalArgumentException("사용법: ripple api CR-001");
@@ -197,6 +210,7 @@ public final class Main {
                   manifest [--write]   스펙 매니페스트 지문 확인/갱신
                   dashboard [--port N] 대시보드 웹 화면 (기본 http://127.0.0.1:8787)
                   mcp                  MCP stdio 서버 (채팅 모드, API 키 불필요)
+                  tool <도구> [json]   도구 하나 호출 (세션은 저장되어 이어짐)
                   api CR-001           API 모드 자동 실행 (환경변수 ANTHROPIC_API_KEY)
                 """.formatted(VERSION));
     }

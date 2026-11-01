@@ -1,0 +1,185 @@
+{
+ "crId": "CR-001",
+ "startedAt": 1793508343,
+ "finishedAt": 1793508395,
+ "changeTypes": [
+  "CODE_VALUE_ADD",
+  "POLICY_VALUE_CHANGE",
+  "SCREEN_CHANGE",
+  "QUERY_CHANGE",
+  "DATA_MIGRATION"
+ ],
+ "externalSystems": [],
+ "impacts": [
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/member/MemberGrade.java",
+   "change": "enum 에 VIP(\"VIP\") 값 추가 (GOLD 다음)",
+   "evidence": "src/main/java/com/example/shop/member/MemberGrade.java:4",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/member/GradeService.java",
+   "change": "VIP_THRESHOLD(3,000,000) 상수 추가, calculateGrade 에 VIP 분기 추가(초과/이상 확인 필요)",
+   "evidence": "src/main/java/com/example/shop/member/GradeService.java:19",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/member/GradeService.java",
+   "change": "remainingToNextGrade switch: GOLD 는 VIP 까지 남은 금액으로 변경, VIP case 추가(0). 누락 시 IllegalStateException",
+   "evidence": "src/main/java/com/example/shop/member/GradeService.java:30",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/discount/DiscountPolicy.java",
+   "change": "gradeDiscountRate switch 에 VIP 7% 추가 (누락 시 default 0%)",
+   "evidence": "src/main/java/com/example/shop/discount/DiscountPolicy.java:11",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/point/PointService.java",
+   "change": "earnRate switch 에 VIP 5% 추가 (누락 시 default 0%)",
+   "evidence": "src/main/java/com/example/shop/point/PointService.java:18",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/order/OrderService.java",
+   "change": "등급 할인 호출부 — 코드 수정 없음, 회귀 확인 대상",
+   "evidence": "src/main/java/com/example/shop/order/OrderService.java:67",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/admin/AdminController.java",
+   "change": "등급 재산정 수동 실행 API — 수정 없음, 반영 후 일괄 재산정 실행 경로",
+   "evidence": "src/main/java/com/example/shop/admin/AdminController.java:24",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "StatMapper.selectGradeStats",
+   "change": "등급명 CASE 에 VIP 추가, ORDER BY M.GRADE 가 문자순이라 VIP 위치/정렬 순서 정리 필요",
+   "evidence": "src/main/resources/mapper/StatMapper.xml:6",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "MemberMapper.updateGrade",
+   "change": "수정 없음(값만 VIP 로 들어감) — CHECK 제약 변경 선행 필요",
+   "evidence": "src/main/resources/mapper/MemberMapper.xml:59",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "MemberMapper.selectAllActive",
+   "change": "월 배치 재산정 조회 대상 — VIP 반영 후 수행시간 점검",
+   "evidence": "src/main/resources/mapper/MemberMapper.xml:1",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-MBR-001",
+   "change": "검색 조건 등급 select 에 VIP 옵션 추가, 목록은 grade.label 로 표시",
+   "evidence": "src/main/resources/templates/member/list.html:9",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-MBR-002",
+   "change": "등급 배지 th:switch 에 VIP case 및 badge-vip 스타일 추가 (누락 시 배지 공백, 과거 다이아 결함 동일 유형)",
+   "evidence": "src/main/resources/templates/member/detail.html:13",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-MBR-003",
+   "change": "등급 선택 option 에 VIP 추가, 안내 문구 확인",
+   "evidence": "src/main/resources/templates/member/form.html:14",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-STA-001",
+   "change": "등급별 통계 표에 VIP 행 표시(쿼리 결과 반영), 화면 자체 수정은 확인 수준",
+   "evidence": "src/main/resources/templates/stat/dashboard.html:11",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-ORD-003",
+   "change": "혜택 안내 문구 '실버 3%, 골드 5%' 에 VIP 7% 추가 및 적립률 안내 확인",
+   "evidence": "src/main/resources/templates/order/form.html:17",
+   "newItem": false
+  },
+  {
+   "kind": "TABLE",
+   "target": "TB_MEMBER",
+   "change": "GRADE CHECK 제약(CK_MEMBER_GRADE)에 VIP 추가, 운영 DB ALTER 스크립트 및 대상 회원 등급 일괄 갱신",
+   "evidence": "src/main/resources/db/schema.sql:14",
+   "newItem": false
+  },
+  {
+   "kind": "CODE",
+   "target": "MEMBER_GRADE",
+   "change": "공통코드에 VIP 행 추가 (정렬 4)",
+   "evidence": "src/main/resources/db/data.sql:5",
+   "newItem": false
+  }
+ ],
+ "scope": "CHANGE",
+ "scopeReason": "REQ-MBR-004 는 등급을 브론즈·실버·골드 3단계로 규정, REQ-MBR-005 는 30만/100만원 기준, REQ-MBR-006 은 등급별 할인·적립률을 규정하므로 VIP 신설은 기준선 내용 변경이다. MIN-2025-07 에서 '등급 체계 변경은 기준선 요구사항 변경(유상)' 으로 합의했고 CON-MAINT-2025 제6조①에 해당한다. 과거 PCR-2025-001(다이아 신설)도 같은 유형.",
+ "risk": "HIGH",
+ "riskReason": "등급 값이 enum·switch 3곳·통계 SQL CASE·화면 4곳·CHECK 제약·공통코드에 하드코딩되어 한 곳만 빠져도 오동작(할인·적립 0%, 배지 공백, 남은 금액 예외, INSERT/UPDATE CHECK 위반). 유사 PCR-2025-001 이 9.5MD, 사후 HIGH, 결함 2건. 기존 회원 일괄 재산정(데이터 이행)과 BAT-001 시간 초과 이력(INC-2025-003)도 있음. 희망일 11/30 긴급도 상.",
+ "effortMd": {
+  "min": 8.0,
+  "max": 11.0
+ },
+ "requirements": [
+  "REQ-MBR-004",
+  "REQ-MBR-005",
+  "REQ-MBR-006",
+  "REQ-MBR-001",
+  "REQ-MBR-002",
+  "REQ-MBR-003",
+  "REQ-STA-001",
+  "REQ-PNT-001",
+  "REQ-COM-001"
+ ],
+ "tcs": [
+  "TC-MBR-002",
+  "TC-MBR-003",
+  "TC-MBR-004",
+  "TC-MBR-007",
+  "TC-MBR-008",
+  "TC-PNT-001",
+  "TC-STA-001"
+ ],
+ "interfaces": [],
+ "batches": [
+  "BAT-001"
+ ],
+ "incidents": [
+  "INC-2025-003",
+  "INC-2025-002"
+ ],
+ "advisories": [],
+ "procedures": [
+  "PRC-001",
+  "PRC-002",
+  "PRC-003",
+  "STD-001"
+ ],
+ "questions": [
+  "VIP 기준 '누적 구매 300만원 넘는' 이 초과인지 이상인지, 누적 주문금액(TOTAL_ORDER_AMOUNT) 기준이 맞는지(취소 제외 여부 포함)?",
+  "반영 시점에 기존 회원(현재 골드 중 300만원 이상)을 즉시 VIP 로 올릴지, 다음 월 1일 배치에서 반영할지?",
+  "VIP 도 매월 재산정 시 강등될 수 있는지, 강등 회원 사전 고지가 필요한지(PCR-2025-013 사례)?",
+  "통계 화면 등급 표시 순서와 VIP 배지 디자인(색상)은 어떻게 할지?",
+  "회원 등록/수정 화면에서 관리자가 VIP 를 수동 지정할 수 있어야 하는지?",
+  "등급별 혜택 안내 문구(주문서) 외에 쿠폰·프로모션 등 다른 VIP 혜택 연동이 있는지?"
+ ]
+}

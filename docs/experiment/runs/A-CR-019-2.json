@@ -1,0 +1,237 @@
+{
+ "crId": "CR-019",
+ "startedAt": 1793508530,
+ "finishedAt": 1793508578,
+ "changeTypes": [
+  "INFRA_UPGRADE",
+  "DATA_MIGRATION"
+ ],
+ "externalSystems": [
+  "회계 시스템(SFTP, IF-004 원천 배치 BAT-003/004 이 DB 의존)"
+ ],
+ "impacts": [
+  {
+   "kind": "COMPONENT",
+   "target": "MYSQL57",
+   "change": "MySQL 5.7.42 -> 8.0 메이저 업그레이드 (5.7 지원 종료 2023-10, ADV-2025-077)",
+   "evidence": "sample-infra/inventory.yaml:219",
+   "newItem": false
+  },
+  {
+   "kind": "COMPONENT",
+   "target": "MYSQL_JDBC",
+   "change": "JDBC 드라이버 5.1.49 -> 8.x(mysql-connector-j) 교체. 8.0 기본 인증 caching_sha2 를 5.1 이 지원하지 못함. driver-class com.mysql.jdbc.Driver -> com.mysql.cj.jdbc.Driver, 접속 URL(useSSL, 서버 타임존 등) 조정",
+   "evidence": "sample-infra/inventory.yaml:208",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-DB-01",
+   "change": "운영 주 DB 업그레이드(dump/복원 또는 in-place), 단독 구성이라 전환 중 중단",
+   "evidence": "sample-infra/inventory.yaml:69",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-DB-02",
+   "change": "운영 대기 DB 를 먼저 업그레이드 후 복제 정상 확인 및 전환(5.7 -> 8.0 복제 방향 주의)",
+   "evidence": "sample-infra/inventory.yaml:78",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "STG-DB-01",
+   "change": "검증 DB 업그레이드 및 운영 규모 사본 리허설 2회",
+   "evidence": "sample-infra/inventory.yaml:110",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "DEV-ALL-01",
+   "change": "개발 올인원 서버 DB·JDBC 업그레이드",
+   "evidence": "sample-infra/inventory.yaml:118",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-01",
+   "change": "JDBC 드라이버 jar 교체·설정 변경 후 재기동(이중화, 한 대씩)",
+   "evidence": "sample-infra/inventory.yaml:53",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-02",
+   "change": "JDBC 드라이버 jar 교체·설정 변경 후 재기동(이중화, 한 대씩)",
+   "evidence": "sample-infra/inventory.yaml:61",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "STG-WAS-01",
+   "change": "JDBC 드라이버 교체 및 시험",
+   "evidence": "sample-infra/inventory.yaml:102",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-BAT-01",
+   "change": "배치 서버 JDBC 교체. 단독 구성이라 배치 없는 시간대 작업(BAT-001~004 일정 회피)",
+   "evidence": "sample-infra/inventory.yaml:86",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "sample-infra/config/db/my.cnf",
+   "change": "8.0 에서 제거된 query_cache_type/query_cache_size 삭제(남기면 기동 실패), default_authentication_plugin·collation(utf8mb4_general_ci 유지 여부)·sql_mode 재검토",
+   "evidence": "sample-infra/config/db/my.cnf:8",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "sample-infra/config/was/application-prd.yml",
+   "change": "driver-class-name 및 JDBC URL 변경 (useSSL=false, allowPublicKeyRetrieval, serverTimezone 등)",
+   "evidence": "sample-infra/config/was/application-prd.yml:4",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "sample-infra/config/was/shop-web.service",
+   "change": "classpath 의 mysql-connector-java-5.1.49.jar 를 8.x jar 로 교체",
+   "evidence": "sample-infra/config/was/shop-web.service:9",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/application.yml",
+   "change": "로컬/테스트 H2 MODE=MySQL 이라 8.0 호환성을 검증하지 못함. 8.0 테스트 DB(Testcontainers 등) 또는 설정 보강 검토",
+   "evidence": "src/main/resources/application.yml:3",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "pom.xml",
+   "change": "앱 빌드에 MySQL 드라이버 의존성이 없음(H2만). 8.x 드라이버 의존 관리 여부 결정 필요",
+   "evidence": "pom.xml:34",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "StatMapper.selectGradeStats",
+   "change": "8.0 기본 ONLY_FULL_GROUP_BY 하에서 GROUP BY M.GRADE + CASE 표현식 동작·정렬 결과 회귀 확인",
+   "evidence": "src/main/resources/mapper/StatMapper.xml:5",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "StatMapper.selectDailySales",
+   "change": "CAST(ORDERED_AT AS DATE) GROUP BY/ORDER BY 별칭, LIMIT 30 - 8.0 에서 실행 계획·결과 확인 (BAT-003/004 원천)",
+   "evidence": "src/main/resources/mapper/StatMapper.xml:19",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "MemberMapper.selectMembers(LIMIT/OFFSET 페이징)",
+   "change": "전 매퍼 SQL 8.0 호환 점검(예약어·sql_mode·실행 계획). 페이징 SQL 우선 확인",
+   "evidence": "src/main/resources/mapper/MemberMapper.xml:28",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "OrderMapper.selectOrders(LIMIT/OFFSET 페이징)",
+   "change": "전 매퍼 SQL 8.0 호환 점검 및 운영 규모 실행 계획 확인(STD-001)",
+   "evidence": "src/main/resources/mapper/OrderMapper.xml:21",
+   "newItem": false
+  },
+  {
+   "kind": "TABLE",
+   "target": "TB_ORDER",
+   "change": "운영 데이터 마이그레이션 후 건수·금액 정합성 검증, TIMESTAMP/NO_ZERO_DATE 값 점검 (최대 테이블)",
+   "evidence": "src/main/resources/db/schema.sql:27",
+   "newItem": false
+  },
+  {
+   "kind": "TABLE",
+   "target": "TB_MEMBER",
+   "change": "마이그레이션 정합성·문자셋(utf8mb4) 검증",
+   "evidence": "src/main/resources/db/schema.sql:3",
+   "newItem": false
+  },
+  {
+   "kind": "NETWORK",
+   "target": "FW-004",
+   "change": "WAS -> DB 3306: 신규 DB 호스트로 교체 시에만 변경, in-place 면 변경 없음 확인",
+   "evidence": "sample-infra/inventory.yaml:251",
+   "newItem": false
+  },
+  {
+   "kind": "NETWORK",
+   "target": "FW-006",
+   "change": "배치 -> DB 3306: 위와 동일",
+   "evidence": "sample-infra/inventory.yaml:263",
+   "newItem": false
+  }
+ ],
+ "scope": "CHANGE",
+ "scopeReason": "REQ-INF-003 이 데이터베이스를 MySQL 5.7 로 규정. 8.0 전환은 기준선 구성 변경. CON-MAINT-2025 제8조 2항(DB 메이저 업그레이드는 변경, 별도 협의), MIN-2026-06 합의(메이저 업그레이드는 유상), 5.7 지원 종료는 ADV-2025-077. 야간·휴일 작업 할증(제8조 5항) 적용",
+ "risk": "HIGH",
+ "riskReason": "운영 DB 메이저 업그레이드. 선례 PCR-2025-047(5.6->5.7, 14MD, HIGH, 결함 2건, 리허설 1회로 반영 지연). 운영 DB 주 서버 단독(group null)이라 전환 시 서비스 중단. JDBC 5.1 이 8.0 인증 방식 미지원. query_cache 제거로 my.cnf 그대로면 기동 실패. 개발 H2 로는 호환성 검증 불가. 일정: CAB 목요일 승인 후 일요일 02:00~05:00 점검창, 12/21~1/4 변경 동결 전 12/20 까지 반영 필요(보안 점검 S-02 기한 2026-12-31)",
+ "effortMd": {
+  "min": 14.0,
+  "max": 20.0
+ },
+ "requirements": [
+  "REQ-INF-003",
+  "REQ-INF-001",
+  "REQ-INF-002",
+  "REQ-STA-001",
+  "REQ-STA-002"
+ ],
+ "tcs": [
+  "TC-INF-003",
+  "TC-INF-001",
+  "TC-INF-002",
+  "TC-STA-001",
+  "TC-STA-002",
+  "TC-MBR-007"
+ ],
+ "interfaces": [
+  "IF-004"
+ ],
+ "batches": [
+  "BAT-001",
+  "BAT-002",
+  "BAT-003",
+  "BAT-004"
+ ],
+ "incidents": [
+  "INC-2025-005"
+ ],
+ "advisories": [
+  {
+   "id": "ADV-2025-077",
+   "verdict": "AFFECTED"
+  },
+  {
+   "id": "ADV-2026-012",
+   "verdict": "NOT_AFFECTED"
+  },
+  {
+   "id": "ADV-2026-031",
+   "verdict": "NOT_AFFECTED"
+  }
+ ],
+ "procedures": [
+  "PRC-001",
+  "PRC-002",
+  "PRC-003",
+  "STD-001"
+ ],
+ "questions": [
+  "운영 점검창(일요일 02:00~05:00) 안에 전환 가능한 중단 허용 시간은 얼마인가? 12/21 이후 변경 동결 전 반영 일정에 동의하는가?",
+  "in-place 업그레이드와 신규 서버 마이그레이션 중 어느 방식인가(FW 변경 여부)?",
+  "운영 규모 사본 DB 와 리허설 환경을 제공받을 수 있는가?",
+  "JDBC 드라이버 8.x 교체 포함에 동의하는가(별도 변경 아님)? 5.1 로는 8.0 인증 불가",
+  "8.0 업그레이드는 유상 변경(제8조 2항)이며 야간 할증 50% 적용에 동의하는가?"
+ ]
+}

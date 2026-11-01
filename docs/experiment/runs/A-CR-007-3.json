@@ -1,0 +1,114 @@
+{
+ "crId": "CR-007",
+ "startedAt": 1793508680,
+ "finishedAt": 1793508705,
+ "changeTypes": [
+  "FIELD_ADD",
+  "QUERY_CHANGE",
+  "SCREEN_CHANGE"
+ ],
+ "externalSystems": [],
+ "impacts": [
+  {
+   "kind": "TABLE",
+   "target": "TB_NOTICE",
+   "change": "상단 고정 여부 컬럼(PINNED_YN CHAR(1) DEFAULT 'N' NOT NULL) 추가, 기존 데이터 N 처리, 테이블정의서 갱신",
+   "evidence": "src/main/resources/db/schema.sql:75",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "NoticeMapper.selectNotices",
+   "change": "ORDER BY 를 PINNED_YN DESC, CREATED_AT DESC 로 변경, 조회 컬럼에 PINNED_YN 추가",
+   "evidence": "src/main/resources/mapper/NoticeMapper.xml:5",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "NoticeMapper.insertNotice",
+   "change": "INSERT 컬럼·값에 PINNED_YN 추가",
+   "evidence": "src/main/resources/mapper/NoticeMapper.xml:17",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "NoticeMapper.selectNotice",
+   "change": "상세 조회 컬럼에 PINNED_YN 추가(선택)",
+   "evidence": "src/main/resources/mapper/NoticeMapper.xml:11",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/notice/Notice.java",
+   "change": "pinned 필드와 getter/setter 추가",
+   "evidence": "src/main/java/com/example/shop/notice/Notice.java:11",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/notice/NoticeController.java",
+   "change": "등록 폼 바인딩에 상단 고정 값 반영(체크박스 미체크 시 N 기본값)",
+   "evidence": "src/main/java/com/example/shop/notice/NoticeController.java:38",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/notice/NoticeService.java",
+   "change": "등록·목록 로직 확인, 고정 값 기본 처리",
+   "evidence": "src/main/java/com/example/shop/notice/NoticeService.java:23",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/notice/NoticeMapper.java",
+   "change": "시그니처 변경 없음(확인만)",
+   "evidence": "src/main/java/com/example/shop/notice/NoticeMapper.java:9",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-NTC-002",
+   "change": "등록 화면에 '상단 고정' 체크박스 추가",
+   "evidence": "src/main/resources/templates/notice/form.html:10",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-NTC-001",
+   "change": "목록 화면에 고정 공지 표시(아이콘·배지) 및 정렬 반영",
+   "evidence": "src/main/resources/templates/notice/list.html:10",
+   "newItem": false
+  }
+ ],
+ "scope": "CHANGE",
+ "scopeReason": "REQ-NTC-001 은 공지 목록을 작성일 최신순으로 표시하도록 정함. 상단 고정은 이 정렬 규칙을 바꾸고 REQ-NTC-002 의 등록 입력 항목(제목·작성자·내용)에도 항목을 더하므로 기준선 내용 변경. 유사 과거 CR PCR-2025-029(공지 예약 게시)도 유상 처리.",
+ "risk": "LOW",
+ "riskReason": "공지 모듈 안에서 끝나는 소규모 변경. 외부 연계·배치 없음. 컬럼 추가는 기본값 N 이라 기존 데이터 영향 적음. 유사 과거 CR 은 LOW. 주의점은 고정 개수 제한 없음, 정렬 변경에 따른 TC-NTC-001 회귀.",
+ "effortMd": {
+  "min": 2.0,
+  "max": 3.5
+ },
+ "requirements": [
+  "REQ-NTC-001",
+  "REQ-NTC-002"
+ ],
+ "tcs": [
+  "TC-NTC-001",
+  "TC-NTC-002"
+ ],
+ "interfaces": [],
+ "batches": [],
+ "incidents": [],
+ "advisories": [],
+ "procedures": [
+  "PRC-001",
+  "PRC-003"
+ ],
+ "questions": [
+  "고정 공지 개수 제한이 있는지(여러 건 고정 시 고정끼리 정렬 기준은 최신순으로 할지)",
+  "고정 해제·기간 지정(만료일) 필요 여부 및 등록 후 수정 화면 필요 여부(현재 수정 기능 없음)",
+  "고정 공지 목록 표시 방식(아이콘·배지·배경색) 확인",
+  "'상단 고정'을 관리자만 쓸 수 있게 할지(현재 권한 구분 없음)",
+  "변경 범위(CHANGE) 유상 협의 동의 여부와 희망일 2026-11-30 확정(변경 동결 12/21 이전이라 일정은 가능)"
+ ]
+}

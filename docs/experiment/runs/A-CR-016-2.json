@@ -1,0 +1,119 @@
+{
+ "crId": "CR-016",
+ "startedAt": 1793508530,
+ "finishedAt": 1793508563,
+ "changeTypes": [
+  "SECURITY_PATCH"
+ ],
+ "externalSystems": [],
+ "impacts": [
+  {
+   "kind": "SOURCE",
+   "target": "pom.xml",
+   "change": "spring-boot-starter-parent 3.2.5 -> 3.2.6 이상(내장 Tomcat 10.1.25 이상)으로 상향. 같은 메이저 패치. 의존 라이브러리(MyBatis 3.0.3 등) 호환 확인",
+   "evidence": "pom.xml:9",
+   "newItem": false
+  },
+  {
+   "kind": "COMPONENT",
+   "target": "TOMCAT_EMBED",
+   "change": "내장 Tomcat 10.1.20 -> 10.1.25 이상 (영향 범위 10.1.0~10.1.24)",
+   "evidence": "inventory.yaml:196",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-01",
+   "change": "새 shop.jar 배포·재기동 (이중화 한 대씩, 무중단)",
+   "evidence": "inventory.yaml:53",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-02",
+   "change": "새 shop.jar 배포·재기동 (이중화 한 대씩, 무중단)",
+   "evidence": "inventory.yaml:61",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-BAT-01",
+   "change": "shop-batch 도 같은 pom.xml 로 재빌드·배포. 단독 서버라 배치(BAT-001~004) 없는 시간대에 작업",
+   "evidence": "inventory.yaml:86",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "STG-WAS-01",
+   "change": "검증 환경 먼저 반영 후 전체 화면 회귀·스모크·취약점 재점검",
+   "evidence": "inventory.yaml:102",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "DEV-ALL-01",
+   "change": "개발 환경 빌드·시험 반영",
+   "evidence": "inventory.yaml:118",
+   "newItem": false
+  }
+ ],
+ "scope": "IN_SCOPE",
+ "scopeReason": "REQ-SEC-002(심각도 높음 이상 취약점은 정기 점검 또는 긴급 절차로 조치)에 해당. 같은 메이저(3.2.x) 패치라 계약 제8조①에 따라 유지보수 범위, 추가 비용 없음. REQ-INF-002의 'Spring Boot 3.2' 기준선 안에 있음. 과거 PCR-2025-043 동일 유형.",
+ "risk": "MEDIUM",
+ "riskReason": "CVSS 9.8이라 긴급도는 높으나 같은 메이저 패치로 코드 변경 없음. 위험 요인은 재빌드 후 전체 회귀 누락(PCR-2025-043 회고), 배치 서버 단독 구성과 배치 시간 겹침(INC-2025-003·005·2026-009 재발 방지: 점검 시간 외 배치 재실행 금지, BAT-004는 BAT-003 완료 후). 되돌리기는 직전 jar 로 가능.",
+ "effortMd": {
+  "min": 2.5,
+  "max": 3.5
+ },
+ "requirements": [
+  "REQ-SEC-002",
+  "REQ-INF-002"
+ ],
+ "tcs": [
+  "TC-SEC-002",
+  "TC-INF-001",
+  "TC-INF-002",
+  "TC-OPR-001"
+ ],
+ "interfaces": [
+  "IF-001",
+  "IF-002",
+  "IF-003",
+  "IF-004"
+ ],
+ "batches": [
+  "BAT-001",
+  "BAT-002",
+  "BAT-003",
+  "BAT-004"
+ ],
+ "incidents": [
+  "INC-2025-005",
+  "INC-2025-003",
+  "INC-2026-009"
+ ],
+ "advisories": [
+  {
+   "id": "ADV-2026-031",
+   "verdict": "AFFECTED"
+  },
+  {
+   "id": "ADV-2026-012",
+   "verdict": "NOT_AFFECTED"
+  },
+  {
+   "id": "ADV-2025-077",
+   "verdict": "NOT_AFFECTED"
+  }
+ ],
+ "procedures": [
+  "PRC-001",
+  "PRC-002",
+  "STD-001"
+ ],
+ "questions": [
+  "희망일 10/23(이번 주)은 정기 점검(일요일 02:00~05:00)보다 빠르다. 보안 긴급(CRITICAL)로 CAB 긴급 승인 후 평일 야간(22:00~24:00) 작업해도 되는가?",
+  "운영 반영 1영업일 전 긴급 공지 대상과 PG·택배사·회계 연계 담당자 확인 필요 여부",
+  "배치 서버 반영은 어느 시간대(BAT-001~004 사이)로 할지, 배치 서버에도 같은 jar 를 쓰는지 확인"
+ ]
+}

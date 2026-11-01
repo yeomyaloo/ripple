@@ -1,0 +1,205 @@
+{
+ "crId": "CR-005",
+ "startedAt": 1793508343,
+ "finishedAt": 1793508398,
+ "changeTypes": [
+  "CODE_VALUE_ADD",
+  "EXTERNAL_INTEGRATION",
+  "SCREEN_CHANGE",
+  "NETWORK_POLICY",
+  "DB_CONSTRAINT_CHANGE"
+ ],
+ "externalSystems": [
+  "카카오페이(결제대행사 PG, 승인·취소 연계 IF-001/IF-002 확장 또는 신규 IF)"
+ ],
+ "impacts": [
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/PaymentMethod.java",
+   "change": "KAKAO_PAY(카카오페이) enum 값 추가",
+   "evidence": "src/main/java/com/example/shop/payment/PaymentMethod.java:5",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/KakaoPayPaymentGateway.java",
+   "change": "카카오페이 승인·취소 연계용 PaymentGateway 구현체 신규(타임아웃 10초·재시도 1회, 전체취소/부분취소 규격 확인)",
+   "evidence": null,
+   "newItem": true
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/PaymentService.java",
+   "change": "gateway() 의 결제수단 switch 에 KAKAO_PAY 분기 추가. default 예외 처리 유지(PCR-2025-004 결함 재발 방지), 승인·환불 모두 동일 분기 사용",
+   "evidence": "src/main/java/com/example/shop/payment/PaymentService.java:26",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/payment/CardPaymentGateway.java",
+   "change": "supports() 가 카카오페이를 받지 않도록 확인(분기 충돌 방지)",
+   "evidence": "src/main/java/com/example/shop/payment/CardPaymentGateway.java:12",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/order/OrderService.java",
+   "change": "placeOrder 의 pay() 호출 - 카카오페이 승인 실패 시 재고·쿠폰 롤백/주문 상태 처리 확인(리다이렉트형 결제면 흐름 변경 가능)",
+   "evidence": "src/main/java/com/example/shop/order/OrderService.java:89",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/order/CancelService.java",
+   "change": "취소 시 refund() 가 카카오페이 취소를 호출하는지 확인, 취소 실패 시 이미 변경된 주문상태/재고/포인트 처리 보정",
+   "evidence": "src/main/java/com/example/shop/order/CancelService.java:46",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/com/example/shop/order/OrderRequest.java",
+   "change": "결제수단 값 검증(허용값) 확인",
+   "evidence": "src/main/java/com/example/shop/order/OrderRequest.java:8",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/application.yml",
+   "change": "카카오페이 대행사 접속 URL·키·타임아웃 설정 추가(운영 설정 분리)",
+   "evidence": "src/main/resources/application.yml:1",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-ORD-003",
+   "change": "주문서 결제수단 라디오에 카카오페이 추가",
+   "evidence": "src/main/resources/templates/order/form.html:13",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-ORD-001",
+   "change": "주문 목록 결제수단 컬럼이 코드 그대로 표시됨 - 공통코드 명칭으로 표시",
+   "evidence": "src/main/resources/templates/order/list.html:30",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-ORD-004",
+   "change": "취소/환불 안내 문구에 카카오페이 환불 안내 반영(필요 시)",
+   "evidence": "src/main/resources/templates/order/cancel.html:8",
+   "newItem": false
+  },
+  {
+   "kind": "TABLE",
+   "target": "TB_ORDER",
+   "change": "PAYMENT_METHOD CHECK 제약(CK_PAYMENT_METHOD)에 KAKAO_PAY 추가, 운영 DB는 ALTER 필요",
+   "evidence": "src/main/resources/db/schema.sql:39",
+   "newItem": false
+  },
+  {
+   "kind": "CODE",
+   "target": "PAYMENT_METHOD",
+   "change": "공통코드에 KAKAO_PAY(카카오페이) 추가",
+   "evidence": "src/main/resources/db/data.sql:15",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "OrderMapper.insertOrder",
+   "change": "결제수단 컬럼 값 확장 확인(코드 변경 없음, 제약 영향)",
+   "evidence": "src/main/resources/mapper/OrderMapper.xml:44",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "StatMapper.selectDailySales",
+   "change": "결제완료·취소 합계에 카카오페이 건 포함 확인(결제수단 필터 없음 → 자동 포함, 회계 정산 구분 필요 여부 확인)",
+   "evidence": "src/main/resources/mapper/StatMapper.xml:20",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-01",
+   "change": "신규 산출물 배포·재기동(순차 반영)",
+   "evidence": "sample-infra/inventory.yaml:53",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-02",
+   "change": "신규 산출물 배포·재기동(순차 반영)",
+   "evidence": "sample-infra/inventory.yaml:61",
+   "newItem": false
+  },
+  {
+   "kind": "NETWORK",
+   "target": "FW-005",
+   "change": "운영 WAS → 카카오페이 승인 서버 443 방화벽 허용 규칙 신규 필요(현재 PG 203.0.113.10 만 허용)",
+   "evidence": "sample-infra/inventory.yaml:257",
+   "newItem": false
+  },
+  {
+   "kind": "NETWORK",
+   "target": "FW-105",
+   "change": "검증 STG-WAS → 카카오페이 테스트 서버 443 허용 규칙 신규 필요(운영·검증 동시 변경)",
+   "evidence": "sample-infra/inventory.yaml:275",
+   "newItem": false
+  }
+ ],
+ "scope": "NEW",
+ "scopeReason": "REQ-ORD-006 은 결제수단을 신용카드·계좌이체로 한정. 카카오페이는 기준선에 없는 신규 결제수단이며, MIN-2025-10 합의(결제수단 추가는 신규 개발·유상, 대행사 연동 공수 별도 산정)에 해당. 취소·환불은 REQ-ORD-004 / IF-002 의 확장이라 같은 신규 범위에 포함.",
+ "risk": "HIGH",
+ "riskReason": "외부 대행사 신규 연동·결제/환불 금액 처리. 유사 선례 PCR-2025-005(네이버페이) HIGH·결함 2건·11MD, PCR-2025-004 결제수단 switch 기본값 누락 결함. 대행사 계약 진행 중이라 규격·테스트 환경 일정 불확실. 방화벽 운영·검증 동시 변경 필요. 희망일 12/15 가 변경 동결(12/21~) 직전이라 일정 여유 작음. 장애 INC-2025-001(승인 지연) 재발 가능.",
+ "effortMd": {
+  "min": 9.0,
+  "max": 14.0
+ },
+ "requirements": [
+  "REQ-ORD-006",
+  "REQ-ORD-004",
+  "REQ-COM-001",
+  "REQ-PNT-001",
+  "REQ-STA-002",
+  "REQ-OPR-001"
+ ],
+ "tcs": [
+  "TC-ORD-009",
+  "TC-ORD-010",
+  "TC-ORD-005",
+  "TC-ORD-006",
+  "TC-PNT-001",
+  "TC-PNT-002",
+  "TC-COM-001",
+  "TC-STA-002"
+ ],
+ "interfaces": [
+  "IF-001",
+  "IF-002",
+  "IF-004"
+ ],
+ "batches": [
+  "BAT-003",
+  "BAT-004"
+ ],
+ "incidents": [
+  "INC-2025-001"
+ ],
+ "advisories": [],
+ "procedures": [
+  "PRC-001",
+  "PRC-002",
+  "PRC-003",
+  "STD-001"
+ ],
+ "questions": [
+  "카카오페이 부분취소를 지원해야 하는가? 기존 IF-002 는 전체취소만 지원(MIN-2025-10 필수 확인).",
+  "결제 방식이 서버 간 승인(REST)인가, 결제창 리다이렉트/콜백형인가? 주문 흐름 변경 범위가 달라진다.",
+  "대행사 계약 체결 예정일과 테스트 환경(접속 IP·가맹점 키) 제공 일정은? 12/15 희망일 및 12/21 변경 동결 전 반영 가능 여부.",
+  "카카오페이 승인 서버 IP/도메인 목록 (운영·테스트) 공지 요청 - 방화벽 FW 신규 필요.",
+  "기존 PG(카드)와 같은 대행사 계약인가, 별도 대행사인가?",
+  "회계 일 매출 전송(IF-004)에서 카카오페이 건을 구분해야 하는가? 수수료·정산 처리 요건은?",
+  "카카오페이 결제 시 포인트 적립·쿠폰 사용 정책이 카드와 동일한가?",
+  "유상(NEW) 협의 및 대행사 연동 공수 별도 산정 동의 여부."
+ ]
+}
