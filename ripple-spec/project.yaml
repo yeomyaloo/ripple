@@ -15,6 +15,10 @@ artifacts:
   tables: sample-artifacts/table-definition.xlsx
   testcases: sample-artifacts/test-cases.xlsx
   rtm: sample-artifacts/rtm.xlsx
+  interfaces: sample-artifacts/interface-definition.xlsx
+  batches: sample-artifacts/batch-jobs.xlsx
+  timesheet: sample-artifacts/timesheet.xlsx
+  crRegister: sample-artifacts/cr-register.xlsx
 cr:
   cases: cr/cases
   gold: cr/gold

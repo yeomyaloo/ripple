@@ -8,7 +8,8 @@ import com.ripple.util.Json;
 import java.util.List;
 
 /**
- * 정합성 점검(COHERENCE) — 단계 간 모순 13종과 [확인 필요] 빈칸 수. 거부하지 않고 경고만 한다.
+ * 정합성 점검(COHERENCE) — 단계 간 모순 16종과 [확인 필요] 빈칸 수. 거부하지 않고 경고만 한다.
+ * C14~C16 은 현장 문서: 외부 연계 영향인데 연계 대상 없음, 같은 곳 1·2등급 장애 이력, 확인 안 되는 취약점 공지.
  * C10~C13 은 일정·인프라: 희망 완료일 초과, 운영 서비스 중단, 보안 심각도 누락, 인프라 유형인데 인프라 영향 없음.
  */
 public final class CoherenceChecker {
@@ -82,6 +83,38 @@ public final class CoherenceChecker {
         boolean infraType = com.ripple.infra.InfraQueries.isInfra(s.intent);
         if (infraType && (inf == null || (inf.path("servers").size() == 0 && inf.path("network").size() == 0))) {
             warn(warnings, "C13", "인프라·보안 유형인데 서버·방화벽 영향이 없습니다 — 작업할 서버를 확인하세요");
+        }
+        JsonNode ctx = s.context;
+        List<String> direct = new java.util.ArrayList<>();
+        if (ctx != null) {
+            ctx.path("interfaces").forEach(f -> {
+                if (f.path("direct").asBoolean(false)) {
+                    direct.add(f.path("id").asText() + "(" + f.path("partner").asText() + ")");
+                }
+            });
+        }
+        if (!direct.isEmpty() && s.intent.path("externalSystems").size() == 0) {
+            List<String> ids = direct;
+            warn(warnings, "C14", "외부 연계 " + String.join(", ", ids) + " 에 영향이 있는데 외부 연계 대상이 비어 있습니다 — 상대 기관 시험·일정 확인");
+        }
+        if (ctx != null) {
+            int serious = 0;
+            List<String> ids = new java.util.ArrayList<>();
+            for (JsonNode i : ctx.path("incidents")) {
+                ids.add(i.path("docId").asText());
+                if (i.path("severity").asInt(9) <= 2) {
+                    serious++;
+                }
+            }
+            if (serious > 0) {
+                warn(warnings, "C15", "같은 곳에서 난 1·2등급 장애 이력 " + serious + "건 (" + String.join(", ", ids)
+                        + ") — 재발 방지 항목을 시험에 넣으세요");
+            }
+            for (JsonNode a : ctx.path("advisories")) {
+                if ("UNKNOWN".equals(a.path("verdict").asText())) {
+                    warn(warnings, "C16", a.path("cve").asText(a.path("component").asText()) + " " + a.path("verdictLabel").asText());
+                }
+            }
         }
         int blanks = 0;
         if (secBlank) {

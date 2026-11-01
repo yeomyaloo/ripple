@@ -96,6 +96,7 @@ public final class ReportWriter {
         }
 
         infraSection(md, s);
+        contextSection(md, s);
 
         md.append("## 3. 계약 범위 판정\n\n");
         md.append("- 판정: **").append(SCOPE_LABEL.getOrDefault(Json.text(s.scope, "decision"), BLANK)).append("**\n");
@@ -339,10 +340,62 @@ public final class ReportWriter {
         for (JsonNode b : sc.path("basis")) {
             md.append("- ").append(b.asText()).append('\n');
         }
+        if (s.context != null && s.context.path("procedures").size() > 0) {
+            md.append("\n적용 절차·표준\n\n");
+            for (JsonNode p : s.context.path("procedures")) {
+                md.append("- ").append(p.path("docId").asText()).append(' ').append(p.path("title").asText()).append(" — ")
+                        .append(p.path("use").asText()).append(" (`").append(p.path("evidence").asText()).append("`)\n");
+            }
+        }
         md.append('\n');
     }
 
     private static String range(String a, String b) {
         return a.equals(b) ? a.substring(5) : a.substring(5) + " ~ " + b.substring(5);
+    }
+
+    /** 2-3. 현장 문서 연결 — 취약점 공지 대조, 외부 연계·배치, 같은 곳 과거 장애. */
+    private static void contextSection(StringBuilder md, Session s) {
+        JsonNode c = s.context;
+        if (c == null || c.path("advisories").size() + c.path("interfaces").size() + c.path("batches").size() + c.path("incidents").size() == 0) {
+            return;
+        }
+        md.append("### 현장 문서 연결 (하네스 — 인터페이스 정의서·배치 목록·장애 이력·취약점 공지)\n\n");
+        if (c.path("advisories").size() > 0) {
+            md.append("| 취약점 공지 | 구성요소 | 영향 버전 | 운영 설치 | 해결 버전 | 판정 |\n|---|---|---|---|---|---|\n");
+            for (JsonNode a : c.path("advisories")) {
+                md.append("| ").append(a.path("docId").asText("—")).append(a.has("cve") ? " " + a.path("cve").asText() : "").append(" | ")
+                        .append(a.path("component").asText("—")).append(" | ").append(a.path("affected").asText("—")).append(" | ")
+                        .append(a.path("installed").asText("—")).append(" | ").append(a.path("fixedIn").asText("—")).append(" | ")
+                        .append(cell(a.path("verdictLabel").asText())).append(" |\n");
+            }
+            md.append('\n');
+        }
+        if (c.path("interfaces").size() + c.path("batches").size() > 0) {
+            md.append("| 연계·배치 | 이름 | 상대·주기 | 겹치는 이유 |\n|---|---|---|---|\n");
+            for (JsonNode f : c.path("interfaces")) {
+                md.append("| `").append(f.path("id").asText()).append("`").append(f.path("direct").asBoolean(false) ? " (상대 시험)" : "").append(" | ")
+                        .append(f.path("name").asText()).append(" | ").append(cell(f.path("partner").asText() + " · " + f.path("method").asText()))
+                        .append(" | ").append(cell(f.path("why").asText())).append(" |\n");
+            }
+            for (JsonNode b : c.path("batches")) {
+                md.append("| `").append(b.path("id").asText()).append("` | ").append(b.path("name").asText()).append(" | ")
+                        .append(cell(b.path("cycle").asText())).append(" | ").append(cell(b.path("why").asText())).append(" |\n");
+            }
+            md.append('\n');
+        }
+        if (c.path("incidents").size() > 0) {
+            md.append("**같은 곳에서 난 과거 장애** (").append(c.path("incidentTotal").asInt(c.path("incidents").size())).append("건)\n\n");
+            for (JsonNode i : c.path("incidents")) {
+                md.append("- ").append(i.path("docId").asText()).append(' ').append(i.path("title").asText()).append(" — ")
+                        .append(i.path("severity").asInt()).append("등급, ").append(i.path("occurred").asText()).append(", 겹침 ")
+                        .append(String.join(", ", Json.strings(i, "overlap")));
+                if (i.has("lesson")) {
+                    md.append(" · 재발 방지: ").append(i.path("lesson").asText()).append(" (`").append(i.path("evidence").asText()).append("`)");
+                }
+                md.append('\n');
+            }
+            md.append('\n');
+        }
     }
 }

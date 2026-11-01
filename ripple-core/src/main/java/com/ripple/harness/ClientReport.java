@@ -341,6 +341,32 @@ public final class ClientReport {
             }
             io.set("network", inf.path("network").deepCopy());
         }
+        if (s.context != null) {
+            ObjectNode lk = o.putObject("links");
+            ArrayNode li = lk.putArray("items");
+            for (JsonNode f : s.context.path("interfaces")) {
+                ObjectNode x = li.addObject();
+                x.put("kind", "외부 연계");
+                x.put("name", f.path("id").asText() + " " + f.path("name").asText());
+                x.put("detail", f.path("partner").asText() + " · " + f.path("method").asText() + (f.path("direct").asBoolean(false) ? " — 상대 기관 시험 필요" : ""));
+            }
+            for (JsonNode b : s.context.path("batches")) {
+                ObjectNode x = li.addObject();
+                x.put("kind", "배치");
+                x.put("name", b.path("id").asText() + " " + b.path("name").asText());
+                x.put("detail", b.path("cycle").asText() + " — 회귀 실행");
+            }
+            ArrayNode ad = lk.putArray("advisories");
+            for (JsonNode a : s.context.path("advisories")) {
+                ObjectNode x = ad.addObject();
+                x.put("name", (a.path("cve").asText("") + " " + a.path("title").asText("")).strip());
+                x.put("component", a.path("component").asText("—"));
+                x.put("installed", a.path("installed").asText("—"));
+                x.put("affected", a.path("affected").asText("—"));
+                x.put("fixedIn", a.path("fixedIn").asText("—"));
+                x.put("verdict", a.path("verdictLabel").asText());
+            }
+        }
         ArrayNode costs = effort.putArray("otherCosts");
         s.effort.path("externalCosts").forEach(c -> costs.add(c.asText()));
         if (s.effort.has("offHours") && s.effort.path("offHours").path("max").asDouble() > 0) {

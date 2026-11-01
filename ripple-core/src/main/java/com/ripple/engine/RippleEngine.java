@@ -381,6 +381,9 @@ public final class RippleEngine {
                     s.infra = new com.ripple.infra.InfraAnalyzer(infra(), spec.effortReference).analyze(s.cr, s.intent, s.trace);
                     ObjectNode a = new ArtifactMapper(index()).map(s.trace, s.scope);
                     com.ripple.infra.InfraAnalyzer.enrichArtifacts(a, s.infra, index());
+                    s.context = new com.ripple.harness.ContextLinker(index(), knowledge(), infra()).link(s.cr, s.intent, s.trace, s.infra);
+                    a.set("interfaces", s.context.path("interfaces").deepCopy());
+                    a.set("batchJobs", s.context.path("batches").deepCopy());
                     s.artifacts = a;
                 }
                 case "RISK" -> s.risk = new RiskCalculator(spec.riskRules).calculate(s.intent, s.trace, s.candidates, s.artifacts, s.infra);
@@ -389,6 +392,16 @@ public final class RippleEngine {
                     ObjectNode prec = new com.ripple.harness.PrecedentFinder(knowledge(), spec.knowledgeSchema).find(s.cr, s.intent, e);
                     e.set("precedents", prec);
                     ((ArrayNode) e.get("basis")).add("유사 과거 CR(PRECEDENT): " + prec.path("note").asText());
+                    List<String> precIds = new ArrayList<>();
+                    prec.path("items").forEach(x -> precIds.add(x.path("docId").asText()));
+                    ObjectNode split = new com.ripple.harness.ContextLinker(index(), knowledge(), infra()).roleSplit(precIds);
+                    if (split != null) {
+                        prec.set("roleSplit", split);
+                        List<String> parts = new ArrayList<>();
+                        split.path("shares").fields().forEachRemaining(f -> parts.add(f.getKey() + " " + Math.round(f.getValue().asDouble() * 100) + "%"));
+                        ((ArrayNode) e.get("basis")).add("유사 과거 CR 실제 투입 비율(타임시트 " + split.path("totalMd").asDouble() + " MD): "
+                                + String.join(" · ", parts));
+                    }
                     s.effort = e;
                     s.schedule = new com.ripple.harness.SchedulePlanner(spec.scheduleRules, infra().maintenance)
                             .plan(s.cr, s.intent, s.risk, s.effort, s.infra);
@@ -437,7 +450,9 @@ public final class RippleEngine {
             case "ARTIFACT_MAP" -> "요구사항 " + s.artifacts.path("requirements").size() + ", 화면 " + s.artifacts.path("screens").size()
                     + ", TC " + s.artifacts.path("tcs").size() + ", 회귀 " + s.artifacts.path("regressionTcs").size()
                     + (s.infra != null && s.infra.path("isInfra").asBoolean(false) ? " · " + s.infra.path("categoryLabel").asText() + " 서버 "
-                    + s.infra.path("servers").size() + "대(운영 " + s.infra.path("prodServers").asInt() + ") " + s.infra.path("downtime").path("note").asText() : "");
+                    + s.infra.path("servers").size() + "대(운영 " + s.infra.path("prodServers").asInt() + ") " + s.infra.path("downtime").path("note").asText() : "")
+                    + (s.context == null ? "" : " · 연계 " + s.context.path("interfaces").size() + " 배치 " + s.context.path("batches").size()
+                    + " 과거 장애 " + s.context.path("incidents").size() + " 취약점 공지 " + s.context.path("advisories").size());
             case "RISK" -> s.risk.path("level").asText() + " (" + s.risk.path("score").asInt() + "점)";
             case "EFFORT_BASIS" -> s.effort.path("min").asDouble() + "~" + s.effort.path("max").asDouble() + " MD, 유사 실적 "
                     + s.effort.path("precedents").path("n").asInt() + "건 " + s.effort.path("precedents").path("gap").asText()

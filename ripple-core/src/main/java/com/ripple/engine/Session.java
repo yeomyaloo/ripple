@@ -33,6 +33,8 @@ public class Session {
     public JsonNode infra;
     /** 작업 일정 (SchedulePlanner) — 단계별 날짜, 운영 반영일, 완료 예정일 범위, 희망일 대비. */
     public JsonNode schedule;
+    /** 현장 문서 연결 (ContextLinker) — 연계·배치, 과거 장애, 취약점 공지 대조, 적용 절차·표준. */
+    public JsonNode context;
     public JsonNode coherence;
     public JsonNode accuracy;
     public String reportPath;

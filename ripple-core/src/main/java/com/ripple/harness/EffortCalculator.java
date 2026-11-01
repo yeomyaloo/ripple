@@ -79,6 +79,18 @@ public final class EffortCalculator {
         max += lastMax(lines);
         min += addArtifact(lines, "회귀 테스트", artifacts.path("regressionTcs").size(), Yaml.range(ref, "regressionPerTc"));
         max += lastMax(lines);
+        Map<String, Object> lref = Yaml.map(ref, "links");
+        if (!lref.isEmpty()) {
+            for (JsonNode f : artifacts.path("interfaces")) {
+                min += addFixed(lines, "연계 시험 " + f.path("id").asText() + " " + f.path("name").asText() + " (상대: " + f.path("partner").asText() + ")",
+                        Yaml.range(lref, "interface"), "연계");
+                max += lastMax(lines);
+            }
+            for (JsonNode b : artifacts.path("batchJobs")) {
+                min += addFixed(lines, "배치 회귀 " + b.path("id").asText() + " " + b.path("name").asText(), Yaml.range(lref, "batch"), "배치");
+                max += lastMax(lines);
+            }
+        }
         if (isInfra) {
             if (infra.path("stagingTouched").asBoolean(false)) {
                 min += addFixed(lines, "검증 환경 적용 확인", Yaml.range(iref, "stagingVerify"));
@@ -148,6 +160,10 @@ public final class EffortCalculator {
         basis.add(String.format("산출물 수정(요구사항 %d, 화면설계 %d, TC %d)과 회귀 TC %d건 포함",
                 artifacts.path("requirements").size(), artifacts.path("screens").size(), artifacts.path("tcs").size(),
                 artifacts.path("regressionTcs").size()));
+        if (artifacts.path("interfaces").size() + artifacts.path("batchJobs").size() > 0) {
+            basis.add(String.format("인터페이스 정의서·배치 목록과 겹치는 연계 %d건·배치 %d건의 연계 시험·배치 회귀 포함",
+                    artifacts.path("interfaces").size(), artifacts.path("batchJobs").size()));
+        }
         basis.add(String.format("관리·버퍼 %.0f~%.0f%% 가산 → 참고 범위 %.2f~%.2f MD", buf[0] * 100, buf[1] * 100, min, max));
         if (external) {
             basis.add("외부 연계 작업은 범위 밖 — 별도 협의");
@@ -176,9 +192,13 @@ public final class EffortCalculator {
     }
 
     private static double addFixed(ArrayNode lines, String name, double[] r) {
+        return addFixed(lines, name, r, "인프라");
+    }
+
+    private static double addFixed(ArrayNode lines, String name, double[] r, String type) {
         ObjectNode l = Json.obj();
         l.put("item", name);
-        l.put("type", "인프라");
+        l.put("type", type);
         l.put("min", r[0]);
         l.put("max", r[1]);
         lines.add(l);

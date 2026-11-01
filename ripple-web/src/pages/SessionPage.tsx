@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  api, KIND_KEY, KIND_LABEL, SCHEDULE_LABEL, SCOPE_LABEL, dateRange, md, type InfraInfo, type KnowledgeRef, type Level, type Precedents,
+  api, KIND_KEY, KIND_LABEL, SCHEDULE_LABEL, SCOPE_LABEL, dateRange, md, type DocContext, type InfraInfo, type KnowledgeRef, type Level, type Precedents,
   type Schedule, type Scope, type Session,
 } from '../api';
 import { ErrorNote, HBarList, LevelBadge, Loading, Markdown, Match, ScopeBadge, StatTile, fmtMd, short, useAsync } from '../components/ui';
@@ -228,7 +228,14 @@ function ReviewTab({ d, onSaved }: { d: Session; onSaved: () => void }) {
         </div>
         <label>확정 공수 MD (비우면 참고 범위 {fmtMd(d.effort.min)}~{fmtMd(d.effort.max)} 그대로)</label>
         <input value={finalMd} onChange={(e) => setFinalMd(e.target.value)} inputMode="decimal" placeholder="예: 10" aria-label="확정 공수" />
-        <label>역할별 단가 (원/MD) — 넣으면 금액 계산</label>
+        <div className="row" style={{ alignItems: 'baseline', marginTop: 12 }}>
+          <label style={{ margin: 0 }}>역할별 단가 (원/MD) — 넣으면 금액 계산</label>
+          {d.rateReference?.unitPrices && (
+            <button type="button" className="btn sm" style={{ marginLeft: 'auto' }} title={`출처: ${d.rateReference.source ?? '계약 단가표'} — 확인 후 저장해야 확정`}
+              onClick={() => setPrices(Object.fromEntries(d.effort!.roles.map((r) => [r.id, d.rateReference?.unitPrices?.[r.id] != null
+                ? String(d.rateReference.unitPrices[r.id]) : (prices[r.id] ?? '')])))}>계약 단가 불러오기</button>
+          )}
+        </div>
         <div className="prices">
           {d.effort.roles.map((r) => (
             <input key={r.id} value={prices[r.id] ?? ''} onChange={(e) => setPrices({ ...prices, [r.id]: e.target.value })}
@@ -307,6 +314,7 @@ function ImpactTab({ d }: { d: Session }) {
         </div>
       </div>
       {d.infra?.isInfra && <InfraCard infra={d.infra} />}
+      {d.context && <ContextCards ctx={d.context} />}
       {d.trace.excluded.length > 0 && (
         <div className="card">
           <h2>살펴봤지만 바꾸지 않는 곳</h2>
@@ -734,6 +742,17 @@ function ScheduleTab({ d }: { d: Session }) {
         </div>
         <ul style={{ paddingLeft: 18, color: 'var(--ink-2)', fontSize: 12.5 }}>{sc.basis.map((b) => <li key={b}>{b}</li>)}</ul>
       </div>
+      {(d.context?.procedures.length ?? 0) > 0 && (
+        <div className="card">
+          <h2>이번 작업에 적용할 절차·표준</h2>
+          <p className="sub">현장 문서에서 리플이 골랐습니다 — 작업계획·반영·확인을 이 순서대로</p>
+          <ul className="warnlist">
+            {d.context?.procedures.map((p) => (
+              <li key={p.docId}><span className="badge">{p.docId}</span><span><b>{p.title}</b> — {p.use} <code className="muted">{p.evidence}</code></span></li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
@@ -771,5 +790,71 @@ function Gantt({ sc }: { sc: Schedule }) {
       </div>
       <div className="gantt-legend"><span className="k min" />빠르면 <span className="k max" />늦으면 {sc.desiredDate && <><span className="k due" />희망 완료일</>}</div>
     </div>
+  );
+}
+
+/** 현장 문서 연결 — 인터페이스·배치, 같은 곳에서 난 과거 장애, 취약점 공지 대조 (리플이 ID 겹침으로 찾음). */
+function ContextCards({ ctx }: { ctx: DocContext }) {
+  const hasLinks = ctx.interfaces.length + ctx.batches.length > 0;
+  return (
+    <>
+      {ctx.advisories.length > 0 && (
+        <div className="card">
+          <h2>취약점 공지 대조</h2>
+          <p className="sub">요청서의 CVE·바꿀 구성요소로 등록된 공지를 찾아, 운영 환경 설치 버전이 영향 범위에 드는지 리플이 확인했습니다</p>
+          <div className="tbl-wrap">
+            <table>
+              <thead><tr><th>공지</th><th>구성요소</th><th>영향 버전</th><th>운영 설치</th><th>해결 버전</th><th>판정</th></tr></thead>
+              <tbody>
+                {ctx.advisories.map((a, i) => (
+                  <tr key={i}>
+                    <td className="nowrap">{a.docId ?? '—'}{a.cve && <div className="mono muted" style={{ fontSize: 12 }}>{a.cve}{a.cvss ? ` · CVSS ${a.cvss}` : ''}</div>}</td>
+                    <td className="mono">{a.component ?? '—'}</td><td className="nowrap">{a.affected ?? '—'}</td>
+                    <td className="mono">{a.installed ?? '—'}</td><td className="mono">{a.fixedIn ?? '—'}</td>
+                    <td><span className={`badge ${a.verdict === 'AFFECTED' ? 'ev-L1' : a.verdict === 'NOT_AFFECTED' ? 'ev-L3' : ''}`}>{a.verdictLabel}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      {hasLinks && (
+        <div className="card">
+          <h2>외부 연계·배치 영향</h2>
+          <p className="sub">인터페이스 정의서·배치 목록에서 이번에 바뀌는 프로그램·방화벽·서버와 겹치는 것 — 연계 시험·배치 회귀 공수에 포함</p>
+          <div className="tbl-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>이름</th><th>상대·주기</th><th>겹치는 이유</th></tr></thead>
+              <tbody>
+                {ctx.interfaces.map((f) => (
+                  <tr key={f.id}><td className="mono nowrap">{f.id}{f.direct && <span className="badge ev-L1" style={{ marginLeft: 6 }}>상대 시험</span>}</td>
+                    <td>{f.name}</td><td style={{ fontSize: 12.5 }}>{f.partner} · {f.method}</td><td className="ink2" style={{ fontSize: 12.5 }}>{f.why}</td></tr>
+                ))}
+                {ctx.batches.map((b) => (
+                  <tr key={b.id}><td className="mono nowrap">{b.id}</td><td>{b.name}</td><td style={{ fontSize: 12.5 }}>{b.cycle}</td>
+                    <td className="ink2" style={{ fontSize: 12.5 }}>{b.why}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      {ctx.incidents.length > 0 && (
+        <div className="card">
+          <h2>같은 곳에서 난 과거 장애 {ctx.incidentTotal && ctx.incidentTotal > ctx.incidents.length ? `(${ctx.incidentTotal}건 중 ${ctx.incidents.length}건)` : `${ctx.incidents.length}건`}</h2>
+          <p className="sub">장애 이력에서 이번 영향 범위와 겹치는 것 — 재발 방지 항목을 시험에 넣으세요</p>
+          <ul className="warnlist">
+            {ctx.incidents.map((i) => (
+              <li key={i.docId}>
+                <span className={`badge ${i.severity <= 2 ? 'ev-L1' : ''}`}>{i.severity}등급</span>
+                <span><b>{i.docId}</b> {i.title} <span className="muted">({i.occurred}{i.durationMinutes ? ` · ${i.durationMinutes}분` : ''} · 겹침 {i.overlap.join(', ')})</span>
+                  {i.lesson && <div className="ink2" style={{ fontSize: 12.5 }}>재발 방지: {i.lesson} <code className="muted">{i.evidence}</code></div>}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
   );
 }

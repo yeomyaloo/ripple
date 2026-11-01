@@ -6,3 +6,10 @@ roles:
   - {id: QA, name: 테스트, unitPricePerMd: null}
   - {id: PM, name: PM·산출물, unitPricePerMd: null}
   - {id: INFRA, name: 인프라, unitPricePerMd: null}
+# 계약 단가표(knowledge/contracts/CON-RATE-2025.md)의 참고값 — 화면 '검토·승인'의 [계약 단가 불러오기] 가 채워 주고,
+# 담당자가 확인·수정해 저장해야 금액이 확정된다 (도구가 혼자 금액을 확정하지 않음).
+reference:
+  source: knowledge/contracts/CON-RATE-2025.md
+  unitPrices: {DEV: 550000, QA: 450000, PM: 650000, INFRA: 600000}
+  offHoursPremium: 0.5
+  emergencyPremium: 0.2

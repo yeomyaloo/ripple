@@ -301,6 +301,7 @@ public final class DashboardServer {
         Session s = engine.get(id);
         ObjectNode o = (ObjectNode) Json.valueToTree(s);
         o.set("phases", overview().get("phases"));
+        o.set("rateReference", Json.valueToTree(Yaml.map(engine.spec.rateCard, "reference")));
         return o;
     }
 

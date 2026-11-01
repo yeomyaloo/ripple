@@ -76,11 +76,11 @@ tools:
       properties:
         query: {type: string}
   - name: ripple_get_artifacts
-    description: 화면설계서·프로그램목록·테이블정의서·TC·RTM 색인을 요약해 돌려준다(kind 로 선택).
+    description: 화면설계서·프로그램목록·테이블정의서·TC·RTM·인터페이스 정의서·배치 목록 색인을 돌려준다(kind 로 선택).
     input:
       type: object
       properties:
-        kind: {type: string, enum: [screens, programs, tables, testcases, rtm]}
+        kind: {type: string, enum: [screens, programs, tables, testcases, rtm, interfaces, batches]}
       required: [kind]
   - name: ripple_get_report
     description: 완료된 세션의 영향도 분석서(Markdown)와 지표를 돌려준다.
@@ -99,12 +99,12 @@ tools:
         changeTypes: {type: array, items: {type: string}}
         k: {type: integer}
   - name: ripple_search_docs
-    description: 승인된 지식 문서(과거 CR·용어집·회의록·계약)를 검색한다(BM25). 결과마다 출처 evidence(knowledge/...md:줄)와 원문 quote 를 준다. 인용은 quote 를 그대로 쓴다.
+    description: 승인된 지식 문서(과거 CR·용어집·회의록·계약·SLA·단가표·설계·장애 이력·보안 점검·취약점 공지·절차·표준)를 검색한다(BM25). 결과마다 출처 evidence(knowledge/...md:줄)와 원문 quote 를 준다. 인용은 quote 를 그대로 쓴다.
     input:
       type: object
       properties:
         query: {type: string}
-        type: {type: string, enum: [past-cr, glossary, minutes, contract]}
+        type: {type: string, enum: [past-cr, glossary, minutes, contract, design, incident, security, procedure]}
         k: {type: integer}
       required: [query]
   - name: ripple_get_infra

@@ -7,6 +7,10 @@ types:
   glossary: {name: 용어집,       required: [id, type, status, baseline, updated, title, aliases, codeTokens]}
   minutes:  {name: 회의록,       required: [id, type, status, baseline, updated, title]}
   contract: {name: 계약 조항,    required: [id, type, status, baseline, updated, title]}
+  design:   {name: 설계 문서,    required: [id, type, status, baseline, updated, title]}
+  incident: {name: 장애 이력,    required: [id, type, status, baseline, updated, title, occurred, severity], numeric: [severity, durationMinutes]}
+  security: {name: 보안 문서,    required: [id, type, status, baseline, updated, title]}
+  procedure: {name: 절차·표준,   required: [id, type, status, baseline, updated, title]}
 # 메타데이터 칸별 책임 — 문서 등록(LLM 초안 → 게이트 → 승인) 단계에서 쓴다
 fieldOwners:
   llm:     [title, changeTypes, requirementIds, screens, aliases, codeTokens]   # 문서 내용에서 판단

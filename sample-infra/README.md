@@ -4,7 +4,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| `inventory.yaml` | 구성 목록(CMDB 발췌) — 환경 3개(DEV·STG·PRD), 서버 12대, 소프트웨어 구성요소 9종(버전·지원 종료일·이중화), 방화벽 정책 8건, 점검 시간·변경 동결 |
+| `inventory.yaml` | 구성 목록(CMDB 발췌) — 환경 3개(DEV·STG·PRD), 서버 12대, 소프트웨어 구성요소 9종(버전·지원 종료일·이중화), 방화벽 정책 10건, 점검 시간·변경 동결 |
 | `config/web/nginx.conf` | 웹 서버 TLS·인증서 설정 |
 | `config/was/shop-web.service` | WAS 실행 설정 (JDK 경로, JDBC 드라이버) |
 | `config/was/application-prd.yml` | 운영 전용 DB 접속 설정 |

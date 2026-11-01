@@ -305,6 +305,34 @@ class Run:
             return "보안 CRITICAL — 긴급 변경(평일 야간), 보안 배지"
         self.check("UI-14d", "인프라·보안", "보안 긴급 변경 표시", emergency)
 
+        def advisory():
+            card = page.locator(".card", has_text="취약점 공지 대조")
+            card.wait_for(timeout=3000)
+            t = card.inner_text()
+            assert "ADV-2026-031" in t and "10.1.20" in t and "해당" in t, t[:160]
+            return "CVE → 등록 공지 → 운영 설치 10.1.20 영향 범위 안 (해당)"
+        self.check("UI-14e", "현장 문서", "취약점 공지와 운영 설치 버전 대조", advisory)
+
+        def context_cards():
+            open_cr("CR-005")
+            links = page.locator(".card", has_text="외부 연계·배치 영향")
+            links.wait_for(timeout=3000)
+            assert "IF-001" in links.inner_text() and "상대 시험" in links.inner_text()
+            inc = page.locator(".card", has_text="같은 곳에서 난 과거 장애")
+            assert "INC-2025-001" in inc.inner_text() and "재발 방지" in inc.inner_text()
+            return "결제 연계 IF-001·002(상대 시험) + 결제 지연 장애 이력·재발 방지"
+        self.check("UI-14f", "현장 문서", "연계·배치 영향과 과거 장애 이력", context_cards)
+        self.shot(page, "17-doc-context.png", "현장 문서 연결 — 외부 연계·배치 영향, 같은 곳에서 난 과거 장애", full=True)
+
+        def load_rates():
+            page.get_by_role("tab", name="검토·승인").click()
+            page.wait_for_timeout(250)
+            page.get_by_role("button", name="계약 단가 불러오기").click()
+            v = page.get_by_label("개발 단가").input_value()
+            assert v == "550000", v
+            return "계약 단가표(CON-RATE-2025) 값 채움 — 저장 전까지 확정 아님"
+        self.check("UI-14g", "현장 문서", "계약 단가 불러오기", load_rates)
+
         def log():
             self.go(page, "#/log")
             total = page.locator("main tbody tr").count()

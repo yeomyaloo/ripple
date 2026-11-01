@@ -190,8 +190,21 @@ MINUTES = [
 - 합의: 인증서 구매 비용은 고객사가 부담하고, 교체 작업은 수행사가 한다.
 - 보안 긴급 패치는 변경관리위원회 긴급 승인 후 평일 야간에 작업할 수 있다.
 """),
+    ("MIN-2026-03", "2026-03-19", "1분기 운영 정기 회의록",
+     """## 논의
+- 택배사 배송 조회 장애(INC-2026-008) 재발 방지: 외부 연계 규격 변경 공지는 운영팀이 받아 수행사에 전달한다.
+- 연말(12/21~1/4)은 결산·프로모션으로 운영 변경을 동결한다. 보안 긴급 조치만 예외로 한다.
+- 합의: 운영 반영 요청은 희망일 2주 전까지 접수한다. 그보다 늦으면 긴급 변경 여부를 따로 협의한다.
+"""),
+    ("MIN-2026-06", "2026-06-25", "하반기 인프라 계획 협의 회의록",
+     """## 논의
+- 보안 점검 지적(MySQL 5.7 지원 종료)에 따라 연내 DB 업그레이드를 추진한다. 비용 협의는 변경으로 진행한다.
+- 연말 프로모션 트래픽 대비 WAS 증설을 검토한다. 서버 자원은 고객사가 준비하며 발주에 2주가 걸린다.
+- 합의: 인프라 증설·메이저 업그레이드는 변경(유상), 보안 패치는 유지보수(무상)로 처리한다.
+"""),
 ]
 
+CONTRACTS = []
 CONTRACT = ("CON-MAINT-2025", "2025-01-02", "유지보수 계약 범위 조항 (발췌, 가상)",
             """## 제5조 (하자보수)
 ① 수행사는 인수일로부터 12개월간 요구사항 기준선을 충족하지 못하는 결함을 무상으로 보수한다.
@@ -212,6 +225,37 @@ CONTRACT = ("CON-MAINT-2025", "2025-01-02", "유지보수 계약 범위 조항 (
 ④ 운영 서비스 중단이 필요한 작업은 정기 점검 시간에 수행하며, 고객사의 사전 승인을 받는다.
 ⑤ 운영 점검 시간(야간·휴일) 작업은 계약 단가표의 야간·휴일 할증을 적용한다.
 """)
+CONTRACTS.append(CONTRACT)
+CONTRACTS.append(("CON-SLA-2025", "2025-01-02", "서비스 수준 협약(SLA) 발췌 (가상)", """## 장애 등급과 대응
+| 등급 | 기준 | 최초 대응 | 복구 목표 |
+|---|---|---|---|
+| 1등급 | 전체 서비스 중단·결제 불가 | 30분 | 4시간 |
+| 2등급 | 주요 기능 장애(주문·결제 일부) | 1시간 | 8시간 |
+| 3등급 | 일부 화면·통계 오류 | 4시간 | 3영업일 |
+
+## 서비스 가용성
+- 월 가용률 99.5% 이상 (정기 점검 시간 제외)
+- 정기 점검 시간 외 계획된 중단은 가용률에서 빼지 않는다.
+
+## 변경 관리
+- 운영 변경은 변경관리위원회 승인 후 정기 점검 시간에 반영한다.
+- 보안 긴급 조치는 긴급 승인 후 평일 야간에 반영할 수 있다.
+"""))
+CONTRACTS.append(("CON-RATE-2025", "2025-01-02", "계약 단가표 (가상)", """## 역할별 단가 (MD당, 부가세 별도)
+| 역할 | 역할 ID | 단가(원) |
+|---|---|---|
+| 개발 | DEV | 550,000 |
+| 테스트 | QA | 450,000 |
+| PM·산출물 | PM | 650,000 |
+| 인프라 | INFRA | 600,000 |
+
+## 할증
+- 운영 점검 시간(야간·휴일) 작업: 단가의 50% 가산
+- 긴급 변경(접수 후 3영업일 안 반영): 단가의 20% 가산
+
+## 비고
+- 인증서·라이선스·장비 구매 비용은 단가에 포함하지 않는다(고객사 부담).
+"""))
 
 
 def fm(meta):
@@ -274,25 +318,12 @@ def main():
         meta = {"id": doc_id, "type": "minutes", "status": "approved", "baseline": "v1.0", "updated": date, "title": title}
         (K / "minutes" / f"{doc_id}.md").write_text(fm(meta) + "\n\n# " + title + "\n\n" + body, encoding="utf-8")
 
-    doc_id, date, title, body = CONTRACT
-    meta = {"id": doc_id, "type": "contract", "status": "approved", "baseline": "v1.0", "updated": date, "title": title}
-    (K / "contracts" / f"{doc_id}.md").write_text(fm(meta) + "\n\n# " + title + "\n\n" + body, encoding="utf-8")
+    for doc_id, date, title, body in CONTRACTS:
+        meta = {"id": doc_id, "type": "contract", "status": "approved", "baseline": "v1.0", "updated": date, "title": title}
+        (K / "contracts" / f"{doc_id}.md").write_text(fm(meta) + "\n\n# " + title + "\n\n" + body, encoding="utf-8")
 
-    (K / "README.md").write_text("""# knowledge/ — 지식 검색(RAG) 대상 문서 (가상)
-
-| 폴더 | 유형(type) | 내용 |
-|---|---|---|
-| past-crs/ | past-cr | 과거 CR 이력 — 요청·실적 MD·사후 위험도·반영 후 결함·회고 |
-| glossary/ | glossary | 업무 용어 ↔ 코드·DB 용어 |
-| minutes/ | minutes | 협의 회의록 |
-| contracts/ | contract | 계약 조항 |
-
-- 문서마다 YAML 머리말(메타데이터) 필수 — 규칙: `ripple-spec/knowledge-schema.yaml`
-- `status: approved` 문서만 검색 색인에 들어간다 (`draft` 는 제외)
-- 요구사항 기준선은 여기 넣지 않는다 — `sample-artifacts/` 에서 ID 로 정확히 조회
-- 모두 가상 데이터. 재생성: `python scripts/gen_knowledge.py`
-""", encoding="utf-8")
-    print("knowledge:", len(PAST), "past-crs,", len(GLOSSARY), "glossary,", len(MINUTES), "minutes, 1 contract")
+    # knowledge/README.md 는 gen_docs.py 가 쓴다 (문서 종류 전체 목록)
+    print("knowledge:", len(PAST), "past-crs,", len(GLOSSARY), "glossary,", len(MINUTES), "minutes,", len(CONTRACTS), "contracts")
 
 
 if __name__ == "__main__":

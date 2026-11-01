@@ -36,6 +36,23 @@ public final class ArtifactIndex {
     public final Map<String, Set<String>> tables = new LinkedHashMap<>();
     public final Map<String, TestCase> testCases = new LinkedHashMap<>();
     public final Map<String, RtmRow> rtm = new LinkedHashMap<>();
+    /** 인터페이스 정의서 — 외부 연계 (선택 산출물). */
+    public final Map<String, Interface> interfaces = new LinkedHashMap<>();
+    /** 배치 작업 목록 (선택 산출물). */
+    public final Map<String, BatchJob> batches = new LinkedHashMap<>();
+    /** 투입 실적(타임시트) — 과거 CR 별 역할 MD (선택 산출물). */
+    public final List<TimesheetRow> timesheet = new ArrayList<>();
+
+    public record Interface(String id, String name, String direction, String partner, String method, String cycle,
+                            List<String> programs, List<String> batches, List<String> firewalls, String note) {
+    }
+
+    public record BatchJob(String id, String name, String cycle, String server, List<String> programs, String requirementId,
+                           List<String> interfaces, String note) {
+    }
+
+    public record TimesheetRow(String crId, String date, String person, String role, double md) {
+    }
 
     public ArtifactIndex(Spec spec) {
         for (List<String> r : rows(spec, "requirements")) {
@@ -60,6 +77,31 @@ public final class ArtifactIndex {
         for (List<String> r : rows(spec, "rtm")) {
             rtm.put(c(r, 0), new RtmRow(c(r, 0), split(c(r, 1)), split(c(r, 2)), split(c(r, 3))));
         }
+        for (List<String> r : optionalRows(spec, "interfaces")) {
+            interfaces.put(c(r, 0), new Interface(c(r, 0), c(r, 1), c(r, 2), c(r, 3), c(r, 4), c(r, 5), split(c(r, 6)), split(c(r, 7)),
+                    split(c(r, 8)), c(r, 9)));
+        }
+        for (List<String> r : optionalRows(spec, "batches")) {
+            batches.put(c(r, 0), new BatchJob(c(r, 0), c(r, 1), c(r, 2), c(r, 3), split(c(r, 4)), c(r, 5), split(c(r, 6)), c(r, 7)));
+        }
+        for (List<String> r : optionalRows(spec, "timesheet")) {
+            double md;
+            try {
+                md = Double.parseDouble(c(r, 4));
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            timesheet.add(new TimesheetRow(c(r, 0), c(r, 1), c(r, 2), c(r, 3), md));
+        }
+    }
+
+    /** project.yaml 에 없거나 파일이 없으면 빈 목록 (선택 산출물). */
+    private static List<List<String>> optionalRows(Spec spec, String key) {
+        String rel = com.ripple.util.Yaml.str(com.ripple.util.Yaml.map(spec.project, "artifacts"), key);
+        if (rel == null || !java.nio.file.Files.isRegularFile(spec.root.resolve(rel))) {
+            return List.of();
+        }
+        return rows(spec, key);
     }
 
     private static List<List<String>> rows(Spec spec, String key) {
@@ -100,7 +142,9 @@ public final class ArtifactIndex {
     }
 
     public String summary() {
-        return String.format("요구사항 %d, 화면 %d, 프로그램 %d, 테이블 %d, TC %d, RTM %d",
-                requirements.size(), screens.size(), programs.size(), tables.size(), testCases.size(), rtm.size());
+        return String.format("요구사항 %d, 화면 %d, 프로그램 %d, 테이블 %d, TC %d, RTM %d", requirements.size(), screens.size(),
+                programs.size(), tables.size(), testCases.size(), rtm.size())
+                + (interfaces.isEmpty() ? "" : ", 인터페이스 " + interfaces.size()) + (batches.isEmpty() ? "" : ", 배치 " + batches.size())
+                + (timesheet.isEmpty() ? "" : ", 타임시트 " + timesheet.size() + "행");
     }
 }

@@ -166,6 +166,22 @@ function Paper({ d, section }: { d: ClientReportData; section: Section }) {
         </table>
       </Section>}
 
+      {show('impact') && d.links && d.links.items.length + d.links.advisories.length > 0 && <Section n={no()} title="외부 연계·배치·보안 공지">
+        {d.links.advisories.length > 0 && (
+          <table className="ptable">
+            <thead><tr><th>보안 공지</th><th style={{ width: 96 }}>구성요소</th><th style={{ width: 80 }}>운영 설치</th><th style={{ width: 120 }}>영향 버전</th><th style={{ width: 70 }}>해결</th><th>판정</th></tr></thead>
+            <tbody>{d.links.advisories.map((a, i) => <tr key={i}><td className="small">{a.name}</td><td className="mono small">{a.component}</td><td className="mono small">{a.installed}</td>
+              <td className="small">{a.affected}</td><td className="mono small">{a.fixedIn}</td><td className="small">{a.verdict}</td></tr>)}</tbody>
+          </table>
+        )}
+        {d.links.items.length > 0 && (
+          <table className="ptable">
+            <thead><tr><th style={{ width: 92 }}>구분</th><th>대상</th><th>내용</th></tr></thead>
+            <tbody>{d.links.items.map((x) => <tr key={x.name}><td>{x.kind}</td><td>{x.name}</td><td className="small">{x.detail}</td></tr>)}</tbody>
+          </table>
+        )}
+      </Section>}
+
       {show('scope') && <Section n={no()} title={`무상·유상 판정 — ${d.scope.label}`}>
         <p>{d.scope.rationale}</p>
         {d.scope.reviewReason && <p className="review-note">담당자 수정 사유: {d.scope.reviewReason}</p>}

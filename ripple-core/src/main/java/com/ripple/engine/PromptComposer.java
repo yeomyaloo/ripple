@@ -79,6 +79,17 @@ public final class PromptComposer {
             }
             b.append("인프라·보안 요청이면 `environments`(DEV·STG·PRD)와 `severity`(요청서에 있을 때만)도 채우세요.\n");
         }
+        java.util.regex.Matcher cve = java.util.regex.Pattern.compile("CVE-\\d{4}-\\d{3,}").matcher(crText(s));
+        while (cve.find()) {
+            for (com.ripple.knowledge.KnowledgeDoc d : engine.knowledge().indexed()) {
+                if ("security".equals(d.type) && cve.group().equals(String.valueOf(d.meta.get("cve")))) {
+                    b.append("\n### 취약점 공지 (등록 문서 ").append(d.id).append(")\n- ").append(cve.group()).append(" → 구성요소 `")
+                            .append(d.meta.get("component")).append("` 영향 ").append(d.meta.get("affectedFrom")).append(" ~ ")
+                            .append(d.meta.get("affectedTo")).append(", 해결 ").append(d.meta.get("fixedIn"))
+                            .append(" — `infraComponents`·`cves`·`targetVersion` 에 반영 (`").append(d.path).append("`)\n");
+                }
+            }
+        }
         b.append("\n### 허용 변경유형 (`changeTypes` 는 이 중에서만)\n");
         Map<String, Object> types = Yaml.map(engine.spec.taxonomy, "changeTypes");
         types.forEach((k, v) -> b.append("- `").append(k).append("` ").append(v).append('\n'));
@@ -158,6 +169,22 @@ public final class PromptComposer {
         if (s.effort != null) {
             b.append("- 참고 소요 ").append(s.effort.path("min").asDouble()).append("~").append(s.effort.path("max").asDouble())
                     .append(" MD · ").append(s.effort.path("precedents").path("note").asText()).append('\n');
+        }
+        if (s.context != null && s.context.path("incidents").size() > 0) {
+            b.append("\n### 같은 곳에서 난 과거 장애 (재발 방지 — 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n");
+            for (JsonNode i : s.context.path("incidents")) {
+                b.append("- ").append(i.path("docId").asText()).append(' ').append(i.path("title").asText()).append(" (")
+                        .append(i.path("severity").asInt()).append("등급)");
+                if (i.has("lesson")) {
+                    b.append(" — `").append(i.path("evidence").asText()).append("` \"").append(i.path("lesson").asText()).append('"');
+                }
+                b.append('\n');
+            }
+        }
+        if (s.context != null && s.context.path("interfaces").size() > 0) {
+            b.append("\n### 영향 받는 외부 연계\n");
+            s.context.path("interfaces").forEach(f -> b.append("- ").append(f.path("id").asText()).append(' ').append(f.path("name").asText())
+                    .append(" (").append(f.path("partner").asText()).append(")\n"));
         }
         lessons(s, b, "개선 제안에 반영하고, 인용하면 `knowledgeRefs` 에 evidence·quote 그대로");
     }

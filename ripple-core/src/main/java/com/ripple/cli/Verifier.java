@@ -68,6 +68,9 @@ public final class Verifier {
             failures.add("지식 문서 메타데이터 오류 " + kx.errors().size() + "건");
         }
 
+        h("1-3. 현장 문서 (연계·배치·타임시트·장애·보안 공지 무결성)");
+        docIntegrity();
+
         h("2. CR 양식 검증");
         CrValidator cv = engine.crValidator();
         int crErr = 0;
@@ -191,6 +194,30 @@ public final class Verifier {
         h("6-2. 유사 과거 CR (RAG · 근거 수준 PRECEDENT)");
         precedents(replays);
 
+        h("6-3. 현장 문서 연결 (연계·배치·과거 장애·취약점 공지)");
+        int withIf = 0;
+        int withInc = 0;
+        int affected = 0;
+        for (Map.Entry<String, Session> e : replays.entrySet()) {
+            JsonNode c = e.getValue().context;
+            if (c == null) {
+                continue;
+            }
+            List<String> ifs = new ArrayList<>();
+            c.path("interfaces").forEach(x -> ifs.add(x.path("id").asText()));
+            List<String> bats = new ArrayList<>();
+            c.path("batches").forEach(x -> bats.add(x.path("id").asText()));
+            List<String> adv = new ArrayList<>();
+            c.path("advisories").forEach(x -> adv.add(x.path("docId").asText(x.path("cve").asText()) + "=" + x.path("verdict").asText()));
+            withIf += ifs.isEmpty() && bats.isEmpty() ? 0 : 1;
+            withInc += c.path("incidents").size() > 0 ? 1 : 0;
+            affected += (int) c.path("advisories").findValuesAsText("verdict").stream().filter("AFFECTED"::equals).count();
+            if (!ifs.isEmpty() || !bats.isEmpty() || c.path("incidents").size() > 0 || !adv.isEmpty()) {
+                out.printf("  %s  연계 %s 배치 %s · 과거 장애 %d건 · 공지 %s%n", e.getKey(), ifs, bats, c.path("incidentTotal").asInt(), adv);
+            }
+        }
+        out.printf("연계·배치 영향 %d/%d CR · 과거 장애 연결 %d/%d CR · 취약점 공지 '해당' %d건%n", withIf, replays.size(), withInc, replays.size(), affected);
+
         h("7. 하네스 게이트 시험 (CR-001)");
         gateScenarios();
 
@@ -202,6 +229,94 @@ public final class Verifier {
         out.println("검증 실패");
         failures.forEach(f -> out.println("  - " + f));
         return false;
+    }
+
+    /** 현장 문서끼리 맞는지 — 연계·배치가 가리키는 프로그램·방화벽·서버, 장애 이력의 대상, 타임시트 합계 = 과거 CR 실적. */
+    private void docIntegrity() {
+        com.ripple.index.ArtifactIndex ix = engine.index();
+        com.ripple.infra.InfraIndex inf = engine.infra();
+        java.util.Set<String> names = new java.util.HashSet<>();
+        ix.programs.values().forEach(p -> names.add(p.name().replace(".xml", "")));
+        List<String> errs = new ArrayList<>();
+        for (var f : ix.interfaces.values()) {
+            f.programs().forEach(pg -> {
+                if (!names.contains(pg.replace(".xml", ""))) {
+                    errs.add(f.id() + " 프로그램 없음: " + pg);
+                }
+            });
+            f.firewalls().forEach(fw -> {
+                if (!inf.network.containsKey(fw)) {
+                    errs.add(f.id() + " 방화벽 정책 없음: " + fw);
+                }
+            });
+        }
+        for (var b : ix.batches.values()) {
+            if (!inf.servers.containsKey(b.server())) {
+                errs.add(b.id() + " 실행 서버 없음: " + b.server());
+            }
+            b.programs().forEach(pg -> {
+                if (!names.contains(pg.replace(".xml", ""))) {
+                    errs.add(b.id() + " 프로그램 없음: " + pg);
+                }
+            });
+        }
+        int incidents = 0;
+        int security = 0;
+        Map<String, Double> sheet = new LinkedHashMap<>();
+        ix.timesheet.forEach(r -> sheet.merge(r.crId(), r.md(), Double::sum));
+        int pastChecked = 0;
+        for (com.ripple.knowledge.KnowledgeDoc d : engine.knowledge().indexed()) {
+            if ("incident".equals(d.type)) {
+                incidents++;
+                d.strings("programs").forEach(pg -> {
+                    if (!names.contains(pg)) {
+                        errs.add(d.id + " 프로그램 없음: " + pg);
+                    }
+                });
+                d.strings("screens").forEach(sc -> {
+                    if (!ix.screens.containsKey(sc)) {
+                        errs.add(d.id + " 화면 없음: " + sc);
+                    }
+                });
+                d.strings("components").forEach(c -> {
+                    if (!inf.components.containsKey(c)) {
+                        errs.add(d.id + " 구성요소 없음: " + c);
+                    }
+                });
+                d.strings("interfaces").forEach(c -> {
+                    if (!ix.interfaces.containsKey(c)) {
+                        errs.add(d.id + " 인터페이스 없음: " + c);
+                    }
+                });
+                d.strings("batches").forEach(c -> {
+                    if (!ix.batches.containsKey(c)) {
+                        errs.add(d.id + " 배치 없음: " + c);
+                    }
+                });
+            }
+            if ("security".equals(d.type)) {
+                security++;
+                Object c = d.meta.get("component");
+                if (c != null && !inf.components.containsKey(String.valueOf(c))) {
+                    errs.add(d.id + " 구성요소 없음: " + c);
+                }
+            }
+            if ("past-cr".equals(d.type) && d.number("actualMd") != null && !sheet.isEmpty()) {
+                pastChecked++;
+                double got = sheet.getOrDefault(d.id, 0.0);
+                if (Math.abs(got - d.number("actualMd")) > 0.05) {
+                    errs.add(d.id + " 타임시트 합계 " + got + " ≠ 실적 " + d.number("actualMd"));
+                }
+            }
+        }
+        out.printf("인터페이스 %d · 배치 %d · 장애 이력 %d · 보안 문서 %d · 타임시트 %d행 (과거 CR %d건 합계 대조)%n", ix.interfaces.size(),
+                ix.batches.size(), incidents, security, ix.timesheet.size(), pastChecked);
+        if (errs.isEmpty()) {
+            out.println("문서 간 참조 오류 0건");
+        } else {
+            errs.forEach(e -> out.println("  ✗ " + e));
+            failures.add("현장 문서 참조 오류 " + errs.size() + "건");
+        }
     }
 
     private void candidateQuality(List<String> crIds) {

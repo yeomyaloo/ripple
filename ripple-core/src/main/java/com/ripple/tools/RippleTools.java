@@ -281,7 +281,9 @@ public final class RippleTools {
             case "tables" -> Json.valueToTree(ix.tables);
             case "testcases" -> Json.valueToTree(ix.testCases.values());
             case "rtm" -> Json.valueToTree(ix.rtm.values());
-            default -> error("kind 는 screens/programs/tables/testcases/rtm 중 하나");
+            case "interfaces" -> Json.valueToTree(ix.interfaces.values());
+            case "batches" -> Json.valueToTree(ix.batches.values());
+            default -> error("kind 는 screens/programs/tables/testcases/rtm/interfaces/batches 중 하나");
         };
     }
 

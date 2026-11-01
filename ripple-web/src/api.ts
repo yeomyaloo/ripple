@@ -67,6 +67,15 @@ export interface Schedule {
   releaseMin: string; releaseMax: string; completionMin: string; completionMax: string; calendarDaysMin: number; calendarDaysMax: number;
   freezeMoved: boolean; freezeNote?: string; desiredDate?: string; status: ScheduleStatus; note: string; basis: string[];
 }
+export interface DocContext {
+  interfaces: { id: string; name: string; partner: string; method: string; why: string; direct: boolean }[];
+  batches: { id: string; name: string; cycle: string; why: string }[];
+  incidentTotal?: number;
+  incidents: { docId: string; title: string; occurred: string; severity: number; durationMinutes: number; overlap: string[]; lesson?: string; evidence?: string }[];
+  advisories: { docId?: string; title?: string; cve?: string; cvss?: number; component?: string; affected?: string; fixedIn?: string; installed?: string;
+    verdict: 'AFFECTED' | 'NOT_AFFECTED' | 'UNKNOWN'; verdictLabel: string; matchedBy?: string; evidence?: string }[];
+  procedures: { docId: string; title: string; use: string; evidence: string }[];
+}
 export interface InfraServer {
   id: string; env: string; role: string; isNew: boolean; action: string; actionLabel: string; changed: string[]; method: string; downtimeMinutes: number;
 }
@@ -141,6 +150,8 @@ export interface Session {
   };
   infra?: InfraInfo;
   schedule?: Schedule;
+  context?: DocContext;
+  rateReference?: { source?: string; unitPrices?: Record<string, number>; offHoursPremium?: number; emergencyPremium?: number };
   coherence?: { warnings: { code: string; message: string }[]; blanks: number };
   accuracy?: {
     impactPrecision: number; impactRecall: number; scopeMatch: boolean; riskMatch: boolean; goldRisk: Level;
@@ -234,6 +245,10 @@ export interface ClientReportData {
   schedule?: {
     mode: string; status: ScheduleStatus; statusLabel: string; note: string; releaseMin: string; releaseMax: string;
     completionMin: string; completionMax: string; desiredDate?: string; freezeNote?: string; steps: ScheduleStep[]; basis: string[];
+  };
+  links?: {
+    items: { kind: string; name: string; detail: string }[];
+    advisories: { name: string; component: string; installed: string; affected: string; fixedIn: string; verdict: string }[];
   };
   infra?: {
     category: string; nature: string; downtime: boolean; downtimeNote: string; prodServers: number; otherServers: number; appCoupled: boolean;

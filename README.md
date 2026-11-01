@@ -11,8 +11,8 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-36%20passed-1f8a4c)
-![UI tests](https://img.shields.io/badge/UI%20tests-40%2F40-1f8a4c?logo=playwright&logoColor=white)
+![Unit tests](https://img.shields.io/badge/unit%20tests-41%20passed-1f8a4c)
+![UI tests](https://img.shields.io/badge/UI%20tests-43%2F43-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-16%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
 ![Data](https://img.shields.io/badge/data-100%25%20synthetic-555)
@@ -34,6 +34,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 | "범위 내냐 유상이냐"가 **말싸움**이 된다 | 요구사항 기준선 **원문을 인용**해 판정하고, 인용이 원문과 다르면 거부한다 |
 | 공수가 사람마다 다르다 | 13개 요인 위험도·단위 MD 표로 **같은 CR 이면 같은 숫자** (단가·금액은 사람이 확정) |
 | 보안 패치·DB 업그레이드는 "인프라 일"이라 영향 분석 없이 들어간다 | **운영 환경 구성 목록**(서버·구성요소·방화벽)에서 작업할 서버를 빠짐없이 뽑고, 이중화 정보로 **서비스 중단 여부·시간**, 앱 재빌드 필요 여부를 계산한다 |
+| 인터페이스 정의서·장애 이력·보안 공지를 따로 뒤진다 | 인터페이스·배치·**과거 장애**·**취약점 공지**·절차서를 영향 범위와 **ID 로 겹쳐** 자동으로 붙인다 (예: 결제 변경 → PG 연계 시험 + 결제 지연 장애의 재발 방지, CVE → 운영 설치 버전이 영향 범위인지) |
 | "언제 끝나요?"에 답이 없다 | 역할별 공수 ÷ 인원, **변경관리위원회·정기 점검 시간·변경 동결**까지 반영해 **운영 반영 예정일**을 내고 희망일과 비교한다 (보안 긴급은 평일 야간) |
 | 비슷한 일을 예전에 얼마나 들였는지 아무도 기억 못 한다 | 과거 CR 실적·회고를 **하네스가 자동으로 찾아 소요 옆에 병기**하고, 차이가 크면 경고한다 |
 | 고객에게 줄 보고서를 따로 만든다 | 담당자가 검토·승인하면 **KPI 화면이 들어간 PDF·엑셀**이 버튼 한 번에 나온다 |
@@ -46,7 +47,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 <td align="center"><h2>0.99</h2>후보 재현율 (앱+인프라)<br/><sub>정답 수정 대상 89곳 중 88곳</sub></td>
 <td align="center"><h2>1.00</h2>필수 후보 정밀도<br/><sub>강제한 27곳 모두 정답</sub></td>
 <td align="center"><h2>17/20</h2>위험도 규칙 일치<br/><sub>사람 판정 대비 85%</sub></td>
-<td align="center"><h2>40/40</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
+<td align="center"><h2>43/43</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
 </tr>
 </table>
 
@@ -80,8 +81,9 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 | 📄 **고객 보고서 PDF** (승인된 확정본 샘플) | [CR-001 고객 보고서.pdf](docs/samples/CR-001-고객보고서.pdf) — KPI·차트·영향 범위·무상유상·위험도·공수·금액·확인 요청·승인란 |
 | 📑 **영향도 분석서** (자동 생성 샘플) | [CR-001 VIP 등급 신설](docs/samples/CR-001-영향도분석서.md) · [CR-005 카카오페이 결제 추가](docs/samples/CR-005-영향도분석서.md) · [CR-009 회원 목록 엑셀 다운로드](docs/samples/CR-009-영향도분석서.md) · **인프라** [CR-016 톰캣 취약점 긴급 조치](docs/samples/CR-016-영향도분석서.md) · [CR-019 MySQL 8.0 업그레이드](docs/samples/CR-019-영향도분석서.md) |
 | 🖥️ **대시보드** | `java -jar ripple-core/target/ripple.jar dashboard` → http://localhost:8787 · [화면 안내](docs/dashboard.md) |
+| 📚 **현장 문서** | [docs/documents.md](docs/documents.md) — 인터페이스 정의서·배치 목록·CR 관리대장·타임시트, 설계·장애 이력·보안 점검·취약점 공지·절차·SLA·단가표 (모두 가상) |
 | 🏗️ **인프라·보안 분석** | [docs/infra.md](docs/infra.md) — 가상 운영 환경([sample-infra](sample-infra/)), 후보·게이트·서비스 중단·비용·일정 규칙 |
-| ✅ **화면 테스트 결과** | [40개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
+| ✅ **화면 테스트 결과** | [43개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
 | 🧩 **스킬셋 2종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
 | 📐 **설계·하네스 상세** | [인프라·보안](docs/infra.md) · [설계 요약](docs/design.md) · [하네스·게이트·지표](docs/harness.md) · [지식 검색(RAG)](docs/knowledge-rag.md) · [채팅 모드](docs/chat-mode.md) |
 
@@ -140,10 +142,11 @@ ripple/
 │  └─ ui-test/                 화면 테스트 시나리오 (Playwright)
 ├─ skills/webapp-testing/      화면 테스트 스킬 (Anthropic 공개 스킬, Apache-2.0)
 ├─ skills/ripple-cr-analysis/  리플 분석 스킬 (export-skill 로 생성, 손 편집 금지)
-├─ knowledge/                  지식 검색 대상 — 과거 CR·용어집·회의록·계약 (가상)
+├─ knowledge/                  지식 검색 대상 — 과거 CR·용어·회의록·계약·SLA·단가·설계·장애·보안·절차 (가상)
 ├─ sample-project/             가상 "회원·주문 관리" (Spring Boot + MyBatis + Thymeleaf + H2)
 ├─ sample-infra/               가상 운영 환경 — 구성 목록(서버·구성요소·방화벽·점검 시간) + 설정 파일
-├─ sample-artifacts/           요구사항 기준선(비기능 포함) · 화면설계서 · 프로그램목록 · 테이블정의서 · TC · RTM (xlsx)
+├─ sample-artifacts/           요구사항 기준선(비기능 포함) · 화면설계서 · 프로그램목록 · 테이블정의서 · TC · RTM
+│                              · 인터페이스 정의서 · 배치 목록 · CR 관리대장 · 타임시트 (xlsx)
 ├─ cr/                         입력 양식 · 가상 CR 20건(앱 15 + 인프라·보안 5) · 정답셋 · INTENT 가정치
 ├─ docs/                       설계·하네스·대시보드·RAG·스킬 문서, 분석서 샘플, 화면 테스트 결과, 스크린샷
 ├─ scripts/                    데이터 생성, 대시보드·화면 테스트·커밋 실행 파일

@@ -8,9 +8,9 @@ apps:
     source: sample-project
     build: pom.xml
   - id: shop-batch
-    name: 등급 재산정·통계 배치 (별도 저장소, 웹 서버 기능 없음)
-    source: null
-    build: null
+    name: 등급 재산정·통계·회계 전송 배치 (sample-project 의 서비스·SQL 을 쓰는 배치 실행본, 웹 서버 기능 없음)
+    source: sample-project
+    build: pom.xml
 
 environments:
   - id: DEV
@@ -278,6 +278,18 @@ network:
     to: 결제대행사(PG) 테스트 198.51.100.10
     port: 443
     purpose: 결제 승인 시험 (외부 결제대행사 PG 테스트)
+  - id: FW-008
+    env: PRD
+    from: PRD-WAS
+    to: 택배사 배송조회 API 192.0.2.30
+    port: 443
+    purpose: 배송 조회 (외부 택배사 연계)
+  - id: FW-009
+    env: PRD
+    from: PRD-BAT-01
+    to: 회계 시스템 SFTP 10.20.0.15
+    port: 22
+    purpose: 일 매출 전송 (회계 시스템 연계)
 
 # ---------------------------------------------------------------- 작업 시간·변경 관리 (가정치)
 maintenance:
