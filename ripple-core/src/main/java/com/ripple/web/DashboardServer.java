@@ -40,11 +40,13 @@ public final class DashboardServer {
     private static final long MAX_UPLOAD = 5L * 1024 * 1024;
 
     private final RippleEngine engine;
+    private final KnowledgeApi knowledge;
     private HttpServer server;
     private CandidateQuality.Result qualityCache;
 
     public DashboardServer(RippleEngine engine) {
         this.engine = engine;
+        this.knowledge = new KnowledgeApi(engine);
     }
 
     private static final JsonNode NO_BODY = Json.obj();
@@ -98,6 +100,22 @@ public final class DashboardServer {
                 }
                 case "GET /api/export/log" -> {
                     exportLog(ex, required(q, "id"));
+                    yield NO_BODY;
+                }
+                case "GET /api/knowledge" -> knowledge.list();
+                case "GET /api/knowledge/doc" -> knowledge.doc(required(q, "id"));
+                case "GET /api/knowledge/search" -> knowledge.search(q.get("q"), q.get("type"), parseInt(q.get("k"), 8));
+                case "POST /api/knowledge/ingest" -> knowledge.ingest(required(q, "name"), readBody(ex, com.ripple.ingest.DocParser.MAX_BYTES),
+                        q.getOrDefault("type", "doc"), "1".equals(q.get("approve")), q.get("title"));
+                case "POST /api/knowledge/status" -> knowledge.setStatus(required(q, "id"), required(q, "status"));
+                case "POST /api/knowledge/remove" -> knowledge.remove(required(q, "id"));
+                case "GET /api/knowledge/original" -> {
+                    Path f = engine.ingestor().original(required(q, "id"));
+                    if (f == null) {
+                        throw new IllegalArgumentException("원본 파일이 이 컴퓨터에 없습니다 (다른 곳에서 올렸거나 작업 폴더를 지움)");
+                    }
+                    String n = f.getFileName().toString();
+                    sendFile(ex, Files.readAllBytes(f), "application/octet-stream", n.substring(n.indexOf("__") + 2));
                     yield NO_BODY;
                 }
                 case "GET /api/export/pdf" -> {
@@ -539,7 +557,7 @@ public final class DashboardServer {
         sendFile(ex, w.toBytes(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
     }
 
-    private static String nowText() {
+    static String nowText() {
         return java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ');
     }
 
@@ -557,6 +575,21 @@ public final class DashboardServer {
         String name = fileName(s, detail, "pdf", section);
         sendFile(ex, b, "application/pdf", name);
         engine.decisions().record(nowText(), s.id, "EXPORT", "PDF", name, "", b.length + " bytes");
+    }
+
+    /** 요청 본문 (최대 크기 넘으면 거절). */
+    private static byte[] readBody(HttpExchange ex, long max) throws IOException {
+        byte[] data;
+        try (InputStream in = ex.getRequestBody()) {
+            data = in.readNBytes((int) max + 1);
+        }
+        if (data.length > max) {
+            throw new IllegalArgumentException("파일이 너무 큽니다 (최대 " + (max >> 20) + "MB)");
+        }
+        if (data.length == 0) {
+            throw new IllegalArgumentException("빈 파일입니다");
+        }
+        return data;
     }
 
     private static void sendFile(HttpExchange ex, byte[] b, String type, String name) throws IOException {

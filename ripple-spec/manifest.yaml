@@ -3,14 +3,14 @@
 protocolVersion: "1.0"
 supportedProtocols: ["1.0"]
 name: ripple-spec
-specHash: "b868e60fbc4a87e0"
+specHash: "02a200a82ea6a80b"
 files:
   - path: api.yaml
     sha256: b47c2e3bfd7f5312f0a10ad873d14ae65a44c19b61fcfebda49c6cc4fed3d7b2
   - path: cr-template.yaml
     sha256: f2645d165d2413538093191231ff8b7977a40df5155340c3b14f2fceb61c360d
   - path: knowledge-schema.yaml
-    sha256: c88b6d810dc9c6c405df020e4cf9bcdfc1ec3ffac8eb65f2f1bd25f1fc7dcae0
+    sha256: ec8b4343a674a05bd3617d5ec02dae6cab023bd6593ac4177c8bc86651e5c9d0
   - path: project.yaml
     sha256: 3ffc8e6dd5c9f4af2595d46175e911e7973b5742a7d798a211bc2363a4231692
   - path: prompts/improve.md
@@ -36,6 +36,6 @@ files:
   - path: taxonomy.yaml
     sha256: 52ab367cd27a36716fc517ad6b3b0c9d7f353c295b5be5123105bef2822ffb73
   - path: tools.yaml
-    sha256: 5cc6e3a78608acbb33f133900ae918df6a597397e02c6e73b493490a4093dca1
+    sha256: e66c2aff9d68caa807fbf7083973472af7e9f22b814c10ef4cba348f49481844
   - path: workflow.yaml
     sha256: 4af8994755f52b3e5ea251f63cc44af9bb439b858962e8d2567fa972ee8c9ac6

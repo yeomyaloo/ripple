@@ -2,6 +2,11 @@
 # 요구사항 기준선은 지식 문서가 아니다 (sample-artifacts 에서 ID 로 정확히 조회).
 version: "1.0"
 indexStatus: approved            # 이 상태만 색인 (draft 는 제외)
+# 파일 수집(ripple ingest·대시보드 '지식 문서') — knowledge/ingested/ 에 쓰고, 사람이 승인해야 색인
+ingest:
+  folder: ingested
+  accept: [pdf, docx, xlsx, pptx, hwpx, csv, txt, md]
+  maxMegabytes: 50
 types:
   past-cr:  {name: 과거 CR 이력, required: [id, type, status, baseline, updated, title, changeTypes, risk], numeric: [actualMd, defectsAfter]}
   glossary: {name: 용어집,       required: [id, type, status, baseline, updated, title, aliases, codeTokens]}
@@ -11,6 +16,7 @@ types:
   incident: {name: 장애 이력,    required: [id, type, status, baseline, updated, title, occurred, severity], numeric: [severity, durationMinutes]}
   security: {name: 보안 문서,    required: [id, type, status, baseline, updated, title]}
   procedure: {name: 절차·표준,   required: [id, type, status, baseline, updated, title]}
+  doc:      {name: 수집 문서,    required: [id, type, status, baseline, updated, title, source]}   # 파일(PDF·워드·엑셀 등)에서 뽑아 만든 문서 — ripple ingest
 # 메타데이터 칸별 책임 — 문서 등록(LLM 초안 → 게이트 → 승인) 단계에서 쓴다
 fieldOwners:
   llm:     [title, changeTypes, requirementIds, screens, aliases, codeTokens]   # 문서 내용에서 판단

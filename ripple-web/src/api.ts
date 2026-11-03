@@ -265,6 +265,31 @@ export interface ClientReportData {
 export interface DraftInput { text: string; department?: string; requester?: string; desiredDate?: string; urgency?: string }
 export interface DraftResult extends SessionSummary { cr: Record<string, unknown>; instruction: string; continuePrompt: string }
 
+// ---------------------------------------------------------------- 지식 문서 (파일 수집·승인·검색)
+export type ParseStatus = 'OK' | 'WARN' | 'NEEDS_OCR' | 'ENCRYPTED' | 'UNSUPPORTED' | 'FAIL';
+export const PARSE_LABEL: Record<ParseStatus, string> = {
+  OK: '잘 읽음', WARN: '확인 필요', NEEDS_OCR: '스캔본(글자 인식 필요)', ENCRYPTED: '암호 걸림', UNSUPPORTED: '지원 안 함', FAIL: '읽기 실패',
+};
+export interface KnowledgeDocItem {
+  id: string; type: string; status: string; title: string; path: string; updated: string; ingested: boolean;
+  source?: string; format?: string; pages?: number; parseStatus?: ParseStatus; chars?: number; broken?: number; removed?: number;
+  warnings?: string[]; hasOriginal?: boolean;
+}
+export interface KnowledgeList {
+  total: number; indexed: number; byType: Record<string, number>; typeNames: Record<string, string>; ingestTypes: string[];
+  accept: string[]; maxMegabytes: number; docs: KnowledgeDocItem[]; errors: string[];
+}
+export interface IngestResult {
+  file: string; status: ParseStatus; statusLabel: string; detail: string | null; docId: string | null; path: string | null; title: string | null;
+  format: string; docStatus: string | null; pages: number; chars: number; broken: number; removed: number; warnings: string[];
+  removedExamples: string[]; duplicate: boolean; saved: boolean;
+}
+export interface KnowledgeHit { docId: string; type: string; title: string; score: number; evidence: string; quote: string; source?: string; matched: string[] }
+export interface KnowledgeDocView {
+  id: string; title: string; type: string; status: string; path: string; source: string | null;
+  lines: { n: number; text: string; source?: string }[]; truncated: boolean;
+}
+
 async function call<T>(method: 'GET' | 'POST', path: string, body?: BodyInit, contentType = 'application/octet-stream'): Promise<T> {
   const res = await fetch(path, {
     method,
@@ -302,6 +327,15 @@ export const api = {
   apiRun: (cr: string) => call<{ sessionId: string; completed: boolean; inputTokens: number; outputTokens: number }>(
     'POST', `/api/api-run?cr=${q(cr)}`),
   upload: (file: File) => call<UploadResult>('POST', `/api/upload?name=${q(file.name)}`, file),
+  knowledge: () => call<KnowledgeList>('GET', '/api/knowledge'),
+  knowledgeDoc: (id: string) => call<KnowledgeDocView>('GET', `/api/knowledge/doc?id=${q(id)}`),
+  knowledgeSearch: (query: string, type?: string) =>
+    call<{ query: string; results: KnowledgeHit[]; hiddenWeak: number }>('GET', `/api/knowledge/search?q=${q(query)}${type ? `&type=${q(type)}` : ''}`),
+  ingest: (file: File, type: string, approve: boolean) =>
+    call<IngestResult>('POST', `/api/knowledge/ingest?name=${q(file.name)}&type=${q(type)}${approve ? '&approve=1' : ''}`, file),
+  knowledgeStatus: (id: string, status: 'approved' | 'draft') => call<{ id: string; status: string }>('POST', `/api/knowledge/status?id=${q(id)}&status=${status}`),
+  knowledgeRemove: (id: string) => call<{ id: string }>('POST', `/api/knowledge/remove?id=${q(id)}`),
+  originalUrl: (id: string) => `/api/knowledge/original?id=${q(id)}`,
 };
 
 export const LEVEL_LABEL: Record<Level, string> = { HIGH: '상', MEDIUM: '중', LOW: '하' };

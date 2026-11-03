@@ -99,12 +99,12 @@ tools:
         changeTypes: {type: array, items: {type: string}}
         k: {type: integer}
   - name: ripple_search_docs
-    description: 승인된 지식 문서(과거 CR·용어집·회의록·계약·SLA·단가표·설계·장애 이력·보안 점검·취약점 공지·절차·표준)를 검색한다(BM25). 결과마다 출처 evidence(knowledge/...md:줄)와 원문 quote 를 준다. 인용은 quote 를 그대로 쓴다.
+    description: 승인된 지식 문서(과거 CR·용어집·회의록·계약·SLA·단가표·설계·장애 이력·보안 점검·취약점 공지·절차·표준, 그리고 PDF·워드·엑셀 등에서 수집한 문서)를 검색한다(BM25). 결과마다 출처 evidence(knowledge/...md:줄)와 원문 quote 를 준다. 인용은 quote 를 그대로 쓴다. 수집한 문서는 source(원본 파일 위치, 예 "계약서.pdf 3쪽")도 주니 사람에게 보여 줄 때 함께 적는다.
     input:
       type: object
       properties:
         query: {type: string}
-        type: {type: string, enum: [past-cr, glossary, minutes, contract, design, incident, security, procedure]}
+        type: {type: string, enum: [past-cr, glossary, minutes, contract, design, incident, security, procedure, doc]}
         k: {type: integer}
       required: [query]
   - name: ripple_get_infra

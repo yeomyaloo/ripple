@@ -341,6 +341,9 @@ public final class RippleTools {
         o.put("score", h.score());
         o.put("evidence", h.evidence());
         o.put("quote", h.quote());
+        if (h.source() != null) {
+            o.put("source", h.source());   // 원본 파일 위치 — 사람에게 보여 줄 때 ("계약서.pdf 3쪽")
+        }
         o.set("matched", Json.valueToTree(h.matched()));
         return o;
     }

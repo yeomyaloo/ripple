@@ -98,6 +98,16 @@ public final class RippleEngine {
         return knowledge;
     }
 
+    /** 지식 문서를 새로 올리거나 승인했을 때 — 다음 조회에서 색인을 다시 만든다. */
+    public synchronized void reloadKnowledge() {
+        knowledge = null;
+    }
+
+    /** 파일 → 지식 문서 수집기. */
+    public com.ripple.ingest.Ingestor ingestor() {
+        return new com.ripple.ingest.Ingestor(spec, workDir);
+    }
+
     /** 운영 환경 구성 목록 (sample-infra) — 인프라·보안 CR 의 서버·구성요소·방화벽·점검 시간. */
     public synchronized com.ripple.infra.InfraIndex infra() {
         if (infra == null) {

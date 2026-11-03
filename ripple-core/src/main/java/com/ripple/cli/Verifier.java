@@ -68,6 +68,9 @@ public final class Verifier {
             failures.add("지식 문서 메타데이터 오류 " + kx.errors().size() + "건");
         }
 
+        h("1-2b. 파일 수집 (sample-docs — PDF·워드·엑셀·파워포인트·한글·CSV, 읽기 어려운 경우 포함)");
+        ingestSamples();
+
         h("1-3. 현장 문서 (연계·배치·타임시트·장애·보안 공지 무결성)");
         docIntegrity();
 
@@ -448,6 +451,39 @@ public final class Verifier {
                     .map(n -> n.replace(".json", "")).sorted().toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    /** 시연·시험용 문서를 읽기만 해 보고(저장 안 함) 기대한 상태와 맞는지. 파일 이름에 기대 상태가 드러나 있다. */
+    private void ingestSamples() {
+        Path dir = engine.spec.root.resolve("sample-docs");
+        if (!Files.isDirectory(dir)) {
+            out.println("sample-docs 없음 — 건너뜀 (python scripts/gen_ingest_samples.py)");
+            return;
+        }
+        java.util.Map<String, String> expect = java.util.Map.of("contract-open-locked.pdf", "ENCRYPTED", "contract-truncated.pdf", "WARN",
+                "scanned.pdf", "NEEDS_OCR", "legacy.hwp", "UNSUPPORTED");
+        int ok = 0, n = 0;
+        try (var s = Files.list(dir)) {
+            for (Path p : s.sorted().toList()) {
+                String name = p.getFileName().toString();
+                if (name.startsWith(".") || name.equalsIgnoreCase("README.md")) {
+                    continue;
+                }
+                n++;
+                com.ripple.ingest.Extracted e = com.ripple.ingest.DocParser.parse(name, Files.readAllBytes(p));
+                String want = expect.getOrDefault(name, "OK");
+                boolean match = e.status.name().equals(want);
+                ok += match ? 1 : 0;
+                out.printf("  %s %-30s %-5s %-20s 글자 %,6d · 깨짐 %.1f%% · 머리말·꼬리말 %d줄 뺌%s%n", match ? "✓" : "✗", name, e.format,
+                        e.status.label, e.chars(), e.brokenRatio() * 100, e.removedCount, e.warnings.isEmpty() ? "" : " · 참고 " + e.warnings.size());
+            }
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+        out.printf("기대한 읽기 결과와 일치 %d/%d%n", ok, n);
+        if (ok != n) {
+            failures.add("파일 수집 기대 상태 불일치 " + (n - ok) + "건");
         }
     }
 

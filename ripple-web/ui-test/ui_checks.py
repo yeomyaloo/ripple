@@ -409,6 +409,8 @@ class Run:
             return f"필수 칸 빠진 요청서 → 양식 오류 {n}건 표시"
         self.check("UI-10", "CR 접수", "잘못된 요청서 → 오류 사유 표시", intake_bad)
 
+        self.knowledge(page)
+
         def dark():
             self.go(page, "#/")
             btn = page.locator("button", has_text="테마")
@@ -424,12 +426,68 @@ class Run:
         self.shot(page, "11-overview-dark.png", "홈 — 다크 테마")
         page.evaluate("try{localStorage.removeItem('ripple-theme')}catch(e){}")
 
+    def knowledge(self, page: Page):
+        """지식 문서 — 여러 형식 올리기 → 읽기 상태 → 승인 → 검색(원본 위치) → 내용 보기. 끝나면 올린 문서를 뺀다(저장소를 더럽히지 않게)."""
+        docs = self.root / "sample-docs"
+        files = ["contract-2col.pdf", "cr-register.xlsx", "release-procedure.pptx", "scanned.pdf", "legacy.hwp", "contract-open-locked.pdf"]
+        ids = []
+
+        def upload():
+            self.go(page, "#/knowledge")
+            page.locator("[data-testid=knowledge-file]").set_input_files([str(docs / f) for f in files])
+            page.locator("[data-testid=ingest-results] li").nth(len(files) - 1).wait_for(timeout=20000)
+            text = page.locator("[data-testid=ingest-results]").inner_text()
+            for want in ("잘 읽음", "스캔본", "지원 안 함", "암호 걸림", "머리말·꼬리말·쪽번호", "HWPX"):
+                assert want in text, f"'{want}' 없음"
+            listed = page.evaluate("fetch('/api/knowledge').then(r=>r.json()).then(j=>j.docs.filter(d=>d.ingested).map(d=>d.id))")
+            ids.extend(listed)
+            return f"{len(files)}개 올림 → 저장 {len(listed)}건, 못 읽는 3건은 사유 표시"
+        self.check("UI-18a", "지식 문서", "여러 형식 올리기 → 읽기 상태·못 읽는 사유", upload)
+        self.shot(page, "18-knowledge-upload.png", "지식 문서 — PDF·엑셀·파워포인트를 올리면 읽기 상태를 보여 주고, 스캔본·암호·옛 형식은 사유와 할 일을 알려 줌", full=True)
+
+        def approve():
+            row = page.locator("[data-testid=knowledge-table] tr", has_text="유지보수 계약서")
+            row.get_by_role("button", name="검색에 넣기").click()
+            page.locator("[data-testid=knowledge-table] tr", has_text="유지보수 계약서").get_by_text("검색에 쓰는 중").wait_for(timeout=5000)
+            return "확인 기다림 → 검색에 쓰는 중"
+        self.check("UI-18b", "지식 문서", "담당자 승인 후에만 검색에 들어감", approve)
+
+        def search():
+            page.locator("[data-testid=knowledge-q]").fill("지체상금 1천분의 1")
+            page.get_by_role("button", name="찾기").click()
+            hits = page.locator("[data-testid=knowledge-hits]")
+            hits.wait_for(timeout=5000)
+            t = hits.inner_text()
+            assert "contract-2col.pdf 1쪽" in t, t[:200]
+            assert "납품이 늦어지면" in t
+            return "원본 위치 'contract-2col.pdf 1쪽' + 원문 인용"
+        self.check("UI-18c", "지식 문서", "검색 결과에 원본 파일·쪽 표시", search)
+        self.shot(page, "19-knowledge-search.png", "지식 문서 — 검색해 보기: 원문 그대로 인용 + 원본 위치(파일·쪽)", full=False)
+
+        def view():
+            page.locator("[data-testid=knowledge-hits] a").first.click()
+            v = page.locator("[data-testid=doc-viewer]")
+            v.wait_for(timeout=5000)
+            page.locator(".doc-line .s", has_text="3쪽").first.wait_for(timeout=5000)
+            n = page.locator(".doc-line").count()
+            return f"뽑은 글 {n}줄, 줄마다 원본 쪽"
+        self.check("UI-18d", "지식 문서", "뽑은 내용 보기 (줄마다 원본 위치)", view)
+        self.shot(page, "20-knowledge-doc.png", "지식 문서 — 뽑은 내용 보기: 2단 계약서를 읽는 순서대로, 줄마다 원본 쪽", full=False)
+
+        def cleanup():
+            for i in ids:
+                page.evaluate("id => fetch('/api/knowledge/remove?id=' + id, {method: 'POST'})", i)
+            left = page.evaluate("fetch('/api/knowledge').then(r=>r.json()).then(j=>j.docs.filter(d=>d.ingested).length)")
+            assert left == 0, f"남은 문서 {left}"
+            return f"올린 {len(ids)}건 정리"
+        self.check("UI-18e", "지식 문서", "시험으로 올린 문서 빼기", cleanup)
+
     def mobile(self, page: Page):
         print("[모바일 390×844]")
         for i, (h, name, file) in enumerate([("#/", "홈", "12-mobile-overview.png"),
                                              ("#/crs", "CR 목록", "13-mobile-cr-list.png"),
                                              ("#/log", "처리 기록", None), ("#/guide", "분석 규칙", None),
-                                             ("#/intake", "CR 접수", None),
+                                             ("#/intake", "CR 접수", None), ("#/knowledge", "지식 문서", None),
                                              ("#/" + getattr(self, "session_hash", "/").lstrip("/").replace("session/", "report/", 1) + "/summary", "고객 보고서", "14-mobile-report.png")]):
             def f(h=h):
                 self.go(page, h)

@@ -1,62 +1,36 @@
-화면 다듬기(요청함·결론 한 줄·탭 5개) + 실제 AI 30회 실측·README 구조도 + 현장 문서·분석 연결 + 인프라·보안 영향도
+지식 문서 수집 — PDF·워드·엑셀·파워포인트·한글(hwpx)·CSV 를 올려 검색 근거로 (파싱 어려운 경우 처리)
 
-[화면 다듬기 — 담당자 한 명 기준, 한 화면 한 질문]
-- 홈 → 요청함: 급한 순(분석 중 → 일정 위험 → 위험도 → 고객 확인), 한 줄에 비용·위험·공수·운영 반영일·고객 확인·상태, 거르기 4개
-- 분석 상세: 맨 위 결론 한 줄(비용·예상 공수·운영 반영·위험도·고객 확인) + AI 검사 한 줄, 상태별 버튼 하나(이어서 분석 → 검토·승인 → 고객 보고서)
-- 탭 9개 → 5개: 요약(요청·비용 판단·확인할 것·주의할 것) · 고칠 곳(화면·프로그램·데이터·운영 환경 묶음) · 비용·일정 · 검토·승인 · 기록
-- 단계 막대·후보 목록·지시문·정답 비교는 '기록' 탭으로, 숫자 아래 설명 문구 제거, 공수는 소수 한 자리, 메뉴 아이콘 제거, 차분한 패널 톤
-- 화면 테스트 40/40 (시나리오를 새 구성에 맞게 갱신), 스크린샷 다시 찍음
+[문서 수집 com.ripple.ingest — 외부 라이브러리 없음]
+- 형식은 확장자보다 파일 앞부분(시그니처)으로 판단 — 확장자가 틀려도 실제 형식으로 읽고 알려 줌
+- PDF 직접 해석: 객체를 파일 전체에서 훑어 읽음(xref 깨짐·잘림 대응), 객체 스트림, Flate·LZW·ASCIIHex·ASCII85
+  - 글꼴: ToUnicode → UHC·UCS2 CMap → 글리프 이름 → 내장 TrueType cmap 역추적, 못 바꾼 글자는 깨짐 비율로 보고(30% 넘으면 거절)
+  - 글자 위치로 줄·2단(세로 빈 띠, 표의 빈 칸 줄기와 구분)·표 칸 복원, 큰 글씨 = 소제목, 회전 쪽 세움, 가짜 굵게 중복 제거
+  - 머리말·꼬리말: 본문과 떨어진 위·아래 띠가 여러 쪽 같은 자리에 되풀이(숫자 무시), 태그 PDF 꾸밈 요소, 쪽번호 패턴 → 뺀 줄 수·예시 기록
+  - 줄 잇기: 단 끝까지 찬 줄만, 한글-한글은 붙여서(검색 2글자 단위 유지), 영어 하이픈, "…한" + "다." 문장 끝
+  - 인쇄·복사만 막은 암호(RC4·AES-128·AES-256)는 풀어 읽음, 열기 암호·스캔본(OCR 필요)은 거절하고 할 일 안내
+- 워드(제목 스타일·목록·표·세로 병합·삭제 표시 제외), 엑셀(모든 시트·숨김 시트 제외·날짜 서식·수식 계산값·세로 병합,
+  행마다 "[12행] 머리글: 값"), 파워포인트(제목·목록·표·발표자 메모), 한글 hwpx(문단·표), CSV(인코딩 판별 BOM→UTF-8→MS949, 구분자 추정)
+- 옛 형식(hwp·doc·xls·ppt)은 새 형식·PDF 로 저장 안내, 압축 폭탄·외부 개체(XXE) 차단
 
-[실제 AI 실측·구조도 — 앞 묶음]
+[지식 문서로 저장·승인·근거]
+- knowledge/ingested/DOC-<내용 지문>.md — 같은 파일은 한 건, 기본 draft(검색 제외) → 사람이 승인해야 검색·인용
+- 줄마다 원본 위치 표시 → 검색 결과·MCP 도구(ripple_search_docs)에 source "계약서.pdf 3쪽" / "시트 'CR 대장' 12행" / "슬라이드 2"
+- 긴 문단은 문장마다 한 줄(근거 인용이 짧고 정확), KNOWLEDGE_QUOTE 인용 검사 그대로 통과
+- 원본 파일은 작업 폴더(work/knowledge-originals)에만 — 저장소에 고객 원본이 섞여 올라가지 않게, 빼기는 지우지 않고 옮김
+- knowledge-schema.yaml: 종류 doc(수집 문서) + ingest 설정, tools.yaml 검색 도구 설명·종류 갱신, 스펙 지문·스킬 다시 생성
 
-[실제 AI 실측 — docs/experiment.md]
-- 같은 AI(Claude Sonnet)·같은 문서로 CR 5건 × 리플 없음/있음 × 3회 = 30회, 정답셋은 실험 폴더에서 제외
-- 리플 있음: 놓침 0, 정밀도 0.57→0.85, 목록 15.3→9.3개, 근거 오류 5→0, 3회 일치도 0.74→0.89, 문서 대조 일치도 0.81→0.99
-- 리플이 진 것: 범위 판정 정답 일치 13→9/15 (NEW 를 CHANGE 로 기움), 시간 44→99초 — 약점으로 기록
-- scripts/experiment/: 실험 폴더 준비(setup.sh)·지시문(prompt.py)·채점(score.py), 원본 결과 30건 docs/experiment/
-- CLI `ripple tool <도구> [json]` — 도구 하나 호출, 세션은 작업 폴더에 저장되어 이어짐
-- README: 실측 비교 표, 구조도(mermaid)·층별 역할 표
+[CLI·대시보드]
+- `ripple ingest <파일|폴더>... [--type] [--approve] [--title]`, `ripple knowledge approve|draft DOC-…`, 검색 출력에 원본 위치
+- 대시보드 '지식 문서' 화면: 여러 파일 올리기 → 읽기 상태·못 읽는 이유 → 뽑힌 내용 보기(줄마다 원본 쪽) → 검색에 넣기 → 검색해 보기
+- API: /api/knowledge, /doc, /search, /ingest, /status, /remove, /original
 
-[현장 문서·분석 연결 — 앞 묶음]
-현장 문서 추가·분석 연결 (인터페이스·배치·장애 이력·보안 공지·절차·SLA·단가) + 인프라·보안 영향도
-
-[현장 문서 (가상) — docs/documents.md]
-- sample-artifacts: 인터페이스 정의서 4 · 배치 목록 4 · CR 관리대장 · 타임시트 181행 (scripts/gen_docs.py)
-- knowledge: 설계(아키텍처·데이터 표준) · 장애 이력 10 · 보안 점검 결과서 · 취약점 공지 3 · 절차·표준 4 · SLA · 계약 단가표 · 회의록 2
-- 운영 환경 방화벽 +2 (택배사·회계), 지식 유형 +4 (design·incident·security·procedure)
-
-[분석 연결 — harness/ContextLinker]
-- 영향 프로그램·방화벽·서버와 겹치는 외부 연계·배치 → 연계 시험·배치 회귀 공수, 상대 시험 필요 표시
-- 같은 곳에서 난 과거 장애(등급·재발 방지 줄 근거) → 경고 C15, 개선 제안 지시문
-- CVE·바꿀 구성요소 → 취약점 공지와 운영 설치 버전 대조(해당/해당 없음), 공지 없는 CVE 는 C16
-- 적용 절차·표준(배포·작업계획·DB 작업·개발 표준), 유사 과거 CR 실제 역할 비율(타임시트)
-- 검토 화면 [계약 단가 불러오기], verify 1-3(문서 무결성)·6-3(연결 결과), 화면·분석서·고객 보고서 반영
-- 테스트 41건(DocsTest 5), 화면 테스트 43/43
-
-[인프라·보안 영향도 — 앞 묶음]
-[운영 환경 (가상)]
-- sample-infra/: 구성 목록(inventory.yaml — 서버 12·구성요소 9·방화벽 8·점검 시간·변경관리위원회·변경 동결) + nginx·WAS·DB 설정 파일
-- 요구사항 기준선 비기능 7건(REQ-INF·REQ-SEC·REQ-OPR) + TC 7건, 계약 제8조(보안·인프라 작업), 인프라 과거 CR 7건·용어 3건·보안 점검 회의록
-- 가상 CR 5건 + 정답셋: CR-016 톰캣 취약점 긴급 조치, CR-017 인증서·TLS, CR-018 결제대행사 방화벽, CR-019 MySQL 8.0, CR-020 WAS 증설
-
-[같은 10단계로 분석]
-- 변경유형 5종(SECURITY_PATCH·INFRA_UPGRADE·INFRA_CONFIG·NETWORK_POLICY·INFRA_CAPACITY), 영향 종류 SERVER·COMPONENT·NETWORK
-- INTENT: infraComponents·environments·severity·cves — INFRA_REF 게이트(목록에 없는 구성요소 거부)
-- TRACE: 인프라 후보(구성요소 → 설치 서버 전부 필수, 앱 버전 지정 위치 pom.xml 필수, 방화벽·설정 참조 후보), 근거는 sample-infra 기준 파일:줄 검사
-- infra/InfraIndex·InfraQueries·InfraAnalyzer: 서버별 작업 방식(한 대씩·대기 서버 전환·배치 시간대·중단), 서비스 중단 분, 앱 결합, 지원 종료, 외부 비용
-- 위험도 +5요인(보안 심각도·서비스 중단·운영 서버 작업·되돌리기 난이도·앱 결합) — 앱 CR 은 0점이라 기존 판정 그대로
-- 공수: 서버별 작업 성격 단위 MD, 검증·앱 회귀·DB 리허설·작업 문서, 인프라 역할 배분, 공수 외 비용·야간 할증 대상 MD
-- harness/SchedulePlanner(rules/schedule-rules.yaml): 역할 공수 ÷ 인원, 위원회·사전 공지·정기 점검 시간, 보안 긴급 평일 야간, 변경 동결, 서버 자원 준비 → 운영 반영 예정일 범위 + 희망일 대비 (모든 CR)
-- 정합성 C10 희망일 초과 · C11 서비스 중단 · C12 심각도 누락 · C13 인프라 영향 누락
-- MCP 도구 +2: ripple_get_infra, ripple_read_infra_file (채팅·API 같은 구현)
-
-[화면·보고서]
-- 분석 상세: 분류 배지(보안·인프라), 운영 반영·서비스 중단 타일, 운영 환경 영향 카드, '일정' 탭(막대 일정표)
-- 고객 보고서·PDF·엑셀: KPI '운영 반영'·'서비스 중단', 운영 환경 영향·작업 일정 절, 엑셀 '작업 일정'·'운영 환경' 시트
-- CR 목록 분류 배지
-
-- 테스트 36건(InfraTest 6), 화면 테스트 40/40, verify 통과(위험도 일치 17/20, 후보 재현율 0.99, 필수 후보 정밀도 1.00)
-- 문서: docs/infra.md, README·harness·design·dashboard, 분석서 샘플 CR-016·CR-019
+[시험]
+- sample-docs/ 가상 문서 15개(2단 PDF·인쇄 제한·열기 암호·xref 깨짐·잘림·스캔본·크롬 머리말·꼬리말·워드·확장자 틀림·엑셀·파워포인트·한글·CSV·옛 HWP)
+  + scripts/gen_ingest_samples.py
+- 단위 테스트 41 → 49 (IngestTest 8: 2단 순서·머리말 제거·암호·손상·형식별 구조·압축 폭탄·XXE·승인 전 검색 제외·원본 위치·대시보드 API)
+- `ripple verify` 1-2b 절: sample-docs 15/15 기대한 읽기 결과
+- 화면 테스트 40 → 46/46 (지식 문서 올리기·승인·검색·내용 보기·정리, 모바일), 스크린샷 18~20 추가
+- 문서: docs/knowledge-rag.md(파일 수집 절), docs/dashboard.md, README, knowledge/README.md, sample-docs/README.md
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01LHSE1K191oWo49dJfcPKX9
+Claude-Session: https://claude.ai/code/session_015J978nc8oRUr49ZGB3mKvL

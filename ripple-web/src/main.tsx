@@ -10,6 +10,7 @@ import { LogPage } from './pages/LogPage';
 import { IntakePage } from './pages/IntakePage';
 import { GuidePage } from './pages/GuidePage';
 import { ReportPage } from './pages/ReportPage';
+import { KnowledgePage } from './pages/KnowledgePage';
 
 /** 해시 라우팅 — 서버는 정적 파일만 내려주면 되고, 새로고침해도 화면이 유지된다. */
 function useRoute() {
@@ -41,6 +42,7 @@ const NAV = [
   { id: '', label: '요청함' },
   { id: 'crs', label: 'CR 목록' },
   { id: 'intake', label: '새 변경 요청' },
+  { id: 'knowledge', label: '지식 문서' },
 ];
 /** 개발자·관리자용 — 업무 화면에서는 접어 둔다. */
 const DEV_NAV = [
@@ -109,6 +111,7 @@ function App() {
         {page === 'log' && <LogPage session={arg} />}
         {page === 'intake' && <IntakePage apiKey={ov?.apiKey ?? false} />}
         {page === 'guide' && <GuidePage />}
+        {page === 'knowledge' && <KnowledgePage docId={arg} />}
       </main>
     </div>
   );

@@ -3,7 +3,7 @@ name: ripple-cr-analysis
 description: 변경요청(CR) 요청서를 받아 영향 범위·계약 범위·위험도·추가 소요 근거를 담은 영향도 분석서를 만든다. Ripple MCP 서버(ripple.jar mcp)의 하네스가 단계 순서와 검증을 강제한다.
 ---
 
-<!-- 자동 생성: `java -jar ripple-core/target/ripple.jar export-skill` · spec b868e60fbc4a87e0 · 손으로 고치지 마세요 -->
+<!-- 자동 생성: `java -jar ripple-core/target/ripple.jar export-skill` · spec 02a200a82ea6a80b · 손으로 고치지 마세요 -->
 
 # Ripple — CR 영향도 분석
 
@@ -52,7 +52,7 @@ MCP 서버 등록 (Claude 데스크톱 `claude_desktop_config.json` 또는 Claud
 - `ripple_get_artifacts` — 화면설계서·프로그램목록·테이블정의서·TC·RTM·인터페이스 정의서·배치 목록 색인을 돌려준다(kind 로 선택).
 - `ripple_get_report` — 완료된 세션의 영향도 분석서(Markdown)와 지표를 돌려준다.
 - `ripple_similar_crs` — 유사 과거 CR(실적 MD·사후 위험도·반영 후 결함·회고)을 찾는다. sessionId 를 주면 CR 원문과 INTENT 로, text 를 주면 그 문장으로 찾는다. 결과의 evidence·quote 를 knowledgeRefs 에 그대로 쓴다.
-- `ripple_search_docs` — 승인된 지식 문서(과거 CR·용어집·회의록·계약·SLA·단가표·설계·장애 이력·보안 점검·취약점 공지·절차·표준)를 검색한다(BM25). 결과마다 출처 evidence(knowledge/...md:줄)와 원문 quote 를 준다. 인용은 quote 를 그대로 쓴다.
+- `ripple_search_docs` — 승인된 지식 문서(과거 CR·용어집·회의록·계약·SLA·단가표·설계·장애 이력·보안 점검·취약점 공지·절차·표준, 그리고 PDF·워드·엑셀 등에서 수집한 문서)를 검색한다(BM25). 결과마다 출처 evidence(knowledge/...md:줄)와 원문 quote 를 준다. 인용은 quote 를 그대로 쓴다. 수집한 문서는 source(원본 파일 위치, 예 "계약서.pdf 3쪽")도 주니 사람에게 보여 줄 때 함께 적는다.
 - `ripple_get_infra` — 운영 환경 구성 목록(sample-infra)을 조회한다 — 서버(환경·역할·이중화)·구성요소(버전·지원 종료일·앱 결합)·방화벽 정책·점검 시간. id(서버·구성요소·정책 ID) 또는 query(낱말)로 찾고, 결과마다 근거 evidence(파일:줄)를 준다. 인프라 영향 항목의 evidence 는 이 값을 그대로 쓴다.
 - `ripple_read_infra_file` — 운영 환경 설정 파일(sample-infra 기준 경로, 예 config/web/nginx.conf)을 줄 번호와 함께 읽는다.
 

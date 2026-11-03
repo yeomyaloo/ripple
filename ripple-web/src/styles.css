@@ -525,3 +525,20 @@ table.inbox td { vertical-align: middle; padding: 10px; }
 @media (max-width: 900px) { .tabs-wrap .tab-export { position: static; margin-top: 8px; justify-content: flex-start; } }
 @media (min-width: 901px) { .app { background: linear-gradient(to right, var(--surface) 219px, var(--border) 219px, var(--border) 220px, var(--page) 220px); } }
 .pips { display: inline-flex; gap: 3px; } .pips i { width: 8px; height: 8px; border-radius: 2px; background: var(--grid); } .pips i.on { background: var(--ink-2); }
+
+/* ---------------------------------------------------------------- 지식 문서 */
+.input { border: 1px solid var(--border); background: var(--surface); color: var(--ink); padding: 7px 10px; border-radius: 8px; font: inherit; min-width: 0; }
+.badge.pz-warn { background: color-mix(in srgb, var(--warning) 22%, var(--surface)); color: #8a5a00; border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
+[data-theme="dark"] .badge.pz-warn, [data-theme="dark"] .tag.t-warn { color: #ffd36b; }
+.ingest-results { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.ingest-results li { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--surface-2); min-width: 0; overflow-wrap: anywhere; }
+.ing-why { color: var(--critical); font-size: 12.5px; font-weight: 600; }
+.hits { padding-left: 20px; margin: 12px 0 0; display: grid; gap: 10px; }
+.hits blockquote { margin: 4px 0; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 6px 6px 0; font-size: 13px; }
+.hits .src { color: var(--accent-ink); }
+.doc-lines { max-height: 460px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 13px; }
+.doc-line { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; padding: 3px 10px; border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }
+.doc-line .n { color: var(--muted, var(--ink-2)); text-align: right; font-variant-numeric: tabular-nums; opacity: .6; }
+.doc-line .s { color: var(--ink-2); font-size: 11.5px; white-space: nowrap; }
+.doc-line.h .t { font-weight: 700; }
+@media (max-width: 640px) { .doc-line { grid-template-columns: 34px 1fr; } .doc-line .s { grid-column: 2; } }

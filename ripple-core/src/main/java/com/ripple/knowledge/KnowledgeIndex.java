@@ -27,6 +27,15 @@ public final class KnowledgeIndex {
 
     /** 검색 결과 한 건. evidence = "knowledge/…/X.md:줄", quote = 그 줄의 원문. */
     public record Hit(KnowledgeDoc doc, double score, List<String> matched, String evidence, String quote) {
+        /** 원본 파일 위치 ("계약서.pdf 3쪽") — 파일에서 수집한 문서만, 아니면 null. */
+        public String source() {
+            int c = evidence.lastIndexOf(':');
+            try {
+                return doc.sourceAt(Integer.parseInt(evidence.substring(c + 1)));
+            } catch (RuntimeException e) {
+                return doc.source();
+            }
+        }
     }
 
     private final Map<String, Object> schema;
@@ -145,7 +154,7 @@ public final class KnowledgeIndex {
                 metaText.addAll(d.strings(k));
             }
             add(f, Tokenizer.tokens(String.join(" ", metaText)), metaBoost);
-            add(f, Tokenizer.tokens(d.body()), 1.0);
+            add(f, Tokenizer.tokens(d.indexBody()), 1.0);
             double l = f.values().stream().mapToDouble(Double::doubleValue).sum();
             tf.add(f);
             len.add(l);
@@ -198,19 +207,23 @@ public final class KnowledgeIndex {
     private Hit hit(KnowledgeDoc d, double score, List<String> matched, Set<String> q) {
         int bestLine = d.bodyStartLine;
         int best = -1;
+        boolean ingested = d.source() != null;   // 파일에서 뽑은 문서는 소제목(슬라이드 제목 등)도 근거가 될 수 있음
         for (int i = d.bodyStartLine - 1; i < d.lines.size(); i++) {
             String line = d.lines.get(i);
-            if (line.isBlank() || line.startsWith("#")) {
+            boolean heading = line.startsWith("#");
+            if (line.isBlank() || KnowledgeDoc.isMeta(line) || (heading && (!ingested || line.startsWith("# ")))) {
                 continue;
             }
             Set<String> lt = new HashSet<>(Tokenizer.tokens(line));
             lt.retainAll(q);
-            if (lt.size() > best) {
-                best = lt.size();
+            int lineScore = lt.size() * 2 - (heading ? 1 : 0);
+            if (lineScore > best) {
+                best = lineScore;
                 bestLine = i + 1;
             }
         }
-        String quote = bestLine - 1 < d.lines.size() ? d.lines.get(bestLine - 1).replaceFirst("^[-*]\\s*", "").trim() : "";
+        String quote = bestLine - 1 < d.lines.size()
+                ? d.lines.get(bestLine - 1).replaceFirst("^#{2,6}\\s+", "").replaceFirst("^[-*]\\s*", "").replaceFirst("^\\\\", "").trim() : "";
         return new Hit(d, score, matched, d.path + ":" + bestLine, quote);
     }
 

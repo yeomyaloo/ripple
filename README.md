@@ -11,8 +11,8 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-41%20passed-1f8a4c)
-![UI tests](https://img.shields.io/badge/UI%20tests-40%2F40-1f8a4c?logo=playwright&logoColor=white)
+![Unit tests](https://img.shields.io/badge/unit%20tests-49%20passed-1f8a4c)
+![UI tests](https://img.shields.io/badge/UI%20tests-46%2F46-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-16%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
 ![Data](https://img.shields.io/badge/data-100%25%20synthetic-555)
@@ -34,6 +34,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 | "범위 내냐 유상이냐"가 **말싸움**이 된다 | 요구사항 기준선 **원문을 인용**해 판정하고, 인용이 원문과 다르면 거부한다 |
 | 공수가 사람마다 다르다 | 13개 요인 위험도·단위 MD 표로 **같은 CR 이면 같은 숫자** (단가·금액은 사람이 확정) |
 | 보안 패치·DB 업그레이드는 "인프라 일"이라 영향 분석 없이 들어간다 | **운영 환경 구성 목록**(서버·구성요소·방화벽)에서 작업할 서버를 빠짐없이 뽑고, 이중화 정보로 **서비스 중단 여부·시간**, 앱 재빌드 필요 여부를 계산한다 |
+| 계약서·요구사항 정의서를 받아도 PDF·워드·엑셀·한글로 흩어져 있어 근거로 못 쓴다 | **받은 형식 그대로 올리면** 글을 뽑아 지식 검색에 넣는다 — 2단 편집·머리말·꼬리말·쪽번호·표·암호·스캔본까지 가려 읽고, 근거에 **"계약서.pdf 3쪽"** 처럼 원본 위치를 붙인다. 담당자가 승인한 것만 쓴다 |
 | 인터페이스 정의서·장애 이력·보안 공지를 따로 뒤진다 | 인터페이스·배치·**과거 장애**·**취약점 공지**·절차서를 영향 범위와 **ID 로 겹쳐** 자동으로 붙인다 (예: 결제 변경 → PG 연계 시험 + 결제 지연 장애의 재발 방지, CVE → 운영 설치 버전이 영향 범위인지) |
 | "언제 끝나요?"에 답이 없다 | 역할별 공수 ÷ 인원, **변경관리위원회·정기 점검 시간·변경 동결**까지 반영해 **운영 반영 예정일**을 내고 희망일과 비교한다 (보안 긴급은 평일 야간) |
 | 비슷한 일을 예전에 얼마나 들였는지 아무도 기억 못 한다 | 과거 CR 실적·회고를 **하네스가 자동으로 찾아 소요 옆에 병기**하고, 차이가 크면 경고한다 |
@@ -47,7 +48,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 <td align="center"><h2>0.99</h2>후보 재현율 (앱+인프라)<br/><sub>정답 수정 대상 89곳 중 88곳</sub></td>
 <td align="center"><h2>1.00</h2>필수 후보 정밀도<br/><sub>강제한 27곳 모두 정답</sub></td>
 <td align="center"><h2>17/20</h2>위험도 규칙 일치<br/><sub>사람 판정 대비 85%</sub></td>
-<td align="center"><h2>40/40</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
+<td align="center"><h2>46/46</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
 </tr>
 </table>
 
@@ -104,7 +105,7 @@ flowchart LR
   subgraph IDX["색인 — 시작할 때 한 번 만든다"]
     G["코드 그래프<br/>호출·SQL·화면"]
     A["산출물 색인<br/>요구사항·TC·인터페이스·배치·타임시트"]
-    K["지식 검색 BM25<br/>과거 CR·계약·장애·보안 공지·절차"]
+    K["지식 검색 BM25<br/>과거 CR·계약·장애·보안 공지·절차<br/>+ 올린 PDF·워드·엑셀·한글"]
     I["운영 환경<br/>서버·구성요소·방화벽"]
   end
   subgraph DATA["원본 (전부 파일)"]
@@ -132,6 +133,7 @@ flowchart LR
 | 엔진 | 단계 순서를 지키고, AI 제출을 게이트로 검사해 통과·거부한다 | `engine/RippleEngine` · `engine/Gates` · `engine/PromptComposer` |
 | 하네스 계산 | AI 가 고른 대상으로 위험도·공수·일정·문서 대조·정합성을 **코드로** 계산한다 | `harness/*` (RiskCalculator · EffortCalculator · SchedulePlanner · ContextLinker · CoherenceChecker …) |
 | 색인 | 소스·산출물·지식 문서·운영 환경을 읽어 후보와 근거를 만든다 | `graph/*` · `index/ArtifactIndex` · `knowledge/*` · `infra/*` |
+| 문서 수집 | PDF·워드·엑셀·파워포인트·한글·CSV 를 **외부 라이브러리 없이** 읽어 지식 문서로 (2단·머리말·꼬리말·표·암호·스캔본 처리, 원본 위치) | `ingest/*` (PdfParser · OfficeParser · TextCleaner · Ingestor) |
 | 원본 | 규칙과 데이터는 전부 파일이다. 규칙을 바꾸면 스펙 지문(specHash)이 바뀐다 | `ripple-spec/` · `sample-*/` · `knowledge/` |
 | 기록 | 모든 제출·거부·계산을 남겨 다시 보고 감사할 수 있다 | `log/*` → `work/` |
 
@@ -147,6 +149,8 @@ flowchart LR
 | **분석 상세** — 결론 한 줄(비용·공수·반영일·위험도·고객 확인) + 확인할 것·주의할 것 | **비용·일정** — 위험 요인, 공수 내역, 비슷한 과거 요청 실적, 작업 일정 |
 | ![인프라 영향](docs/screenshots/thumbs/15-infra-impact.png) | ![작업 일정](docs/screenshots/thumbs/16-infra-schedule.png) |
 | **인프라·보안 영향** — 서버별 작업 방식(한 대씩·대기 서버 전환·중단), 서비스 중단 시간 | **작업 일정** — 위원회·점검 시간·변경 동결 반영, 희망일 대비 막대 일정표 |
+| ![지식 문서 올리기](docs/screenshots/thumbs/18-knowledge-upload.png) | ![검색해 보기](docs/screenshots/19-knowledge-search.png) |
+| **지식 문서** — PDF·워드·엑셀·파워포인트·한글을 올리면 읽기 상태, 못 읽으면 이유와 할 일 | **검색해 보기** — 원문 그대로 인용 + 원본 위치(파일·쪽) |
 | ![CR 접수](docs/screenshots/thumbs/10b-intake-freetext.png) | ![분석 규칙](docs/screenshots/thumbs/09-harness-guide.png) |
 | **CR 접수** — 그냥 적으면 요청서 초안 + Claude 붙여넣기 문구 | **분석 규칙**(개발자 메뉴) — 단계마다 리플이 자동 검사하는 것 |
 
@@ -159,9 +163,10 @@ flowchart LR
 | 📄 **고객 보고서 PDF** (승인된 확정본 샘플) | [CR-001 고객 보고서.pdf](docs/samples/CR-001-고객보고서.pdf) — KPI·차트·영향 범위·무상유상·위험도·공수·금액·확인 요청·승인란 |
 | 📑 **영향도 분석서** (자동 생성 샘플) | [CR-001 VIP 등급 신설](docs/samples/CR-001-영향도분석서.md) · [CR-005 카카오페이 결제 추가](docs/samples/CR-005-영향도분석서.md) · [CR-009 회원 목록 엑셀 다운로드](docs/samples/CR-009-영향도분석서.md) · **인프라** [CR-016 톰캣 취약점 긴급 조치](docs/samples/CR-016-영향도분석서.md) · [CR-019 MySQL 8.0 업그레이드](docs/samples/CR-019-영향도분석서.md) |
 | 🖥️ **대시보드** | `java -jar ripple-core/target/ripple.jar dashboard` → http://localhost:8787 · [화면 안내](docs/dashboard.md) |
+| 📥 **문서 수집** | [docs/knowledge-rag.md](docs/knowledge-rag.md#파일-수집--pdf워드엑셀파워포인트한글을-그대로-올린다) — 형식별 읽는 법, 읽기 어려운 경우 11가지 처리, 승인 흐름 · 시험 문서 15개 [sample-docs/](sample-docs/) |
 | 📚 **현장 문서** | [docs/documents.md](docs/documents.md) — 인터페이스 정의서·배치 목록·CR 관리대장·타임시트, 설계·장애 이력·보안 점검·취약점 공지·절차·SLA·단가표 (모두 가상) |
 | 🏗️ **인프라·보안 분석** | [docs/infra.md](docs/infra.md) — 가상 운영 환경([sample-infra](sample-infra/)), 후보·게이트·서비스 중단·비용·일정 규칙 |
-| ✅ **화면 테스트 결과** | [40개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
+| ✅ **화면 테스트 결과** | [46개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
 | 🧩 **스킬셋 2종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
 | 🔬 **실제 AI 실측** | [docs/experiment.md](docs/experiment.md) — 리플 없음 vs 있음 30회, CR별 결과, 드러난 약점, 다시 재는 법 |
 | 📐 **설계·하네스 상세** | [인프라·보안](docs/infra.md) · [설계 요약](docs/design.md) · [하네스·게이트·지표](docs/harness.md) · [지식 검색(RAG)](docs/knowledge-rag.md) · [채팅 모드](docs/chat-mode.md) |
@@ -181,7 +186,11 @@ java -jar ripple-core/target/ripple.jar dashboard
 # 4) 정답셋 재생 → work/reports/ 에 영향도 분석서
 java -jar ripple-core/target/ripple.jar replay CR-001
 
-# 5) 채팅 모드 (API 키 없이): .mcp.json.example → .mcp.json 복사 후 Claude 에게 그냥 말하기
+# 5) 받은 문서(PDF·워드·엑셀·파워포인트·한글 hwpx·CSV)를 지식 검색에 — 승인해야 검색에 들어간다
+java -jar ripple-core/target/ripple.jar ingest sample-docs/contract-2col.pdf
+java -jar ripple-core/target/ripple.jar knowledge approve DOC-…     # 또는 대시보드 '지식 문서'
+
+# 6) 채팅 모드 (API 키 없이): .mcp.json.example → .mcp.json 복사 후 Claude 에게 그냥 말하기
 #    "골드 위에 VIP 등급 하나 더 생길 건데 어디 바뀌는지 찾아줘"  (CR 번호가 있으면 "CR-003 영향도 분석해줘")
 ```
 
@@ -192,7 +201,7 @@ java -jar ripple-core/target/ripple.jar replay CR-001
 | 채팅 | `ripple.jar mcp` (MCP stdio 서버) | Claude 데스크톱 / Claude Code — **API 키 불필요** |
 | API | `ripple.jar api CR-001` | 환경변수 `ANTHROPIC_API_KEY` |
 | 대시보드 | `ripple.jar dashboard` | JDK 17+ |
-| CLI | `verify` · `replay` · `validate-cr` · `knowledge` · `export-skill` · `tool`(도구 하나 호출) | JDK 17+ |
+| CLI | `verify` · `replay` · `validate-cr` · `knowledge` · `ingest`(문서 수집) · `export-skill` · `tool`(도구 하나 호출) | JDK 17+ |
 
 모든 모드가 같은 정의 원본(`ripple-spec/`)·같은 엔진·같은 도구 구현을 쓰고, 세션마다 **스펙 지문(specHash)** 을 남겨 같은 스펙으로 동작했음을 증명한다.
 
@@ -216,12 +225,14 @@ ripple/
 │  ├─ knowledge-schema.yaml    지식 문서 메타데이터 규칙 (LLM·하네스·사람이 채울 칸)
 │  ├─ schemas/ prompts/ rules/ 제출 형식, 지시문, 위험도·소요·일정 규칙
 │  └─ manifest.yaml            파일 sha256 + specHash (자동 생성)
-├─ ripple-core/                Java 17 — 엔진·게이트·정적 분석 그래프·하네스·MCP·API·대시보드 서버·BM25 검색
+├─ ripple-core/                Java 17 — 엔진·게이트·정적 분석 그래프·하네스·MCP·API·대시보드 서버·BM25 검색·문서 수집(PDF·오피스·한글)
 ├─ ripple-web/                 대시보드 화면 (React + TypeScript + Vite) → 빌드 결과는 jar 에 포함
 │  └─ ui-test/                 화면 테스트 시나리오 (Playwright)
 ├─ skills/webapp-testing/      화면 테스트 스킬 (Anthropic 공개 스킬, Apache-2.0)
 ├─ skills/ripple-cr-analysis/  리플 분석 스킬 (export-skill 로 생성, 손 편집 금지)
 ├─ knowledge/                  지식 검색 대상 — 과거 CR·용어·회의록·계약·SLA·단가·설계·장애·보안·절차 (가상)
+│  └─ ingested/                올린 파일에서 뽑은 문서 (줄마다 원본 위치, 승인해야 검색)
+├─ sample-docs/                문서 수집 시험용 가상 파일 15개 — 2단 PDF·암호·스캔본·손상·워드·엑셀·파워포인트·한글·CSV
 ├─ sample-project/             가상 "회원·주문 관리" (Spring Boot + MyBatis + Thymeleaf + H2)
 ├─ sample-infra/               가상 운영 환경 — 구성 목록(서버·구성요소·방화벽·점검 시간) + 설정 파일
 ├─ sample-artifacts/           요구사항 기준선(비기능 포함) · 화면설계서 · 프로그램목록 · 테이블정의서 · TC · RTM
@@ -244,7 +255,7 @@ ripple/
 | 1주차 | 샘플 프로젝트·가상 산출물·가상 CR 15건·정답셋, 하네스 골격, 채팅 모드(MCP) | ✅ |
 | 2주차 | 정적 분석 그래프, 필수 후보·근거 유효 게이트, 정합성 점검, 근거 수준, 결정 기록·저널·스킬 생성, 대시보드, 화면 테스트 | ✅ |
 | 3주차 | 지식 검색(RAG) — 유사 과거 CR·용어집, 인프라·보안 CR, 현장 문서 연결, **실제 AI 30회 실측 (리플 없음 vs 있음)** | ✅ |
-| 4주차 | 문서 업로드 → LLM 초안 → 승인 흐름, API 모드 동등성 시험, 설치 없이 실행(jpackage), 발표 자료 | 예정 |
+| 4주차 | **문서 수집 — PDF·워드·엑셀·파워포인트·한글을 올려 지식 검색에 (승인 흐름)** ✅, API 모드 동등성 시험, 설치 없이 실행(jpackage), 발표 자료 | 진행 중 |
 
 </details>
 

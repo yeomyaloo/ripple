@@ -99,6 +99,10 @@ public final class Main {
                 }
             }
             case "knowledge" -> knowledge(engine, args);
+            case "ingest" -> {
+                boolean ok = ingest(engine, args);
+                System.exit(ok ? 0 : 1);
+            }
             case "export-skill" -> System.out.println("생성: " + SkillExporter.write(spec) + " (spec " + spec.specHash + ")");
             case "mcp" -> {
                 System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8));
@@ -151,6 +155,9 @@ public final class Main {
                 for (var h : ix.search(q, type, 5)) {
                     System.out.printf("%-14s %-9s %6.3f  %s%n      근거 %s  \"%s\"%n", h.doc().id, h.doc().type, h.score(), h.doc().title,
                             h.evidence(), h.quote());
+                    if (h.source() != null) {
+                        System.out.println("      원본 " + h.source());
+                    }
                 }
             }
             case "similar" -> {
@@ -164,12 +171,66 @@ public final class Main {
                             h.doc().strings("changeTypes"));
                 }
             }
+            case "approve", "draft" -> {
+                if (args.isEmpty()) {
+                    throw new IllegalArgumentException("사용법: ripple knowledge approve DOC-1A2B3C4D");
+                }
+                for (String id : args) {
+                    engine.ingestor().setStatusById(id, sub.equals("approve") ? "approved" : "draft");
+                    System.out.println(id + " → " + (sub.equals("approve") ? "승인 (검색에 포함)" : "초안 (검색에서 뺌)"));
+                }
+            }
             default -> {
                 System.out.println("지식 문서 " + ix.all().size() + "건, 색인 " + ix.indexed().size() + "건 " + ix.countByType()
                         + ", 어휘 " + ix.vocabularySize() + ", 빌드 " + ix.buildMillis + "ms");
                 ix.errors().forEach(e -> System.out.println("  ✗ " + e));
             }
         }
+    }
+
+    /** ripple ingest <파일|폴더>... [--type doc] [--approve] [--title 제목] — 여러 형식 문서를 지식 문서로. 하나라도 못 읽으면 종료 코드 1. */
+    private static boolean ingest(RippleEngine engine, List<String> args) throws Exception {
+        String type = option(args, "--type");
+        String title = option(args, "--title");
+        boolean approve = args.remove("--approve");
+        if (args.isEmpty()) {
+            throw new IllegalArgumentException("사용법: ripple ingest <파일|폴더>... [--type doc|contract|design|minutes|security|procedure] [--approve] [--title 제목]");
+        }
+        com.ripple.ingest.Ingestor ing = engine.ingestor();
+        var opt = new com.ripple.ingest.Ingestor.Options(type == null ? "doc" : type, approve, title);
+        List<com.ripple.ingest.Ingestor.Result> results = new ArrayList<>();
+        for (String a : args) {
+            Path p = Path.of(a);
+            if (Files.isDirectory(p)) {
+                results.addAll(ing.ingestFolder(p, opt));
+            } else {
+                results.add(ing.ingest(p.getFileName().toString(), Files.readAllBytes(p), opt));
+            }
+        }
+        PrintStream out = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
+        boolean ok = true;
+        for (var r : results) {
+            String mark = r.saved() || r.duplicate() ? (r.status().equals("OK") ? "✓" : "!") : "✗";
+            out.printf("%s %-28s %-16s %s%n", mark, r.file(), r.statusLabel(),
+                    r.docId() == null ? "" : r.docId() + (r.duplicate() ? " (이미 있음)" : "") + " · " + ("approved".equals(r.docStatus()) ? "검색에 포함" : "승인 대기"));
+            if (r.chars() > 0) {
+                out.printf("    %s%s · 글자 %,d · 깨짐 %.1f%%%s%n", r.format(), r.pages() > 0 ? " " + r.pages() + ("pdf".equals(r.format()) ? "쪽" : "개") : "",
+                        r.chars(), r.broken() * 100, r.removed() > 0 ? " · 머리말·꼬리말·쪽번호 " + r.removed() + "줄 뺌" : "");
+            }
+            if (r.detail() != null && !r.detail().isBlank()) {
+                out.println("    → " + r.detail());
+            }
+            for (String w : r.warnings()) {
+                if (r.detail() == null || !r.detail().contains(w)) {
+                    out.println("    · " + w);
+                }
+            }
+            ok &= r.saved() || r.duplicate();
+        }
+        long saved = results.stream().filter(com.ripple.ingest.Ingestor.Result::saved).count();
+        out.printf("%n%d개 중 %d개 저장 (knowledge/%s/)%s%n", results.size(), saved, ing.folder().getFileName(),
+                approve ? "" : " — 내용을 확인한 뒤 'ripple knowledge approve DOC-…' 또는 대시보드 '지식 문서'에서 승인하면 검색에 들어갑니다");
+        return ok;
     }
 
     private static String option(List<String> args, String name) {
@@ -205,7 +266,8 @@ public final class Main {
                   replay [CR-001|all]  정답셋을 에이전트 단계에 넣고 하네스 전 단계 실행 → 분석서 생성
                   validate-cr <파일>   CR 요청서(xlsx/json) 양식 검증
                   candidates CR-001    정답 INTENT 로 그래프 영향 후보 출력(필수 후보 *)
-                  knowledge [search "질의" | similar CR-001]  지식 문서(RAG) 색인 확인·검색
+                  knowledge [search "질의" | similar CR-001 | approve DOC-…]  지식 문서(RAG) 색인 확인·검색·승인
+                  ingest <파일|폴더>   PDF·워드·엑셀·파워포인트·한글(hwpx)·CSV 를 지식 문서로 [--type doc] [--approve]
                   export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성
                   manifest [--write]   스펙 매니페스트 지문 확인/갱신
                   dashboard [--port N] 대시보드 웹 화면 (기본 http://127.0.0.1:8787)
