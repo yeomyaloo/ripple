@@ -13,6 +13,7 @@
 | scanned.pdf | 글자 없이 이미지만 | 스캔본 — 글자 인식(OCR) 필요 |
 | minutes-chrome.pdf | 브라우저 인쇄 기본 머리말·꼬리말(날짜·제목·파일 경로·쪽번호) | 잘 읽음 — 머리말·꼬리말 뺌 |
 | ops-guide-chrome.pdf | 브라우저 2단 인쇄 (Identity-H 글꼴) | 잘 읽음 |
+| handbook-wordwrap.pdf | 5쪽 24장 긴 문서, 어절(띄어쓰기) 단위 줄바꿈 | 잘 읽음 — 줄 이음 자리 띄어쓰기 그대로, 장마다 색인 |
 | requirements.docx | 제목 스타일·목록·표 | 잘 읽음 |
 | requirements-docx-named.pdf | 워드 파일인데 확장자가 .pdf | 워드로 읽고 알려 줌 |
 | cr-register.xlsx | 병합 제목, 날짜 서식, 값이 저장 안 된 수식, 숨김 시트 | 잘 읽음 (참고 2건) |

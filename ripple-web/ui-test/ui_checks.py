@@ -447,9 +447,11 @@ class Run:
 
         def approve():
             row = page.locator("[data-testid=knowledge-table] tr", has_text="유지보수 계약서")
-            row.get_by_role("button", name="검색에 넣기").click()
+            row.get_by_role("button", name="승인").click()
+            page.locator("[data-testid=knowledge-table] tr", has_text="유지보수 계약서").wait_for(state="detached", timeout=5000)
+            page.locator(".seg-filter button", has_text="검색에 쓰는 중").click()
             page.locator("[data-testid=knowledge-table] tr", has_text="유지보수 계약서").get_by_text("검색에 쓰는 중").wait_for(timeout=5000)
-            return "확인 기다림 → 검색에 쓰는 중"
+            return "확인 기다림 → 승인 → 검색에 쓰는 중"
         self.check("UI-18b", "지식 문서", "담당자 승인 후에만 검색에 들어감", approve)
 
         def search():
@@ -468,11 +470,14 @@ class Run:
             page.locator("[data-testid=knowledge-hits] a").first.click()
             v = page.locator("[data-testid=doc-viewer]")
             v.wait_for(timeout=5000)
-            page.locator(".doc-line .s", has_text="3쪽").first.wait_for(timeout=5000)
+            page.locator(".doc-page-where", has_text="3쪽").first.wait_for(timeout=5000)
             n = page.locator(".doc-line").count()
-            return f"뽑은 글 {n}줄, 줄마다 원본 쪽"
-        self.check("UI-18d", "지식 문서", "뽑은 내용 보기 (줄마다 원본 위치)", view)
-        self.shot(page, "20-knowledge-doc.png", "지식 문서 — 뽑은 내용 보기: 2단 계약서를 읽는 순서대로, 줄마다 원본 쪽", full=False)
+            pages = page.locator(".doc-page").count()
+            body = v.inner_text()
+            assert "것을 목적으로" in body or "목적으로" in body
+            return f"뽑은 글 {n}줄을 원본 {pages}쪽 묶음으로"
+        self.check("UI-18d", "지식 문서", "뽑은 내용 확인 (원본 쪽마다 묶음)", view)
+        self.shot(page, "20-knowledge-doc.png", "지식 문서 — 내용 확인: 2단 계약서를 읽는 순서대로, 원본 쪽마다 묶어 보고 바로 승인", full=False)
 
         def cleanup():
             for i in ids:

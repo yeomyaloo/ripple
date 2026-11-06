@@ -178,6 +178,35 @@ public class IngestTest {
         assertTrue(x.lines.stream().noneMatch(l -> l.text().contains("root:")));
     }
 
+    private static int count(String hay, String needle) {
+        int n = 0;
+        for (int i = hay.indexOf(needle); i >= 0; i = hay.indexOf(needle, i + 1)) {
+            n++;
+        }
+        return n;
+    }
+
+    @Test
+    public void 어절_단위로_줄을_바꾼_PDF_는_띄어쓰기를_살려_잇는다() throws Exception {
+        Extracted e = parse("handbook-wordwrap.pdf");
+        assertEquals(Extracted.Status.OK, e.status);
+        String all = String.join("\n", texts(e));
+        // 장마다 들어간 긴 문장 3개가 줄바꿈 자리에서 붙지 않고 원문 그대로 (예전에는 52문장 중 24문장이 "것을목적으로"처럼 붙었다)
+        assertEquals(24, count(all, "세부 기준은 부속서에 따르며, 부속서와 본문이 다르면 본문을 우선한다."));
+        assertEquals(24, count(all, "양 당사자는 이 조항의 이행 상황을 분기 보고회에서 함께 점검하고, 고칠 점이 있으면 회의록에 남긴 뒤 다음 분기부터 반영한다."));
+        assertEquals(24, count(all, " 업무는 담당 부서가 월 단위로 실적을 정리하고, 예외가 생기면 운영 회의에 올려 처리 방향을 정한다."));
+        assertTrue(all.contains("재해 시 목표 복구 시간은 24시간, 목표 복구 시점은 하루 전으로 한다."));
+        // 문단 끝에서 다음 문단으로 넘어가지 않는다 (줄 끝 빈자리에 다음 줄 첫 어절이 들어갈 수 있었으면 문단 끝)
+        assertTrue(texts(e).stream().anyMatch(t -> t.startsWith("비밀유지 업무는 담당 부서가")));
+    }
+
+    @Test
+    public void 글자_단위로_꽉_채운_PDF_는_단어_가운데서_끊긴_한글을_붙인다() throws Exception {
+        String all = String.join("\n", texts(parse("contract-2col.pdf")));
+        assertTrue(all.contains("계약 금액의 1천분의 1을 지체상금으로 낸다."));
+        assertFalse(all.contains("1천 분의"));
+    }
+
     // ------------------------------------------------------------------ 수집 → 승인 → 검색
 
     /** 임시 저장소 (스펙·지식 문서 복사) — 실제 knowledge/ 를 건드리지 않게. */
@@ -254,6 +283,26 @@ public class IngestTest {
         engine.reloadKnowledge();
         assertNull(engine.knowledge().get(r.docId()));
         assertNotNull(engine.knowledge().get(xr.docId()));
+    }
+
+    @Test
+    public void 긴_문서는_장마다_나눠_색인해_맞는_장을_근거로_준다() throws Exception {
+        Path root = tempRepo();
+        RippleEngine engine = new RippleEngine(new Spec(root), Files.createTempDirectory("ripple-w"), java.time.Clock.systemUTC());
+        int before = engine.knowledge().unitCount();
+        Ingestor.Result r = engine.ingestor().ingest("handbook-wordwrap.pdf",
+                Files.readAllBytes(TestSupport.root().resolve("sample-docs/handbook-wordwrap.pdf")), new Ingestor.Options("doc", true, null));
+        engine.reloadKnowledge();
+        int added = engine.knowledge().unitCount() - before;
+        assertTrue("24장짜리 안내서는 장마다 색인 단위가 된다: " + added, added >= 24);
+        KnowledgeIndex.Hit h = engine.knowledge().search("재해 목표 복구 시간 24시간", "doc", 3).get(0);
+        assertEquals(r.docId(), h.doc().id);
+        assertTrue(h.quote(), h.quote().startsWith("재해 시 목표 복구 시간은 24시간"));
+        assertTrue(h.source(), h.source().matches("handbook-wordwrap\\.pdf \\d쪽"));
+        assertNull(engine.knowledge().quoteError(h.doc().id, h.evidence(), h.quote()));
+        // 다른 장 내용으로 찾으면 그 장의 줄을 근거로
+        KnowledgeIndex.Hit h2 = engine.knowledge().search("핵심 인력 교체 2주 전", "doc", 3).get(0);
+        assertTrue(h2.quote(), h2.quote().startsWith("핵심 인력을 바꿀 때는 2주 전에 알리고"));
     }
 
     @Test

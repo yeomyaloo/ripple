@@ -542,3 +542,20 @@ table.inbox td { vertical-align: middle; padding: 10px; }
 .doc-line .s { color: var(--ink-2); font-size: 11.5px; white-space: nowrap; }
 .doc-line.h .t { font-weight: 700; }
 @media (max-width: 640px) { .doc-line { grid-template-columns: 34px 1fr; } .doc-line .s { grid-column: 2; } }
+
+/* ================================================================ 지식 문서 — 올리기 → 내용 확인 → 승인 */
+.drop.slim { padding: 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-width: 1.5px; }
+.drop.slim b { font-size: 14.5px; margin: 0; }
+.tag.t-ok { background: color-mix(in srgb, var(--good) 14%, var(--surface)); color: var(--good-ink); }
+.upload-results { margin-top: 12px; border-top: 1px solid var(--grid); padding-top: 4px; }
+.upload-results li { align-items: center; }
+.doc-viewer { overflow: hidden; }
+.dv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; padding: 14px 18px 12px; border-bottom: 1px solid var(--grid); }
+.dv-head h2 { font-size: 16px; margin: 0 0 2px; }
+.dv-body { max-height: 520px; overflow: auto; padding: 4px 18px 16px; }
+.doc-page { padding: 10px 0 6px; border-top: 1px solid var(--grid); }
+.doc-page:first-child { border-top: 0; }
+.doc-page-where { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.dv-body .doc-line { display: block; margin: 0 0 6px; padding: 0; border: 0; font-size: 14px; line-height: 1.7; max-width: 80ch; word-break: keep-all; overflow-wrap: anywhere; }
+.dv-body .doc-line.h { font-weight: 700; margin-top: 10px; }
+.hits li { padding-left: 2px; }

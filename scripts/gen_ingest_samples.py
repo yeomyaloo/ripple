@@ -106,10 +106,30 @@ def contract_pdf(out):
     doc.build(st)
 
 
+def handbook_pdf(out):
+    """긴 운영 안내서 — 한 단, 어절(띄어쓰기) 단위 줄바꿈, 장(章)마다 제목. 줄 잇기 띄어쓰기와 절 단위 색인 시험용."""
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+    from reportlab.platypus import Paragraph, SimpleDocTemplate
+    pdfmetrics.registerFont(UnicodeCIDFont("HYSMyeongJo-Medium"))
+    f = "HYSMyeongJo-Medium"
+    body = ParagraphStyle("b", fontName=f, fontSize=10.5, leading=16)            # 기본 줄바꿈 = 띄어쓰기 자리
+    h2 = ParagraphStyle("h", fontName=f, fontSize=13.5, leading=20, spaceBefore=8)
+    h1 = ParagraphStyle("t", fontName=f, fontSize=18, leading=24)
+    st = [Paragraph("운영 안내서 (가상)", h1)]
+    for i, (t, b) in enumerate(TOPICS):
+        st += [Paragraph(f"제{i + 1}장 {t}", h2), Paragraph(b + TAIL, body),
+               Paragraph(f"{t} 업무는 담당 부서가 월 단위로 실적을 정리하고, 예외가 생기면 운영 회의에 올려 처리 방향을 정한다.", body)]
+    SimpleDocTemplate(str(out), pagesize=A4, title="운영 안내서 (가상)", leftMargin=56, rightMargin=56).build(st)
+
+
 def main():
     from pypdf import PdfReader, PdfWriter
     contract = OUT / "contract-2col.pdf"
     contract_pdf(contract)
+    handbook_pdf(OUT / "handbook-wordwrap.pdf")
     # Chrome 2단 지침 (ToUnicode·Identity-H) — 짧게
     html = ('<!doctype html><html lang=ko><meta charset=utf-8><title>가상 운영 지침</title><style>@page{size:A4;margin:20mm 16mm}'
             'body{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;font-size:10.5pt}.cols{column-count:2;column-gap:10mm}</style>'

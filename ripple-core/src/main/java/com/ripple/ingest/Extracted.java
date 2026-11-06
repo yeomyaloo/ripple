@@ -33,18 +33,18 @@ public final class Extracted {
     /** 줄 종류 — 제목·목록·표 행·일반 문단. */
     public enum Kind { HEADING, LIST, ROW, TEXT }
 
-    /** 한 줄. y·edge·margin = PDF 쪽 안 세로 위치, 위(+1..)·아래(-1..)에서 몇 번째 줄인지, 본문과 뚝 떨어진 위·아래 띠인지 (머리말·꼬리말 판단용). loc = 원본 위치 ("p.3", "시트 '일정'", "슬라이드 2", "'3. 기능 요구사항'"). wrapped = PDF 에서 줄이 꽉 차 다음 줄로 이어짐. */
-    public record Line(String text, String loc, Kind kind, int level, boolean wrapped, double y, int edge, boolean margin) {
+    /** 한 줄. y·edge·margin = PDF 쪽 안 세로 위치, 위(+1..)·아래(-1..)에서 몇 번째 줄인지, 본문과 뚝 떨어진 위·아래 띠인지 (머리말·꼬리말 판단용). loc = 원본 위치 ("p.3", "시트 '일정'", "슬라이드 2", "'3. 기능 요구사항'"). wrapped = PDF 에서 줄이 꽉 차 다음 줄로 이어짐. slack = 그 줄 끝에서 단 오른쪽 끝까지 남은 폭(글자 크기 단위, 모르면 -1). */
+    public record Line(String text, String loc, Kind kind, int level, boolean wrapped, double y, int edge, boolean margin, double slack) {
         public Line(String text, String loc, Kind kind) {
-            this(text, loc, kind, 0, false, 0, 0, false);
+            this(text, loc, kind, 0, false, 0, 0, false, -1);
         }
 
         public Line(String text, String loc, Kind kind, int level, boolean wrapped) {
-            this(text, loc, kind, level, wrapped, 0, 0, false);
+            this(text, loc, kind, level, wrapped, 0, 0, false, -1);
         }
 
-        Line withText(String t, boolean w) {
-            return new Line(t, loc, kind, level, w, y, edge, margin);
+        Line withText(String t, boolean w, double s) {
+            return new Line(t, loc, kind, level, w, y, edge, margin, s);
         }
     }
 

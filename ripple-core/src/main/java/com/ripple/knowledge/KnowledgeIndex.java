@@ -42,6 +42,17 @@ public final class KnowledgeIndex {
     private final List<KnowledgeDoc> all = new ArrayList<>();
     private final List<KnowledgeDoc> indexed = new ArrayList<>();
     private final List<String> errors = new ArrayList<>();
+    /**
+     * 색인 단위. 손으로 쓴 지식 문서는 문서 하나가 한 단위. 파일에서 수집한 문서는 절(## 제목)마다 한 단위로 나눠,
+     * 긴 문서가 길이 보정 때문에 밀리지 않고 근거 줄도 맞는 절 안에서 고르게 한다. from·to = 파일 줄 인덱스(0부터, to 미포함).
+     */
+    record Unit(int doc, int from, int to, String section) {
+    }
+
+    static final int SECTION_MAX_LINES = 30;   // 절이 이보다 길면 이 줄 수마다 더 나눈다
+    static final int SPLIT_MIN_LINES = 25;     // 본문이 이보다 짧은 문서는 나누지 않는다
+
+    private final List<Unit> units = new ArrayList<>();
     private final List<Map<String, Double>> tf = new ArrayList<>();
     private final List<Double> len = new ArrayList<>();
     private final Map<String, Integer> df = new HashMap<>();
@@ -146,24 +157,76 @@ public final class KnowledgeIndex {
 
     private void build() {
         double total = 0;
-        for (KnowledgeDoc d : indexed) {
-            Map<String, Double> f = new HashMap<>();
-            add(f, Tokenizer.tokens(d.title), titleBoost);
+        for (int di = 0; di < indexed.size(); di++) {
+            KnowledgeDoc d = indexed.get(di);
             List<String> metaText = new ArrayList<>();
             for (String k : List.of("aliases", "codeTokens", "changeTypes", "requirementIds", "screens")) {
                 metaText.addAll(d.strings(k));
             }
-            add(f, Tokenizer.tokens(String.join(" ", metaText)), metaBoost);
-            add(f, Tokenizer.tokens(d.indexBody()), 1.0);
-            double l = f.values().stream().mapToDouble(Double::doubleValue).sum();
-            tf.add(f);
-            len.add(l);
-            total += l;
-            for (String t : f.keySet()) {
-                df.merge(t, 1, Integer::sum);
+            for (Unit u : sections(di, d)) {
+                Map<String, Double> f = new HashMap<>();
+                add(f, Tokenizer.tokens(d.title), titleBoost);
+                add(f, Tokenizer.tokens(String.join(" ", metaText)), metaBoost);
+                if (u.section() != null) {
+                    add(f, Tokenizer.tokens(u.section()), titleBoost);
+                }
+                StringBuilder body = new StringBuilder();
+                for (int i = u.from(); i < u.to(); i++) {
+                    if (!KnowledgeDoc.isMeta(d.lines.get(i))) {
+                        body.append(d.lines.get(i)).append('\n');
+                    }
+                }
+                add(f, Tokenizer.tokens(body.toString()), 1.0);
+                double l = f.values().stream().mapToDouble(Double::doubleValue).sum();
+                units.add(u);
+                tf.add(f);
+                len.add(l);
+                total += l;
+                for (String t : f.keySet()) {
+                    df.merge(t, 1, Integer::sum);
+                }
             }
         }
-        avgLen = indexed.isEmpty() ? 1 : total / indexed.size();
+        avgLen = units.isEmpty() ? 1 : total / units.size();
+    }
+
+    /** 문서를 색인 단위로 나눈다 — 수집 문서만 ## 제목마다, 긴 절은 SECTION_MAX_LINES 줄마다. */
+    static List<Unit> sections(int di, KnowledgeDoc d) {
+        int start = Math.min(d.bodyStartLine - 1, d.lines.size());
+        int end = d.lines.size();
+        long bodyLines = d.lines.subList(start, end).stream().filter(x -> !x.isBlank() && !KnowledgeDoc.isMeta(x)).count();
+        if (d.source() == null || bodyLines < SPLIT_MIN_LINES) {
+            return List.of(new Unit(di, start, end, null));
+        }
+        List<Unit> out = new ArrayList<>();
+        int from = start;
+        String name = null;
+        int count = 0;
+        for (int i = start; i < end; i++) {
+            String line = d.lines.get(i);
+            boolean head = line.startsWith("## ");
+            if ((head && count > 0) || count >= SECTION_MAX_LINES) {
+                out.add(new Unit(di, from, i, name));
+                from = i;
+                count = 0;
+                // 긴 절을 잘라 낸 다음 조각도 같은 절 제목(name)을 그대로 쓴다
+            }
+            if (head) {
+                name = line.substring(3).strip();
+            }
+            if (!line.isBlank() && !KnowledgeDoc.isMeta(line)) {
+                count++;
+            }
+        }
+        if (from < end) {
+            out.add(new Unit(di, from, end, name));
+        }
+        return out;
+    }
+
+    /** 색인 단위 수 (수집 문서는 절마다). */
+    public int unitCount() {
+        return units.size();
     }
 
     private static void add(Map<String, Double> f, List<String> toks, double w) {
@@ -175,10 +238,12 @@ public final class KnowledgeIndex {
     /** type 이 null 이면 전체. 점수 내림차순, 같으면 id 오름차순 (결정론). */
     public List<Hit> search(String query, String type, int k) {
         Set<String> q = new LinkedHashSet<>(Tokenizer.tokens(query));
-        List<Hit> hits = new ArrayList<>();
-        int n = indexed.size();
+        int n = units.size();
+        Map<Integer, double[]> best = new HashMap<>();          // 문서 → [점수, 단위 인덱스] — 문서마다 가장 맞는 절 하나
+        Map<Integer, List<String>> bestMatched = new HashMap<>();
         for (int i = 0; i < n; i++) {
-            KnowledgeDoc d = indexed.get(i);
+            Unit u = units.get(i);
+            KnowledgeDoc d = indexed.get(u.doc());
             if (type != null && !type.equals(d.type)) {
                 continue;
             }
@@ -195,20 +260,26 @@ public final class KnowledgeIndex {
                 score += idf * (c * (k1 + 1)) / (c + k1 * (1 - b + b * len.get(i) / avgLen));
                 matched.add(t);
             }
-            if (score > 0) {
-                hits.add(hit(d, round(score), matched, q));
+            if (score > 0 && (!best.containsKey(u.doc()) || score > best.get(u.doc())[0])) {
+                best.put(u.doc(), new double[] {score, i});
+                bestMatched.put(u.doc(), matched);
             }
+        }
+        List<Hit> hits = new ArrayList<>();
+        for (Map.Entry<Integer, double[]> e : best.entrySet()) {
+            Unit u = units.get((int) e.getValue()[1]);
+            hits.add(hit(indexed.get(e.getKey()), round(e.getValue()[0]), bestMatched.get(e.getKey()), q, u));
         }
         hits.sort((x, y) -> x.score() != y.score() ? Double.compare(y.score(), x.score()) : x.doc().id.compareTo(y.doc().id));
         return hits.size() > k ? new ArrayList<>(hits.subList(0, k)) : hits;
     }
 
     /** 근거 줄 — 본문에서 질의 토큰이 가장 많이 겹치는 줄 (같으면 앞 줄). */
-    private Hit hit(KnowledgeDoc d, double score, List<String> matched, Set<String> q) {
-        int bestLine = d.bodyStartLine;
+    private Hit hit(KnowledgeDoc d, double score, List<String> matched, Set<String> q, Unit u) {
+        int bestLine = Math.max(d.bodyStartLine, u.from() + 1);
         int best = -1;
         boolean ingested = d.source() != null;   // 파일에서 뽑은 문서는 소제목(슬라이드 제목 등)도 근거가 될 수 있음
-        for (int i = d.bodyStartLine - 1; i < d.lines.size(); i++) {
+        for (int i = Math.max(d.bodyStartLine - 1, u.from()); i < u.to(); i++) {
             String line = d.lines.get(i);
             boolean heading = line.startsWith("#");
             if (line.isBlank() || KnowledgeDoc.isMeta(line) || (heading && (!ingested || line.startsWith("# ")))) {

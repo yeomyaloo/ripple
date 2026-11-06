@@ -817,7 +817,7 @@ final class PdfParser {
         return sizes.isEmpty() ? 10 : sizes.get(sizes.size() / 2);
     }
 
-    /** 한 단(또는 전체 폭)의 줄들을 내보낸다. wrapped = 단 오른쪽 끝까지 차서 다음 줄로 이어지는 줄. */
+    /** 한 단(또는 전체 폭)의 줄들을 내보낸다. wrapped = 단 오른쪽 끝 가까이까지 차서 다음 줄로 이어질 수 있는 줄 (진짜 이어지는지는 TextCleaner 가 다음 줄 첫 어절 폭과 견줘 정한다). */
     private static int emit(List<List<Seg>> rows, List<Ln> lns, double colLeft, double colRight, double body, String loc,
                             List<Extracted.Line> out) {
         int chars = 0;
@@ -851,7 +851,7 @@ final class PdfParser {
             } else {
                 kind = Extracted.Kind.TEXT;
             }
-            boolean wrapped = kind == Extracted.Kind.TEXT && r.get(r.size() - 1).x1 >= right - 2.5 * size;
+            boolean wrapped = kind == Extracted.Kind.TEXT && r.get(r.size() - 1).x1 >= right - WRAP_SLACK * size;
             // 다음 줄과 간격이 크면 문단이 끝난 것
             if (wrapped && k + 1 < rows.size()) {
                 double gap = ln.y - lns.get(k + 1).y;
@@ -859,10 +859,14 @@ final class PdfParser {
                     wrapped = false;
                 }
             }
-            out.add(new Extracted.Line(text, loc, kind, level, wrapped, ln.y, edgeRank(ln), ln.margin));
+            double slack = Math.max(0, (right - r.get(r.size() - 1).x1) / size);
+            out.add(new Extracted.Line(text, loc, kind, level, wrapped, ln.y, edgeRank(ln), ln.margin, slack));
         }
         return chars;
     }
+
+    /** 줄 끝에서 단 오른쪽 끝까지 이만큼(글자 크기 단위)보다 적게 남았으면 이어지는 줄 후보 — 어절 단위 줄바꿈은 긴 어절 하나만큼 비기도 한다. */
+    static final double WRAP_SLACK = 8;
 
     private static int edgeRank(Ln l) {
         return l.edge;
