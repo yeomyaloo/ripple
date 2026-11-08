@@ -866,6 +866,9 @@ public final class DashboardServer {
         if (r.endsWith(".ico")) {
             return "image/x-icon";
         }
+        if (r.endsWith(".woff2")) {
+            return "font/woff2";
+        }
         return "application/octet-stream";
     }
 

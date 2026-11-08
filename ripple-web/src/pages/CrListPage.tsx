@@ -70,13 +70,13 @@ export function CrListPage() {
             <table>
               <thead>
                 <tr>
-                  <th>CR</th><th>요청</th><th>부서</th><th>긴급도</th><th>무상·유상</th><th>위험도</th>
+                  <th>CR</th><th>요청</th><th>긴급도</th><th>무상·유상</th><th>위험도</th>
                   <th className="num">바꿀 곳</th><th>예상 공수 (MD)</th><th>상태</th><th />
                 </tr>
               </thead>
               <tbody>
                 {rows.map((c) => <Row key={c.crId} c={c} effortMax={effortMax} busy={busy} onReplay={replay} />)}
-                {rows.length === 0 && <tr><td colSpan={10}><div className="empty">조건에 맞는 CR 이 없습니다</div></td></tr>}
+                {rows.length === 0 && <tr><td colSpan={9}><div className="empty">조건에 맞는 CR 이 없습니다</div></td></tr>}
               </tbody>
             </table>
           </div>
@@ -93,13 +93,12 @@ function Row({ c, effortMax, busy, onReplay }: { c: CrItem; effortMax: number; b
   return (
     <tr className={target ? 'click' : ''} onClick={open}>
       <td className="mono">{c.crId}</td>
-      <td style={{ minWidth: 220 }}><b>{c.title}</b>{c.latest?.category && c.latest.category !== 'APP' && <span className={`badge ${c.latest.category === 'SECURITY' ? 'cat-SEC' : 'cat-INF'}`} style={{ marginLeft: 6 }} title={c.latest.downtime ? '운영 서비스 중단 필요' : '인프라·보안 변경'}>{c.latest.categoryLabel}{c.latest.downtime ? ' · 중단' : ''}</span>}{c.running && <span className="badge sc-CHANGE" style={{ marginLeft: 6 }} title="Claude 대화에서 이어서 분석 중">분석 중 · {phaseLabel(c.running.phase)}</span>}{c.content && <div className="muted" style={{ fontSize: 12, maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.content}</div>}</td>
-      <td className="ink2">{c.department}</td>
+      <td style={{ minWidth: 200 }}><b>{c.title}</b>{c.latest?.category && c.latest.category !== 'APP' && <span className={`badge ${c.latest.category === 'SECURITY' ? 'cat-SEC' : 'cat-INF'}`} style={{ marginLeft: 6 }} title={c.latest.downtime ? '운영 서비스 중단 필요' : '인프라·보안 변경'}>{c.latest.categoryLabel}{c.latest.downtime ? ' · 중단' : ''}</span>}{c.running && <span className="badge sc-CHANGE" style={{ marginLeft: 6 }} title="Claude 대화에서 이어서 분석 중">분석 중 · {phaseLabel(c.running.phase)}</span>}<div className="muted" style={{ fontSize: 13, maxWidth: 270, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.department}{c.content ? ` · ${c.content}` : ''}</div></td>
       <td>{c.urgency}</td>
       <td><ScopeBadge scope={l?.finalScope ?? l?.scope} /></td>
       <td><LevelBadge level={l?.finalRisk ?? l?.risk} score={l?.finalRisk ? undefined : l?.riskScore} /></td>
       <td className="num">{l?.impacts ?? '-'}</td>
-      <td style={{ minWidth: 170 }}>
+      <td style={{ minWidth: 120 }}>
         {l?.effortMax !== undefined ? (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <div style={{ flex: 1 }}><Range min={l.effortMin ?? 0} max={l.effortMax} scaleMax={effortMax} /></div>
@@ -110,9 +109,9 @@ function Row({ c, effortMax, busy, onReplay }: { c: CrItem; effortMax: number; b
       <td>{!l ? <span className="muted">—</span> : l.reviewStatus === 'APPROVED' ? <span className="badge ev-L3">승인</span>
         : l.reviewStatus === 'REJECTED' ? <span className="badge ev-L1">반려</span> : <span className="badge" title={l.warnings ? `점검 경고 ${l.warnings}건` : ''}>검토 전{l.warnings ? ' ⚠' : ''}</span>}</td>
       <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
-        {l && <a className="btn sm" href={`#/report/${encodeURIComponent(l.sessionId)}/summary`} style={{ marginRight: 4 }}>보고서</a>}
+        {l && <a className="btn xs" href={`#/report/${encodeURIComponent(l.sessionId)}/summary`} style={{ marginRight: 4 }}>보고서</a>}
         {c.hasGold && (
-          <button className="btn sm" onClick={() => onReplay(c.crId)} disabled={!!busy} title="미리 만든 정답으로 분석 과정을 시연합니다 (AI 사용 안 함)">
+          <button className="btn xs" onClick={() => onReplay(c.crId)} disabled={!!busy} title="미리 만든 정답으로 분석 과정을 시연합니다 (AI 사용 안 함)">
             {busy === c.crId ? <span className="spin" /> : '▶'} 시연
           </button>
         )}
