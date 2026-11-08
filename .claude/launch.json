@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ripple-dashboard",
+      "runtimeExecutable": "java",
+      "runtimeArgs": [
+        "-Dfile.encoding=UTF-8",
+        "-jar",
+        "ripple-core/target/ripple.jar",
+        "dashboard",
+        "--root",
+        "."
+      ],
+      "port": 8787
+    },
+    {
+      "name": "ripple-web-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "ripple-web",
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    }
+  ]
+}
