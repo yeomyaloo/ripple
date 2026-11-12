@@ -73,7 +73,7 @@ java -jar ripple-core/target/ripple.jar knowledge search 지체상금        # �
 
 - 같은 파일은 한 건 (id = 파일 내용 지문). 원본 파일은 작업 폴더(`work/knowledge-originals`)에만 둔다 — 저장소에 고객 원본이 섞여 올라가지 않게
 - 파일만으로 만들 수 있는 종류: 수집 문서(`doc`)·계약·설계·회의록·보안·절차. 과거 CR·장애 이력은 실적 MD·장애 등급 같은 숫자를 사람이 채워야 해서 제외
-- 시연·시험용 가상 문서 15개: [`sample-docs/`](../sample-docs/) (`python scripts/gen_ingest_samples.py` 로 다시 만듦). `ripple verify` 1-2b 절이 모두 기대한 상태로 읽히는지 검사
+- 시연·시험용 가상 문서 16개: [`sample-docs/`](../sample-docs/) (`python scripts/gen_ingest_samples.py` 로 다시 만듦). `ripple verify` 1-2b 절이 모두 기대한 상태로 읽히는지 검사
 
 ## 하네스 연결 (3단계)
 

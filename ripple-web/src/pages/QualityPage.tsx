@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, LEVEL_LABEL, SCOPE_LABEL, type Metrics, type Overview, type Scope } from '../api';
+import { api, LEVEL_LABEL, SCOPE_LABEL, type ExperimentRun, type Metrics, type Overview, type Scope } from '../api';
 import { ColumnChart, ErrorNote, Loading, Match, Mini, StatTile, pct, useAsync } from '../components/ui';
 
 /** 품질 지표 — 리플 자체가 얼마나 정확한지(정답셋 비교). 숫자마다 '무엇을 재는지·좋은 방향'을 쉬운 말로 붙인다. */
@@ -36,6 +36,7 @@ export function QualityPage({ overview }: { overview: Overview | null }) {
         </div>
       </div>
       {msg && <div className={`note ${msg.startsWith('실패') ? 'err' : 'okn'}`} style={{ marginBottom: 16 }}>{msg}</div>}
+      <ExperimentCard />
       {m.loading && !m.data && <Loading />}
       {m.error && <ErrorNote error={m.error} />}
       {m.data && <Body data={m.data} overview={overview} />}
@@ -209,5 +210,67 @@ function Body({ data, overview }: { data: Metrics; overview: Overview | null }) 
         </div>
       )}
     </>
+  );
+}
+
+/** 같은 요청을 여러 번 돌렸을 때 결과가 얼마나 같은가 — 실제 AI 30회 실측 원본(docs/experiment/results.json)에서 바로 계산. */
+function jaccard(a: string[], b: string[]) {
+  const A = new Set(a);
+  const B = new Set(b);
+  const inter = [...A].filter((x) => B.has(x)).length;
+  const uni = new Set([...A, ...B]).size;
+  return uni === 0 ? 1 : inter / uni;
+}
+
+function summarize(runs: ExperimentRun[], cond: 'A' | 'B') {
+  const rs = runs.filter((r) => r.cond === cond);
+  const byCr = new Map<string, ExperimentRun[]>();
+  rs.forEach((r) => byCr.set(r.cr, [...(byCr.get(r.cr) ?? []), r]));
+  const sims: number[] = [];
+  let scopeFlip = 0;
+  byCr.forEach((g) => {
+    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) sims.push(jaccard(g[i].set, g[j].set));
+    if (new Set(g.map((x) => x.scope)).size > 1) scopeFlip++;
+  });
+  const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+  return {
+    n: rs.length,
+    crs: byCr.size,
+    consistency: avg(sims),
+    evBad: rs.reduce((a, r) => a + r.evidenceBad, 0),
+    evTotal: rs.reduce((a, r) => a + r.evidenceTotal, 0),
+    precision: avg(rs.map((r) => r.precision)),
+    scopeFlip,
+    listLen: avg(rs.map((r) => r.set.length)),
+  };
+}
+
+function ExperimentCard() {
+  const ex = useAsync(() => api.experiment());
+  if (!ex.data || ex.data.length === 0) return null;
+  const a = summarize(ex.data, 'A');
+  const b = summarize(ex.data, 'B');
+  const rows: [string, string, string, string][] = [
+    ['같은 요청 반복 일치도', a.consistency.toFixed(2), b.consistency.toFixed(2), '같은 CR 3회 결과의 겹침 비율 — 1이면 매번 같음'],
+    ['판정이 회차마다 바뀐 CR', `${a.scopeFlip}건`, `${b.scopeFlip}건`, `${a.crs}건 중 무상/유상 범위 판정이 3회 안에서 달라진 수`],
+    ['없는 줄을 가리킨 근거', `${a.evBad}/${a.evTotal}`, `${b.evBad}/${b.evTotal}`, '결과에 적힌 파일:줄이 실제로 없는 수'],
+    ['고칠 곳 목록 정밀도', a.precision.toFixed(2), b.precision.toFixed(2), '찾은 것 중 정답 비율'],
+    ['목록 길이 (평균)', a.listLen.toFixed(1), b.listLen.toFixed(1), '검토할 목록 — 짧을수록 군더더기 적음'],
+  ];
+  return (
+    <div className="card" style={{ marginBottom: 16 }}>
+      <h2>흔들림 — 같은 요청을 여러 번 돌리면</h2>
+      <p className="sub">같은 AI·같은 문서로 리플 없이(A) / 리플로(B) CR {a.crs}건을 각 3회, 총 {a.n + b.n}회 돌린 실측 원본에서 바로 계산합니다 · docs/experiment/results.json</p>
+      <div className="tbl-wrap">
+        <table>
+          <thead><tr><th>지표</th><th className="num">리플 없음</th><th className="num">리플 있음</th><th>읽는 법</th></tr></thead>
+          <tbody>
+            {rows.map(([k, x, y, d]) => (
+              <tr key={k}><td><b>{k}</b></td><td className="num">{x}</td><td className="num"><b style={{ color: 'var(--accent-ink)' }}>{y}</b></td><td className="small ink2">{d}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

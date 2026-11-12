@@ -412,8 +412,23 @@ public final class RippleEngine {
                         ((ArrayNode) e.get("basis")).add("유사 과거 CR 실제 투입 비율(타임시트 " + split.path("totalMd").asDouble() + " MD): "
                                 + String.join(" · ", parts));
                     }
+                    Map<String, Object> contract = com.ripple.util.Yaml.map(spec.project, "contract");
+                    // 시연용: -Dripple.contract=FIXED 또는 환경변수 RIPPLE_CONTRACT=FIXED 로 설정 파일을 고치지 않고 바꿔 볼 수 있다 (규칙 지문 그대로)
+                    String ctype = System.getProperty("ripple.contract", System.getenv().getOrDefault("RIPPLE_CONTRACT", com.ripple.util.Yaml.str(contract, "type")));
+                    boolean fixed = "FIXED".equalsIgnoreCase(ctype);
+                    List<String> touchedReq = new ArrayList<>();
+                    s.artifacts.path("requirements").forEach(x -> touchedReq.add(x.asText()));
+                    s.artifacts.path("screens").forEach(x -> {   // 고칠 화면의 요구사항도 같은 업무 영역
+                        com.ripple.index.ArtifactIndex.Screen sc = index().screens.get(x.asText());
+                        if (sc != null && !sc.requirementId().isBlank() && !touchedReq.contains(sc.requirementId())) {
+                            touchedReq.add(sc.requirementId());
+                        }
+                    });
+                    e.set("tradeoff", new com.ripple.harness.TradeoffPlanner(index())
+                            .plan(Json.text(s.scope, "decision"), touchedReq, e, fixed, com.ripple.util.Yaml.str(contract, "fixedDoc"),
+                                    s.infra != null && s.infra.path("isInfra").asBoolean(false)));
                     s.effort = e;
-                    s.schedule = new com.ripple.harness.SchedulePlanner(spec.scheduleRules, infra().maintenance)
+                    s.schedule =new com.ripple.harness.SchedulePlanner(spec.scheduleRules, infra().maintenance)
                             .plan(s.cr, s.intent, s.risk, s.effort, s.infra);
                 }
                 case "COHERENCE" -> {

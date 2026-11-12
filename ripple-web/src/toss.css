@@ -248,3 +248,14 @@ table.fix td { padding: 12px 10px 12px 0; }
   table.inbox td { padding: 14px 10px; }
   .req-title { font-size: 15px; }
 }
+
+/* 정액 계약 맞교환 카드 */
+.trade-headline { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0 16px; color: var(--accent-ink); }
+.trade-headline.bad { color: var(--critical); }
+.trade-bars { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.trade-row { display: grid; grid-template-columns: 80px 1fr 80px; gap: 12px; align-items: center; font-size: 14px; color: var(--ink-2); }
+.trade-row b { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.trade-track { display: flex; gap: 3px; height: 14px; background: var(--surface-2); border-radius: 7px; overflow: hidden; }
+.trade-fill { height: 100%; border-radius: 7px; }
+.trade-fill.need { background: var(--accent); }
+.trade-fill.cut { background: var(--series-1-soft); }

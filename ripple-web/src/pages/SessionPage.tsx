@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   api, KIND_KEY, KIND_LABEL, SCHEDULE_LABEL, SCOPE_LABEL, dateRange, md, type DocContext, type Impact, type InfraInfo, type KnowledgeRef, type Level, type Precedents,
-  type Schedule, type Scope, type Session,
+  type Schedule, type Scope, type Session, type Tradeoff,
 } from '../api';
 import { ErrorNote, LevelBadge, Loading, Markdown, ScopeBadge, fmtMd, short, useAsync } from '../components/ui';
 import { DecisionTable } from './LogPage';
@@ -88,7 +88,10 @@ function Verdict({ d, onRecord }: { d: Session; onRecord: () => void }) {
         <div className="vc">
           <div className="vk">비용</div>
           <div className="vv"><ScopeBadge scope={scope} /></div>
-          <div className="vs">{scope === 'IN_SCOPE' ? '추가 비용 없음' : '유상 협의'}</div>
+          <div className="vs">{scope === 'IN_SCOPE' ? '추가 비용 없음'
+            : d.effort.tradeoff?.primary && d.effort.tradeoff.applicable
+              ? (d.effort.tradeoff.covers ? `정액 — 기능 ${d.effort.tradeoff.plan?.length ?? 0}개 빼서 맞춤` : '정액 — 범위 협의 필요')
+              : '유상 협의'}</div>
         </div>
         <div className="vc">
           <div className="vk">예상 공수</div>
@@ -574,7 +577,50 @@ function RiskTab({ d }: { d: Session }) {
         <details className="more" style={{ marginTop: 12 }}><summary>계산 근거 {e.basis.length}줄</summary>
           <ul className="plain small ink2">{e.basis.map((b) => <li key={b}>{b}</li>)}</ul></details>
       </div>
+      {e.tradeoff?.applicable && <TradeoffCard t={e.tradeoff} />}
       {e.precedents && <PrecedentCard p={e.precedents} min={e.min} max={e.max} />}
+    </div>
+  );
+}
+
+const PRIO_CLASS: Record<string, string> = { 낮음: 'lv-LOW', 보통: 'lv-MEDIUM', 높음: 'lv-HIGH', 필수: 'sc-NEW' };
+
+/** 정액 계약 맞교환 — 돈을 더 받지 않고, 아직 안 만든 기능을 빼서 공수를 맞추는 조정안 (규칙 계산). */
+function TradeoffCard({ t }: { t: Tradeoff }) {
+  const need = t.need ?? 0;
+  const scale = Math.max(need, t.planMd ?? 0, t.needMax ?? 0, 0.1);
+  return (
+    <div className="card trade-card" style={{ gridColumn: '1 / -1' }}>
+      <div className="trade-head">
+        <div>
+          <h2>정액 계약일 때 — 빼서 맞출 기능 {t.primary ? <span className="badge sc-CHANGE">이 사업의 계약 방식</span> : <span className="badge">참고</span>}</h2>
+          <p className="sub">총액이 정해진 계약이면 돈을 더 받지 않고, 아직 만들지 않은 기능을 빼거나 다음 사업으로 미뤄서 공수를 맞춥니다 · {t.contractDoc} 제9조</p>
+        </div>
+      </div>
+      <p className={`trade-headline${t.covers ? '' : ' bad'}`}>{t.headline}</p>
+      <div className="trade-bars" aria-label="필요 공수와 빼는 기능 공수 비교">
+        <div className="trade-row"><span>이번 요청</span><div className="trade-track"><div className="trade-fill need" style={{ width: `${(need / scale) * 100}%` }} /></div><b>{fmtMd(need)} MD</b></div>
+        <div className="trade-row"><span>빼는 기능</span><div className="trade-track">
+          {t.plan?.map((x) => <div key={x.id} className="trade-fill cut" style={{ width: `${(x.md / scale) * 100}%` }} title={`${x.name} ${x.md} MD`} />)}
+        </div><b>{fmtMd(t.planMd ?? 0)} MD</b></div>
+      </div>
+      <div className="tbl-wrap">
+        <table>
+          <thead><tr><th>빼는 기능</th><th>분류</th><th>우선순위</th><th className="num">MD</th><th>비고</th></tr></thead>
+          <tbody>
+            {t.plan?.map((x) => (
+              <tr key={x.id}><td><b>{x.name}</b> <span className="muted small">{x.id}</span></td><td className="ink2">{x.category}</td>
+                <td><span className={`badge ${PRIO_CLASS[x.priority] ?? ''}`}>{x.priority}</span></td><td className="num">{fmtMd(x.md)}</td><td className="small ink2">{x.note || '—'}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <details className="more" style={{ marginTop: 12 }}><summary>후보 {t.candidates?.length ?? 0}개 · 빼면 안 되는 기능 {t.excluded?.length ?? 0}개 · 계산 근거</summary>
+        <ul className="plain small ink2">
+          {t.excluded?.map((x) => <li key={x.id}><b>{x.name}</b> ({x.priority} · {x.status}) — {x.reason}</li>)}
+        </ul>
+        <ul className="plain small ink2">{t.basis?.map((b) => <li key={b}>{b}</li>)}</ul>
+      </details>
     </div>
   );
 }

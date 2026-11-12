@@ -225,6 +225,18 @@ function Paper({ d, section }: { d: ClientReportData; section: Section }) {
         </ul>
       </Section>}
 
+      {show('risk') && d.tradeoff && <Section n={no()} title={`정액 계약일 때 — 범위 조정안${d.tradeoff.primary ? '' : ' (참고)'}`}>
+        <p><b>{d.tradeoff.headline}</b></p>
+        <p className="small muted">총액이 정해진 계약이면 추가 금액 대신, 아직 착수하지 않은 기능을 빼거나 다음 사업으로 미뤄 공수를 맞춥니다 ({d.tradeoff.contractDoc} 제9조). 확정은 양측 PM 합의.</p>
+        {d.tradeoff.plan.length > 0 && <table className="ptable">
+          <thead><tr><th>빼거나 미룰 기능</th><th>분류</th><th>우선순위</th><th className="num">MD</th></tr></thead>
+          <tbody>
+            {d.tradeoff.plan.map((x) => <tr key={x.id}><td>{x.name} <span className="muted small">{x.id}</span></td><td>{x.category}</td><td>{x.priority}</td><td className="num">{x.md}</td></tr>)}
+            <tr className="total"><td>합계</td><td /><td /><td className="num">{d.tradeoff.planMd} / 필요 {d.tradeoff.need}</td></tr>
+          </tbody>
+        </table>}
+      </Section>}
+
       {show('schedule') && d.schedule && <Section n={no()} title={`작업 일정 — 운영 반영 ${dateRange(d.schedule.releaseMin, d.schedule.releaseMax)} (${d.schedule.statusLabel})`}>
         <p>{d.schedule.note}</p>
         {d.schedule.freezeNote && <p className="review-note">{d.schedule.freezeNote}</p>}

@@ -54,6 +54,13 @@ public final class ArtifactIndex {
     public record TimesheetRow(String crId, String date, String person, String role, double md) {
     }
 
+    /** 2차 고도화 기능 목록 — 정액 계약에서 빼서 맞출 기능 후보 (선택 산출물). */
+    public record BacklogItem(String id, String category, String name, String priority, String status, double md,
+                              List<String> requirements, String note) {
+    }
+
+    public final Map<String, BacklogItem> backlog = new LinkedHashMap<>();
+
     public ArtifactIndex(Spec spec) {
         for (List<String> r : rows(spec, "requirements")) {
             requirements.put(c(r, 0), new Requirement(c(r, 0), c(r, 1), c(r, 2), c(r, 3)));
@@ -92,6 +99,15 @@ public final class ArtifactIndex {
                 continue;
             }
             timesheet.add(new TimesheetRow(c(r, 0), c(r, 1), c(r, 2), c(r, 3), md));
+        }
+        for (List<String> r : optionalRows(spec, "backlog")) {
+            double md;
+            try {
+                md = Double.parseDouble(c(r, 5));
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            backlog.put(c(r, 0), new BacklogItem(c(r, 0), c(r, 1), c(r, 2), c(r, 3), c(r, 4), md, split(c(r, 6)), c(r, 7)));
         }
     }
 
@@ -145,6 +161,7 @@ public final class ArtifactIndex {
         return String.format("요구사항 %d, 화면 %d, 프로그램 %d, 테이블 %d, TC %d, RTM %d", requirements.size(), screens.size(),
                 programs.size(), tables.size(), testCases.size(), rtm.size())
                 + (interfaces.isEmpty() ? "" : ", 인터페이스 " + interfaces.size()) + (batches.isEmpty() ? "" : ", 배치 " + batches.size())
-                + (timesheet.isEmpty() ? "" : ", 타임시트 " + timesheet.size() + "행");
+                + (timesheet.isEmpty() ? "" : ", 타임시트 " + timesheet.size() + "행")
+                + (backlog.isEmpty() ? "" : ", 2차 기능 " + backlog.size());
     }
 }

@@ -116,6 +116,13 @@ export interface Precedent {
   actualMd: number | null; risk: string; defectsAfter: number | null; evidence: string; lesson?: string; lessonEvidence?: string;
 }
 export interface Precedents { items: Precedent[]; n: number; gap: 'WITHIN' | 'BELOW' | 'ABOVE' | 'NONE'; note: string; min?: number; max?: number; median?: number }
+export interface ExperimentRun { cond: 'A' | 'B'; cr: string; run: string; precision: number; evidenceBad: number; evidenceTotal: number; scopeOk: boolean; riskOk: boolean; scope: string; secs: number; set: string[]; missed: string[]; rejections: unknown }
+export interface TradeItem { id: string; category: string; name: string; priority: string; status: string; md: number; requirements: string[]; note: string; reason?: string }
+export interface Tradeoff {
+  applicable: boolean; primary: boolean; contractDoc: string; note?: string;
+  need?: number; needMin?: number; needMax?: number; planMd?: number; covers?: boolean; coversMax?: boolean; shortfall?: number; headline?: string;
+  plan?: TradeItem[]; candidates?: TradeItem[]; excluded?: TradeItem[]; basis?: string[];
+}
 export interface EffortLine { item: string; type: string; min: number; max: number }
 export interface Role { id: string; name: string; share: number; min: number; max: number; unitPricePerMd: string | null }
 
@@ -146,6 +153,7 @@ export interface Session {
     lines: EffortLine[]; subtotalMin: number; subtotalMax: number; bufferMin: number; bufferMax: number;
     min: number; max: number; roles: Role[]; external: boolean; externalNote?: string; basis: string[];
     precedents?: Precedents;
+    tradeoff?: Tradeoff;
     externalCosts?: string[]; offHours?: { min: number; max: number; note: string };
   };
   infra?: InfraInfo;
@@ -242,6 +250,10 @@ export interface ClientReportData {
     precedents: { n: number; note: string; min?: number; max?: number; median?: number; items: { title: string; actualMd: number | null; docId?: string }[] };
     otherCosts?: string[];
   };
+  tradeoff?: {
+    primary: boolean; contractDoc: string; need: number; planMd: number; covers: boolean; shortfall: number; headline: string;
+    plan: { id: string; category: string; name: string; priority: string; md: number; note: string }[];
+  };
   schedule?: {
     mode: string; status: ScheduleStatus; statusLabel: string; note: string; releaseMin: string; releaseMax: string;
     completionMin: string; completionMax: string; desiredDate?: string; freezeNote?: string; steps: ScheduleStep[]; basis: string[];
@@ -313,6 +325,7 @@ export const api = {
   session: (id: string) => call<Session>('GET', `/api/session?id=${q(id)}`),
   report: (id: string) => call<{ markdown: string }>('GET', `/api/report?id=${q(id)}`),
   metrics: () => call<Metrics>('GET', '/api/metrics'),
+  experiment: () => call<ExperimentRun[]>('GET', '/api/experiment'),
   decisions: (session?: string, limit = 300) =>
     call<Decision[]>('GET', `/api/decisions?limit=${limit}${session ? `&session=${q(session)}` : ''}`),
   replay: (cr: string) => call<{ count: number; sessions: SessionSummary[] }>('POST', `/api/replay?cr=${q(cr)}`),

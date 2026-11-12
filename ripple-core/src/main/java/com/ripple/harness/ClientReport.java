@@ -280,6 +280,22 @@ public final class ClientReport {
             x.put("id", Json.text(k, "docId"));
             x.put("text", Json.text(k, "quote"));
         }
+        // 정액 계약 맞교환 — 최종 판정이 변경·신규일 때만 (범위 내로 바뀌면 필요 없음)
+        JsonNode to = s.effort.path("tradeoff");
+        // 고객에게 나가는 문서라 계약 방식이 정액(primary)일 때만 — 유상 협의 계약에 삭감 후보를 보내지 않는다
+        if (to.path("applicable").asBoolean(false) && to.path("primary").asBoolean(false) && ("CHANGE".equals(scope) || "NEW".equals(scope))) {
+            ObjectNode t = o.putObject("tradeoff");
+            for (String k : new String[] {"primary", "contractDoc", "need", "planMd", "covers", "shortfall", "headline"}) {
+                t.set(k, to.path(k).deepCopy());
+            }
+            ArrayNode tp = t.putArray("plan");
+            to.path("plan").forEach(x -> {
+                ObjectNode y = tp.addObject();
+                for (String k : new String[] {"id", "category", "name", "priority", "md", "note"}) {
+                    y.set(k, x.path(k).deepCopy());
+                }
+            });
+        }
         ObjectNode rk = o.putObject("risk");
         rk.put("level", risk);
         rk.put("label", RiskCalculator.label(risk));

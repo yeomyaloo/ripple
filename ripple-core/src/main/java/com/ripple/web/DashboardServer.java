@@ -86,6 +86,7 @@ public final class DashboardServer {
                 case "GET /api/session" -> session(required(q, "id"));
                 case "GET /api/report" -> report(required(q, "id"));
                 case "GET /api/metrics" -> metrics();
+                case "GET /api/experiment" -> experiment();
                 case "GET /api/decisions" -> decisions(q.get("session"), parseInt(q.get("limit"), 300));
                 case "POST /api/replay" -> replay(required(q, "cr"));
                 case "POST /api/start" -> start(required(q, "cr"));
@@ -328,6 +329,12 @@ public final class DashboardServer {
         o.put("sessionId", id);
         o.put("markdown", engine.report(id));
         return o;
+    }
+
+    /** 실제 AI 30회 실측 원본 (docs/experiment/results.json) — 화면에서 흔들림 지표를 계산해 보여 준다. 없으면 빈 배열. */
+    private JsonNode experiment() throws IOException {
+        java.nio.file.Path f = engine.spec.root.resolve("docs/experiment/results.json");
+        return java.nio.file.Files.isRegularFile(f) ? Json.read(f) : Json.arr();
     }
 
     private JsonNode metrics() {

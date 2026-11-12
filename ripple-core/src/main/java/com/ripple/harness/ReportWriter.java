@@ -184,6 +184,23 @@ public final class ReportWriter {
         for (JsonNode b : s.effort.path("basis")) {
             md.append("- ").append(b.asText()).append('\n');
         }
+        JsonNode to = s.effort.path("tradeoff");
+        if (to.path("applicable").asBoolean(false)) {
+            md.append("\n**정액 계약일 때 — 범위 조정안** (하네스 계산 ").append(to.path("rule").asText())
+                    .append(to.path("primary").asBoolean() ? ", 이 사업의 계약 방식" : ", 참고").append(")\n\n");
+            md.append("- ").append(to.path("headline").asText()).append('\n');
+            if (to.path("plan").size() > 0) {
+                md.append("\n| 빼거나 미룰 기능 | 분류 | 우선순위 | MD |\n|---|---|---|---|\n");
+                for (JsonNode x : to.path("plan")) {
+                    md.append("| ").append(x.path("id").asText()).append(' ').append(cell(x.path("name").asText())).append(" | ")
+                            .append(x.path("category").asText()).append(" | ").append(x.path("priority").asText()).append(" | ")
+                            .append(fmt(x.path("md").asDouble())).append(" |\n");
+                }
+            }
+            for (JsonNode b : to.path("basis")) {
+                md.append("- ").append(b.asText()).append('\n');
+            }
+        }
         md.append('\n');
         scheduleSection(md, s);
 

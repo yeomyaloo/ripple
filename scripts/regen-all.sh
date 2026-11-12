@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 scripts/gen_sample_data.py
 python3 scripts/gen_artifacts.py
+python3 scripts/gen_backlog.py
 python3 scripts/gen_knowledge.py
 python3 scripts/gen_cr.py
 python3 scripts/gen_docs.py
