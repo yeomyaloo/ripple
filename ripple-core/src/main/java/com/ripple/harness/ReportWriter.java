@@ -186,7 +186,8 @@ public final class ReportWriter {
         }
         JsonNode to = s.effort.path("tradeoff");
         if (to.path("applicable").asBoolean(false)) {
-            md.append("\n**정액 계약일 때 — 범위 조정안** (하네스 계산 ").append(to.path("rule").asText())
+            md.append(to.path("primary").asBoolean() ? "\n**정액 계약 — 범위 조정안** (하네스 계산 " : "\n**정액 계약일 때 — 범위 조정안** (하네스 계산 ")
+                    .append(to.path("rule").asText())
                     .append(to.path("primary").asBoolean() ? ", 이 사업의 계약 방식" : ", 참고").append(")\n\n");
             md.append("- ").append(to.path("headline").asText()).append('\n');
             if (to.path("plan").size() > 0) {
