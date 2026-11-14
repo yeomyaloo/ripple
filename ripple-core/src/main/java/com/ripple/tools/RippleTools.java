@@ -42,7 +42,12 @@ public final class RippleTools {
         return arr;
     }
 
+    /** AI 에게 돌려주는 결과 — 개인정보(주민번호·이메일·전화번호·지정한 이름)를 가린다. */
     public JsonNode call(String name, JsonNode args) {
+        return engine.spec.masker.mask(raw(name, args));
+    }
+
+    private JsonNode raw(String name, JsonNode args) {
         try {
             return switch (name) {
                 case "ripple_list_crs" -> listCrs();

@@ -39,6 +39,8 @@ public final class Spec {
     public final JsonNode schema;
     public final Map<String, String> prompts = new LinkedHashMap<>();
     public final String specHash;
+    /** 개인정보 가리기 — AI 에게 넘기는 도구 결과에 적용 (project.yaml 의 privacy) */
+    public final com.ripple.util.Masker masker;
 
     public Spec(Path root) {
         this.root = root.toAbsolutePath().normalize();
@@ -73,6 +75,7 @@ public final class Spec {
             throw new UncheckedIOException(e);
         }
         this.specHash = computeHash(fileHashes(specDir));
+        this.masker = com.ripple.util.Masker.of(project);
     }
 
     /** 매니페스트에 넣을 스펙 파일 목록 (manifest.yaml 자신 제외), 정렬된 상대 경로 → sha256. */

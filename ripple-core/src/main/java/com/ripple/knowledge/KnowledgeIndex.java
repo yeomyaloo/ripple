@@ -341,6 +341,11 @@ public final class KnowledgeIndex {
      * docId 가 승인 문서이고, evidence 가 그 문서의 실제 줄이며, quote 가 그 줄 원문의 일부인지.
      */
     public String quoteError(String docId, String evidence, String quote) {
+        return quoteError(docId, evidence, quote, s -> s);
+    }
+
+    /** view: AI 가 받은 모양(가린 원문) — 원문이나 가린 원문 어느 쪽과 같아도 인정 */
+    public String quoteError(String docId, String evidence, String quote, java.util.function.UnaryOperator<String> view) {
         KnowledgeDoc d = docId == null ? null : get(docId);
         if (d == null) {
             return "지식 문서가 없습니다: " + docId;
@@ -363,7 +368,7 @@ public final class KnowledgeIndex {
         }
         String original = d.lines.get(line - 1);
         String nq = norm(quote);
-        if (nq.length() < 5 || !norm(original).contains(nq)) {
+        if (nq.length() < 5 || !(norm(original).contains(nq) || norm(view.apply(original)).contains(nq))) {
             return evidence + " 인용이 원문과 다릅니다. 원문 그대로 옮겨 주세요 — 원문: \"" + original.replaceFirst("^[-*]\\s*", "").trim() + "\"";
         }
         return null;

@@ -38,3 +38,9 @@ infra:
   root: sample-infra
   inventory: inventory.yaml
 work: work
+# 개인정보 가리기 — AI 에게 넘기는 도구 결과에서 주민등록번호·이메일·전화번호와 아래 이름을 가린다.
+#   화면·보고서·원본 파일은 그대로. 인용 검사는 원문과 가린 원문 둘 다 인정한다.
+#   names: 고객사·발주처 실명, 담당자 이름 등 — 실제 사업에 쓸 때 여기에 적는다 (예: [가나다공사, 홍길동])
+privacy:
+  mask: true
+  names: []

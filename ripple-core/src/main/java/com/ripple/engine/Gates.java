@@ -78,7 +78,7 @@ public final class Gates {
         if (gates.contains("KNOWLEDGE_QUOTE") && payload.path("knowledgeRefs").size() > 0) {
             int i = 0;
             for (JsonNode r : payload.path("knowledgeRefs")) {
-                String err = knowledge.get().quoteError(Json.text(r, "docId"), Json.text(r, "evidence"), Json.text(r, "quote"));
+                String err = knowledge.get().quoteError(Json.text(r, "docId"), Json.text(r, "evidence"), Json.text(r, "quote"), spec.masker::mask);
                 if (err != null) {
                     errors.add("[KNOWLEDGE_QUOTE] knowledgeRefs[" + i + "] " + err);
                 }
@@ -293,7 +293,7 @@ public final class Gates {
                 errors.add("[REQUIREMENT_EXISTS] 인용한 요구사항이 없습니다: " + rid);
                 continue;
             }
-            if (gates.contains("QUOTE_MATCH") && (text == null || !norm(r.text()).contains(norm(text)) || norm(text).length() < 5)) {
+            if (gates.contains("QUOTE_MATCH") && (text == null || !quoted(r.text(), text) || norm(text).length() < 5)) {
                 errors.add("[QUOTE_MATCH] " + rid + " 인용이 원문과 다릅니다. 원문 그대로 옮겨 주세요 — 원문: \"" + r.text() + "\"");
             }
         }
@@ -330,7 +330,7 @@ public final class Gates {
             ArtifactIndex.Requirement r = index.requirements.get(rid);
             if (r == null) {
                 errors.add("[SCOPE_BOUNDARY] boundary.rewrite 의 요구사항이 기준선에 없습니다: " + rid);
-            } else if (before == null || norm(before).length() < 5 || !norm(r.text()).contains(norm(before))) {
+            } else if (before == null || norm(before).length() < 5 || !quoted(r.text(), before)) {
                 errors.add("[SCOPE_BOUNDARY] boundary.rewrite.before 는 " + rid + " 원문 그대로여야 합니다 — 원문: \"" + r.text() + "\"");
             }
             if (after == null || norm(after).equals(norm(before))) {
@@ -395,6 +395,11 @@ public final class Gates {
 
     private static String key(String s) {
         return s == null ? "" : s.toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s()·,./-]", "");
+    }
+
+    /** 원문 그대로이거나, AI 가 받은 가린 원문 그대로이면 인용으로 인정 */
+    private boolean quoted(String original, String quote) {
+        return norm(original).contains(norm(quote)) || norm(spec.masker.mask(original)).contains(norm(quote));
     }
 
     private static String norm(String s) {
