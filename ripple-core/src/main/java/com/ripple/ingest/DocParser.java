@@ -16,7 +16,7 @@ public final class DocParser {
     }
 
     /** 받는 형식 (화면 안내용). */
-    public static final List<String> ACCEPTED = List.of("pdf", "docx", "xlsx", "pptx", "hwpx", "csv", "txt", "md");
+    public static final List<String> ACCEPTED = List.of("pdf", "docx", "xlsx", "pptx", "hwp", "hwpx", "csv", "txt", "md");
 
     public static Extracted parse(String fileName, byte[] data) {
         String ext = ext(fileName);
@@ -34,7 +34,7 @@ public final class DocParser {
                 case "hwpx" -> OfficeParser.hwpx(data);
                 case "csv", "tsv" -> csv(data, fmt);
                 case "md", "txt" -> text(data, fmt);
-                case "ole" -> oldFormat(ext);
+                case "ole" -> ole(data, ext);
                 case "zip-unknown" -> Extracted.refused(ext, Extracted.Status.UNSUPPORTED,
                         "압축 파일 안에서 워드·엑셀·파워포인트·한글 문서를 찾지 못했습니다");
                 case "image" -> Extracted.refused(ext, Extracted.Status.NEEDS_OCR,
@@ -48,8 +48,9 @@ public final class DocParser {
             e = Extracted.refused(fmt, Extracted.Status.FAIL, "파일이 손상됐거나 형식이 맞지 않습니다 — " + ex.getMessage());
             return e;
         }
-        if (!fmt.equals(ext) && e.status.usable() && !ext.isEmpty() && !(fmt.equals("txt") && ext.equals("text"))) {
-            e.warn("확장자는 ." + ext + " 이지만 실제 내용은 " + fmt + " 형식이라 " + fmt + " 로 읽었습니다");
+        String real = fmt.equals("ole") ? e.format : fmt;   // OLE 상자는 안을 열어 본 형식(hwp)으로 비교
+        if (!real.equals(ext) && e.status.usable() && !ext.isEmpty() && !(real.equals("txt") && ext.equals("text"))) {
+            e.warn("확장자는 ." + ext + " 이지만 실제 내용은 " + real + " 형식이라 " + real + " 로 읽었습니다");
         }
         if (e.status.usable()) {
             if (fmt.equals("pdf")) {
@@ -167,14 +168,28 @@ public final class DocParser {
         return zero > 0;
     }
 
+    /** OLE 상자 — 한글(HWP 5.0)이면 읽고, 옛 워드·엑셀·파워포인트·암호 걸린 오피스면 안내. */
+    private static Extracted ole(byte[] data, String ext) throws java.io.IOException {
+        Extracted hwp;
+        try {
+            hwp = HwpParser.parse(data);
+        } catch (java.io.IOException ex) {
+            if (ext.equals("hwp")) {
+                throw new java.io.IOException("한글 파일 구조를 읽지 못했습니다 (" + ex.getMessage() + ")");
+            }
+            hwp = null;
+        }
+        return hwp != null ? hwp : oldFormat(ext);
+    }
+
     private static Extracted oldFormat(String ext) {
         String what = switch (ext) {
-            case "hwp" -> "한글 97~2022 기본 형식(HWP)은 직접 읽지 못합니다. 한글에서 '다른 이름으로 저장 → HWPX' 또는 PDF 로 저장해 올려 주세요";
+            case "hwp" -> "한글 문서가 아닌 OLE 파일입니다. 한글에서 다시 저장(HWP·HWPX)하거나 PDF 로 올려 주세요";
             case "doc" -> "워드 97-2003 형식(doc)입니다. 워드에서 docx 또는 PDF 로 저장해 올려 주세요";
             case "xls" -> "엑셀 97-2003 형식(xls)입니다. 엑셀에서 xlsx 로 저장해 올려 주세요";
             case "ppt" -> "파워포인트 97-2003 형식(ppt)입니다. pptx 또는 PDF 로 저장해 올려 주세요";
             case "docx", "xlsx", "pptx" -> "암호가 걸린 오피스 문서입니다. 암호를 풀고 저장해 올려 주세요";
-            default -> "옛 오피스·한글 형식입니다. PDF 나 새 형식(docx·xlsx·pptx·hwpx)으로 저장해 올려 주세요";
+            default -> "옛 오피스 형식입니다. PDF 나 새 형식(docx·xlsx·pptx)으로 저장해 올려 주세요";
         };
         Extracted.Status s = List.of("docx", "xlsx", "pptx").contains(ext) ? Extracted.Status.ENCRYPTED : Extracted.Status.UNSUPPORTED;
         return Extracted.refused(ext, s, what);

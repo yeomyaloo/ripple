@@ -38,6 +38,7 @@ java -jar ripple-core/target/ripple.jar knowledge search 무료배송 기준   #
 | 엑셀 xlsx | 모든 시트(숨김 시트 제외), 공유 문자열, 날짜 서식, 수식의 계산값, 세로 병합 | 행마다 `[12행] 머리글: 값 · 머리글: 값` — 값만 떨어져 뜻을 잃지 않게 |
 | 파워포인트 pptx | 슬라이드 순서대로 | 슬라이드 제목, 목록, 표, 발표자 메모 |
 | 한글 hwpx | `Contents/section*.xml` | 문단, 표 |
+| 한글 hwp (5.0) | OLE 복합 문서 → `BodyText/Section*` (압축 풀기) → 문단 글 레코드 | 문단 (표 칸 글도 순서대로), 번호 줄은 제목 · 암호·배포용 문서는 안내 후 거절 |
 | CSV · TXT · MD | 인코딩 자동 판별 (BOM → UTF-8 → MS949) | CSV 는 엑셀과 같은 행 표기, MD 는 소제목 |
 
 **읽기 어려운 경우를 따로 처리한다** — 못 읽으면 지어내지 않고, 이유와 할 일을 쉬운 말로 알려 준다.
@@ -52,7 +53,7 @@ java -jar ripple-core/target/ripple.jar knowledge search 무료배송 기준   #
 | 열기 암호 PDF | 거절 — "암호를 풀고 저장해 올려 주세요" (암호를 추측하지 않음) |
 | 스캔본 (글자 없이 이미지) | 거절 — "글자 인식(OCR)을 거친 PDF 나 원문 파일을" |
 | 상호참조표가 깨지거나 잘린 PDF | 파일 전체에서 객체를 직접 훑어 읽힌 데까지 넣고 **확인 필요**로 표시 |
-| 옛 형식 (hwp·doc·xls·ppt) | 거절 — "HWPX·새 형식·PDF 로 저장해" |
+| 옛 형식 (doc·xls·ppt) | 거절 — "새 형식·PDF 로 저장해" |
 | 확장자가 틀린 파일 | 파일 앞부분(시그니처)으로 실제 형식을 판단해 읽고 알려 줌 |
 | 압축 폭탄·외부 개체(XXE) | 풀린 크기·항목 수 제한, DOCTYPE 거부 |
 
@@ -73,7 +74,7 @@ java -jar ripple-core/target/ripple.jar knowledge search 지체상금        # �
 
 - 같은 파일은 한 건 (id = 파일 내용 지문). 원본 파일은 작업 폴더(`work/knowledge-originals`)에만 둔다 — 저장소에 고객 원본이 섞여 올라가지 않게
 - 파일만으로 만들 수 있는 종류: 수집 문서(`doc`)·계약·설계·회의록·보안·절차. 과거 CR·장애 이력은 실적 MD·장애 등급 같은 숫자를 사람이 채워야 해서 제외
-- 시연·시험용 가상 문서 16개: [`sample-docs/`](../sample-docs/) (`python scripts/gen_ingest_samples.py` 로 다시 만듦). `ripple verify` 1-2b 절이 모두 기대한 상태로 읽히는지 검사
+- 시연·시험용 가상 문서 17개: [`sample-docs/`](../sample-docs/) (`python scripts/gen_ingest_samples.py` 로 다시 만듦). `ripple verify` 1-2b 절이 모두 기대한 상태로 읽히는지 검사
 
 ## 하네스 연결 (3단계)
 

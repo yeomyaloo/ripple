@@ -20,4 +20,5 @@
 | release-procedure.pptx | 슬라이드 제목·목록·표·발표자 메모 | 잘 읽음 |
 | security-check.hwpx | 한글 문단·표 | 잘 읽음 |
 | timesheet-cp949.csv | 한글 윈도우 인코딩(MS949), 따옴표 안 쉼표 | 잘 읽음 (참고 1건) |
-| legacy.hwp | 옛 한글 형식(HWP) | 지원하지 않는 형식 — HWPX·PDF 로 저장 안내 |
+| ops-manual.hwp | 한글 기본 형식(HWP 5.0) — 압축된 본문·탭·번호 제목 | 잘 읽음 — 번호 줄은 제목, 아래 문단 위치는 제목으로 |
+| broken.hwp | 머리만 있는 손상된 한글 파일 | 읽기 실패 — "한글 파일 구조를 읽지 못했습니다" + 다시 저장 안내 |

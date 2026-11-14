@@ -17,3 +17,6 @@ work/
 
 # 공개 오픈소스 원본 클론 (scripts/gen_realdata_petclinic.py 머리말대로 다시 받음)
 realdata/petclinic-src/
+
+# 설치 없이 실행 묶음용 Java (scriptsuild-runtime.bat 로 만듦, 53MB — 제출 압축에는 넣고 저장소에는 올리지 않음)
+runtime/

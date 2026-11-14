@@ -20,6 +20,8 @@ function Use([string]$exe, [string]$why) {
 
 $cands = @()
 if ($env:RIPPLE_JAVA) { $cands += ,@($env:RIPPLE_JAVA, '환경변수 RIPPLE_JAVA') }
+# 실행 묶음에 들어 있는 Java (scripts\build-runtime.bat 로 만든 runtime 폴더) — 있으면 설치 없이 바로 씀
+$cands += ,@((Join-Path (Split-Path $PSScriptRoot -Parent) 'runtime\bin\java.exe'), '실행 묶음에 든 Java')
 $cands += ,@((Join-Path $home17 'bin\java.exe'), '리플용 JDK')
 if ($env:JAVA_HOME) { $cands += ,@((Join-Path $env:JAVA_HOME 'bin\java.exe'), 'JAVA_HOME') }
 $onPath = Get-Command java.exe -ErrorAction SilentlyContinue

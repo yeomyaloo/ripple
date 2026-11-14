@@ -24,16 +24,24 @@ public final class ApiOrchestrator {
     private final RippleEngine engine;
     private final RippleTools tools;
     private final Map<String, Object> cfg;
+    private final String key;
+    private final String endpoint;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build();
 
     public ApiOrchestrator(RippleEngine engine) {
+        this(engine, System.getenv("ANTHROPIC_API_KEY"), null);
+    }
+
+    /** 키·주소를 직접 넣는 생성자 — 동등성 시험에서 가짜 API 서버를 붙일 때 쓴다. endpoint 가 null 이면 api.yaml 값. */
+    public ApiOrchestrator(RippleEngine engine, String key, String endpoint) {
         this.engine = engine;
         this.tools = new RippleTools(engine, "api");
         this.cfg = engine.spec.api;
+        this.key = key;
+        this.endpoint = endpoint != null ? endpoint : Yaml.str(cfg, "endpoint");
     }
 
     public JsonNode run(String crId) throws Exception {
-        String key = System.getenv("ANTHROPIC_API_KEY");
         if (key == null || key.isBlank()) {
             throw new IllegalStateException("ANTHROPIC_API_KEY 환경변수가 없습니다. 키 없이 시험하려면 채팅 모드(ripple.jar mcp)를 쓰세요.");
         }
@@ -66,7 +74,7 @@ public final class ApiOrchestrator {
             body.put("system", engine.spec.prompts.get("system"));
             body.set("tools", toolDefs);
             body.set("messages", messages);
-            HttpRequest req = HttpRequest.newBuilder(URI.create(Yaml.str(cfg, "endpoint")))
+            HttpRequest req = HttpRequest.newBuilder(URI.create(endpoint))
                     .timeout(Duration.ofMinutes(5))
                     .header("x-api-key", key)
                     .header("anthropic-version", Yaml.str(cfg, "anthropicVersion"))

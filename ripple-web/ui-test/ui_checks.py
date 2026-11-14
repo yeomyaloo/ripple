@@ -429,7 +429,7 @@ class Run:
     def knowledge(self, page: Page):
         """지식 문서 — 여러 형식 올리기 → 읽기 상태 → 승인 → 검색(원본 위치) → 내용 보기. 끝나면 올린 문서를 뺀다(저장소를 더럽히지 않게)."""
         docs = self.root / "sample-docs"
-        files = ["contract-2col.pdf", "cr-register.xlsx", "release-procedure.pptx", "scanned.pdf", "legacy.hwp", "contract-open-locked.pdf"]
+        files = ["contract-2col.pdf", "cr-register.xlsx", "release-procedure.pptx", "ops-manual.hwp", "scanned.pdf", "broken.hwp", "contract-open-locked.pdf"]
         ids = []
 
         def upload():
@@ -437,13 +437,13 @@ class Run:
             page.locator("[data-testid=knowledge-file]").set_input_files([str(docs / f) for f in files])
             page.locator("[data-testid=ingest-results] li").nth(len(files) - 1).wait_for(timeout=20000)
             text = page.locator("[data-testid=ingest-results]").inner_text()
-            for want in ("잘 읽음", "스캔본", "지원 안 함", "암호 걸림", "머리말·꼬리말·쪽번호", "HWPX"):
+            for want in ("잘 읽음", "스캔본", "읽기 실패", "암호 걸림", "머리말·꼬리말·쪽번호", "한글 파일 구조"):
                 assert want in text, f"'{want}' 없음"
             listed = page.evaluate("fetch('/api/knowledge').then(r=>r.json()).then(j=>j.docs.filter(d=>d.ingested).map(d=>d.id))")
             ids.extend(listed)
             return f"{len(files)}개 올림 → 저장 {len(listed)}건, 못 읽는 3건은 사유 표시"
         self.check("UI-18a", "지식 문서", "여러 형식 올리기 → 읽기 상태·못 읽는 사유", upload)
-        self.shot(page, "18-knowledge-upload.png", "지식 문서 — PDF·엑셀·파워포인트를 올리면 읽기 상태를 보여 주고, 스캔본·암호·옛 형식은 사유와 할 일을 알려 줌", full=True)
+        self.shot(page, "18-knowledge-upload.png", "지식 문서 — PDF·엑셀·파워포인트·한글(HWP)을 올리면 읽기 상태를 보여 주고, 스캔본·암호·손상 파일은 사유와 할 일을 알려 줌", full=True)
 
         def approve():
             row = page.locator("[data-testid=knowledge-table] tr", has_text="유지보수 계약서")

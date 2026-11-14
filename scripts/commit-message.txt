@@ -1,7 +1,9 @@
-팀명·팀 구성·역할·소감 채움 — CR먹히조 (염휘주 팀장, 김지연)
+남은 계획 3개 마무리 → 계획 21/21 (100%) — 한글 HWP 읽기 · API 방식 동등성 시험 · 설치 없이 실행 묶음
 
-- 제출 README·DEVLOG 제목에 팀명, 팀 표·담당자·주차별 기여
-- 보고자료 표지·팀 소개·유지보수 담당, 마지막 장 소감 3가지
-- 팀번호는 아직 몰라 표지에서 뺌 (받으면 표지에 추가)
+- 한글 기본 형식(HWP 5.0) 직접 읽기 (HwpParser, 외부 라이브러리 없음): OLE 상자 → 압축 본문 → 문단 글. 번호 줄은 제목, 암호·배포용은 안내 후 거절. 실제 한글로 만든 파일로도 확인(깨진 글자 0). 시험 파일 ops-manual.hwp(가상)·broken.hwp(손상)
+- API 방식 동등성 시험 (ApiEquivalenceTest): 가짜 API 서버가 AI 역할 → 앱·인프라 요청 모두 채팅 방식과 같은 판정·영향 범위·위험도·공수·일정·분석서. 틀린 제출이 AI에게 오류로 돌아가는지도 확인
+- 설치 없이 실행: scripts\build-runtime.bat 이 필요한 Java 부품만 runtime\(53MB)로 묶음, dashboard.bat 이 먼저 씀. 묶음만으로 verify·대시보드 확인 (runtime\ 은 저장소에 올리지 않음)
+- 단위 테스트 61/61, 화면 테스트 46/46, verify 통과(문서 17/17)
+- 제출 README·DEVLOG·루트 README·문서·보고자료(구현율 100%) 반영
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

@@ -249,7 +249,7 @@ public final class Ingestor {
             case "xlsx" -> "엑셀 시트 " + e.pages + "개";
             case "pptx" -> "파워포인트 " + e.pages + "장";
             case "docx" -> "워드";
-            case "hwpx" -> "한글";
+            case "hwp", "hwpx" -> "한글";
             case "csv" -> "CSV";
             case "md" -> "마크다운";
             default -> "글";

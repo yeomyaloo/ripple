@@ -3,7 +3,7 @@
 여러 형식과 '읽기 어려운' 경우를 일부러 섞는다:
   2단 PDF(머리말·꼬리말·쪽번호·표, ToUnicode 없는 한글 CID 글꼴), Chrome 이 만든 PDF(Identity-H·ToUnicode, 기본 머리말·꼬리말),
   인쇄 제한 암호 PDF(열기 암호 없음 → 읽힘), 열기 암호 PDF(거절), xref 깨진 PDF, 잘린 PDF, 스캔 이미지 PDF,
-  워드·엑셀(병합·날짜·수식·숨김 시트)·파워포인트(표·발표자 메모)·한글 HWPX·CSV(CP949)·옛 HWP·확장자 잘못 붙은 파일.
+  워드·엑셀(병합·날짜·수식·숨김 시트)·파워포인트(표·발표자 메모)·한글 HWPX·한글 HWP(5.0)·손상된 HWP·CSV(CP949)·확장자 잘못 붙은 파일.
 모두 가상 데이터. 필요: pip install reportlab pypdf python-docx openpyxl python-pptx pillow, Chrome(또는 chrome-headless-shell)
 """
 import datetime
@@ -224,9 +224,82 @@ def main():
         z.writestr("Contents/content.hpf", '<?xml version="1.0"?><opf:package xmlns:opf="http://www.idpf.org/2007/opf/"><opf:metadata><opf:title>보안 점검 결과 보고</opf:title></opf:metadata><opf:manifest><opf:item id="section0" href="Contents/section0.xml"/></opf:manifest><opf:spine><opf:itemref idref="section0"/></opf:spine></opf:package>')
         z.writestr("Contents/section0.xml", sec)
     (OUT / "timesheet-cp949.csv").write_bytes("날짜,이름,CR,시간\n2025-02-01,가상개발자,PCR-2025-001,8\n2025-02-02,가상개발자,\"PCR-2025-001, 회의\",6\n".encode("cp949"))
-    (OUT / "legacy.hwp").write_bytes(bytes.fromhex("D0CF11E0A1B11AE1") + b"\0" * 504)
+    (OUT / "broken.hwp").write_bytes(bytes.fromhex("D0CF11E0A1B11AE1") + b"\0" * 504)   # 머리만 있는 손상 파일
+    (OUT / "ops-manual.hwp").write_bytes(hwp5([
+        "가상 운영 지침서 (가상 문서 — 실제 회사·고객사와 무관)",
+        "1. 목적",
+        "이 문서는 가상 쇼핑몰 운영 중 변경요청을 반영할 때 지켜야 할 절차를 정한다.",
+        "2. 반영 시간",
+        "운영 반영은 평일 22시 이후에 한다.\t결제 기능 변경은 월말 정산일(매월 마지막 영업일)을 피한다.",
+        "3. 점검",
+        "※ 반영 전 회원 등급·주문 금액 계산을 테스트 서버에서 확인하고, 확인 결과를 변경요청서에 붙인다.",
+    ]))
     for p in sorted(OUT.iterdir()):
         print(f"{p.stat().st_size:>8,}  {p.name}")
+
+
+def hwp5(paras):
+    """한글 97~2022 기본 형식(HWP 5.0) 시험 파일 — OLE 복합 문서에 FileHeader·DocInfo·BodyText/Section0 를 담는다.
+    본문 문단 글(HWPTAG_PARA_TEXT)만 넣은 최소 구조라 리플의 HWP 읽기 시험용이다 (실제 한글로 만든 파일로도 따로 확인함)."""
+    import struct
+    import zlib
+
+    def deflate(b):
+        c = zlib.compressobj(9, zlib.DEFLATED, -15)   # 머리 없는 deflate (HWP 방식)
+        return c.compress(b) + c.flush()
+
+    def rec(tag, level, data):
+        size = len(data)
+        if size >= 0xFFF:
+            return struct.pack("<II", tag | level << 10 | 0xFFF << 20, size) + data
+        return struct.pack("<I", tag | level << 10 | size << 20) + data
+
+    body = b""
+    for t in paras:
+        units = []
+        for ch in t:
+            if ch == "\t":   # 탭은 8글자짜리 조절 문자
+                units += [9] + [0] * 6 + [9]
+            else:
+                units.append(ord(ch))
+        units.append(13)      # 문단 끝
+        text = struct.pack("<%dH" % len(units), *units)
+        body += rec(0x10 + 50, 0, struct.pack("<IIHBB", len(units), 0, 0, 0, 0))   # PARA_HEADER (간단히)
+        body += rec(0x10 + 51, 1, text)                                         # PARA_TEXT
+    header = b"HWP Document File".ljust(32, b"\0") + struct.pack("<II", 0x05000300, 1)   # 버전 5.0.3.0, 압축
+    header = header.ljust(256, b"\0")
+    streams = [("FileHeader", header), ("DocInfo", deflate(b"")), ("Section0", deflate(body))]
+
+    # 작은 스트림(4096 바이트 미만)은 미니 스트림에 64바이트 단위로 담는다
+    mini, minifat, starts = b"", [], []
+    for _, data in streams:
+        n = max(1, -(-len(data) // 64))
+        first = len(mini) // 64
+        starts.append(first)
+        mini += data.ljust(n * 64, b"\0")
+        minifat += [first + i + 1 for i in range(n - 1)] + [-2]
+    END, FATSECT = -2, -3
+    mini_secs = -(-len(mini) // 512)
+    minifat_bytes = struct.pack("<%di" % len(minifat), *minifat).ljust(512, b"\xff")
+    # 섹터 배치: 0 = FAT, 1~2 = 목록(엔트리 5개), 3 = 미니 FAT, 4~ = 미니 스트림
+    fat = [FATSECT, 2, END, END] + [5 + i if i < mini_secs - 1 else END for i in range(mini_secs)]
+    fat_bytes = struct.pack("<%di" % len(fat), *fat).ljust(512, b"\xff")
+
+    def entry(name, typ, left=-1, right=-1, child=-1, start=0, size=0):
+        nm = (name + "\0").encode("utf-16-le") if name else b""
+        return (nm.ljust(64, b"\0") + struct.pack("<HBBiii", len(nm), typ, 1, left, right, child)
+                + b"\0" * 36 + struct.pack("<iII", start, size, 0))
+    # 0 루트 · 1 BodyText(저장소) · 2 DocInfo · 3 FileHeader · 4 Section0 — 이름 길이 순 이진 트리
+    d = (entry("Root Entry", 5, child=1, start=4, size=len(mini))
+         + entry("BodyText", 1, left=2, right=3, child=4)
+         + entry("DocInfo", 2, start=starts[1], size=len(streams[1][1]))
+         + entry("FileHeader", 2, start=starts[0], size=len(streams[0][1]))
+         + entry("Section0", 2, start=starts[2], size=len(streams[2][1])))
+    d = d.ljust(1024, b"\0")
+    hdr = bytes.fromhex("D0CF11E0A1B11AE1") + b"\0" * 16 + struct.pack("<HHHHH", 0x3E, 3, 0xFFFE, 9, 6) + b"\0" * 6
+    hdr += struct.pack("<iiiIiiiii", 0, 1, 1, 0, 4096, 3, 1, -2, 0)
+    hdr += struct.pack("<109i", *([0] + [-1] * 108))
+    return hdr + fat_bytes + d + minifat_bytes + mini.ljust(mini_secs * 512, b"\0")
 
 
 if __name__ == "__main__":

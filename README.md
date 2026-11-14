@@ -13,7 +13,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-58%20passed-1f8a4c)
+![Unit tests](https://img.shields.io/badge/unit%20tests-61%20passed-1f8a4c)
 ![UI tests](https://img.shields.io/badge/UI%20tests-46%2F46-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-16%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
@@ -187,13 +187,14 @@ cd ripple-core && mvn package && cd ..
 # 2) 전체 검증 — "검증 통과" 와 지표 출력
 java -jar ripple-core/target/ripple.jar verify --root .
 
-# 3) 대시보드 — http://localhost:8787 (Windows: scripts\dashboard.bat)
+# 3) 대시보드 — http://localhost:8787 (Windows: scripts\dashboard.bat 더블클릭)
+#    Java 설치 없이: scriptsuild-runtime.bat 로 runtime\(필요한 Java만 53MB)을 만들어 함께 넘기면 받는 사람은 설치 없이 실행
 java -jar ripple-core/target/ripple.jar dashboard
 
 # 4) 정답셋 재생 → work/reports/ 에 영향도 분석서
 java -jar ripple-core/target/ripple.jar replay CR-001
 
-# 5) 받은 문서(PDF·워드·엑셀·파워포인트·한글 hwpx·CSV)를 지식 검색에 — 승인해야 검색에 들어간다
+# 5) 받은 문서(PDF·워드·엑셀·파워포인트·한글 hwp·hwpx·CSV)를 지식 검색에 — 승인해야 검색에 들어간다
 java -jar ripple-core/target/ripple.jar ingest sample-docs/contract-2col.pdf
 java -jar ripple-core/target/ripple.jar knowledge approve DOC-…     # 또는 대시보드 '지식 문서'
 
@@ -239,7 +240,7 @@ ripple/
 ├─ skills/ripple-cr-analysis/  리플 분석 스킬 (export-skill 로 생성, 손 편집 금지)
 ├─ knowledge/                  지식 검색 대상 — 과거 CR·용어·회의록·계약·SLA·단가·설계·장애·보안·절차 (가상)
 │  └─ ingested/                올린 파일에서 뽑은 문서 (줄마다 원본 위치, 승인해야 검색)
-├─ sample-docs/                문서 수집 시험용 가상 파일 16개 — 2단 PDF·암호·스캔본·손상·워드·엑셀·파워포인트·한글·CSV
+├─ sample-docs/                문서 수집 시험용 가상 파일 17개 — 2단 PDF·암호·스캔본·손상·워드·엑셀·파워포인트·한글(HWP·HWPX)·CSV
 ├─ sample-project/             가상 "회원·주문 관리" (Spring Boot + MyBatis + Thymeleaf + H2)
 ├─ sample-infra/               가상 운영 환경 — 구성 목록(서버·구성요소·방화벽·점검 시간) + 설정 파일
 ├─ sample-artifacts/           요구사항 기준선(비기능 포함) · 화면설계서 · 프로그램목록 · 테이블정의서 · TC · RTM
@@ -262,7 +263,7 @@ ripple/
 | 1주차 | 샘플 프로젝트·가상 산출물·가상 CR 15건·정답셋, 하네스 골격, 채팅 모드(MCP) | ✅ |
 | 2주차 | 정적 분석 그래프, 필수 후보·근거 유효 게이트, 정합성 점검, 근거 수준, 결정 기록·저널·스킬 생성, 대시보드, 화면 테스트 | ✅ |
 | 3주차 | 지식 검색(RAG) — 유사 과거 CR·용어집, 인프라·보안 CR, 현장 문서 연결, **실제 AI 30회 실측 (리플 없음 vs 있음)** | ✅ |
-| 4주차 | **문서 수집 — PDF·워드·엑셀·파워포인트·한글을 올려 지식 검색에 (승인 흐름)** 🔶 부분, API 모드 동등성 시험 ❌, 설치 없이 실행(jpackage) ❌, 발표 자료 ✅ | 18/21 완료 |
+| 4주차 | **문서 수집 — PDF·워드·엑셀·파워포인트·한글(HWP·HWPX)을 올려 지식 검색에 (승인 흐름)**, API 방식 동등성 시험, 설치 없이 실행(Java 포함 실행 묶음), 발표 자료 | ✅ 21/21 완료 |
 
 <sub>접수 때의 계획 일정표다. 3주차 항목은 실제로 2주차(10.30~11.01)에 앞당겨 끝냈고, 계획 밖으로 고객 보고서·문장 접수·정액 계약 맞교환을 더했다. 날짜별 실제 기록은 [submission/DEVLOG.md](submission/DEVLOG.md).</sub>
 

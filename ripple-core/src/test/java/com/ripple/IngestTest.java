@@ -140,10 +140,27 @@ public class IngestTest {
     }
 
     @Test
-    public void 옛_형식과_확장자가_틀린_파일() throws Exception {
-        Extracted hwp = parse("legacy.hwp");
-        assertEquals(Extracted.Status.UNSUPPORTED, hwp.status);
-        assertTrue(hwp.statusDetail.contains("HWPX"));
+    public void 한글_기본_형식_HWP를_읽는다() throws Exception {
+        Extracted hwp = parse("ops-manual.hwp");
+        assertEquals("hwp", hwp.format);
+        assertEquals(Extracted.Status.OK, hwp.status);
+        assertTrue("확장자 경고 없음: " + hwp.warnings, hwp.warnings.isEmpty());
+        assertEquals("가상 운영 지침서 (가상 문서 — 실제 회사·고객사와 무관)", hwp.title);
+        assertTrue(texts(hwp).contains("운영 반영은 평일 22시 이후에 한다. 결제 기능 변경은 월말 정산일(매월 마지막 영업일)을 피한다."));
+        // 번호 붙은 짧은 줄은 제목, 그 아래 문단의 위치는 제목으로
+        assertTrue(hwp.lines.stream().anyMatch(l -> l.kind() == Extracted.Kind.HEADING && l.text().equals("2. 반영 시간")));
+        assertTrue(hwp.lines.stream().anyMatch(l -> l.text().startsWith("운영 반영은") && l.loc().equals("'2. 반영 시간'")));
+        assertTrue(hwp.lines.stream().anyMatch(l -> l.kind() == Extracted.Kind.LIST && l.text().startsWith("※ 반영 전")));
+        // 머리만 있는 손상 파일은 이유를 알려 주고 거절
+        Extracted broken = parse("broken.hwp");
+        assertEquals(Extracted.Status.FAIL, broken.status);
+        assertTrue(broken.statusDetail.contains("한글 파일 구조"));
+        // 같은 OLE 상자라도 한글이 아니면(옛 워드 등) 다른 형식으로 저장하라고 안내
+        assertEquals(Extracted.Status.UNSUPPORTED, DocParser.parse("old.doc", java.util.Arrays.copyOf(Files.readAllBytes(TestSupport.root().resolve("sample-docs/ops-manual.hwp")), 512)).status);
+    }
+
+    @Test
+    public void 확장자가_틀린_파일() throws Exception {
         Extracted wrong = parse("requirements-docx-named.pdf");
         assertEquals("docx", wrong.format);
         assertTrue(wrong.warnings.stream().anyMatch(w -> w.contains("실제 내용은 docx")));
@@ -265,7 +282,7 @@ public class IngestTest {
         assertEquals("cr-register.xlsx 시트 'CR 대장' 6행", xh.source());
 
         // 못 읽는 파일은 저장하지 않는다
-        Ingestor.Result bad = ing.ingest("legacy.hwp", Files.readAllBytes(TestSupport.root().resolve("sample-docs/legacy.hwp")), Ingestor.Options.defaults());
+        Ingestor.Result bad = ing.ingest("broken.hwp", Files.readAllBytes(TestSupport.root().resolve("sample-docs/broken.hwp")), Ingestor.Options.defaults());
         assertFalse(bad.saved());
         assertNull(bad.docId());
 
@@ -347,8 +364,8 @@ public class IngestTest {
             var view = call.apply("/api/knowledge/doc?id=" + id, null);
             assertTrue(view.path("lines").toString().contains("TLS 1.2 이상만 허용한다"));
 
-            var refused = call.apply("/api/knowledge/ingest?name=legacy.hwp", Files.readAllBytes(TestSupport.root().resolve("sample-docs/legacy.hwp")));
-            assertEquals("UNSUPPORTED", refused.path("status").asText());
+            var refused = call.apply("/api/knowledge/ingest?name=broken.hwp", Files.readAllBytes(TestSupport.root().resolve("sample-docs/broken.hwp")));
+            assertEquals("FAIL", refused.path("status").asText());
             assertFalse(refused.path("saved").asBoolean());
             assertTrue(call.apply("/api/knowledge/status?id=PCR-2025-001&status=approved", null).path("error").asText().contains("수집한 문서가 아닙니다"));
         } finally {

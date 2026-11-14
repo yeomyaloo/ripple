@@ -462,7 +462,7 @@ public final class Verifier {
             return;
         }
         java.util.Map<String, String> expect = java.util.Map.of("contract-open-locked.pdf", "ENCRYPTED", "contract-truncated.pdf", "WARN",
-                "scanned.pdf", "NEEDS_OCR", "legacy.hwp", "UNSUPPORTED");
+                "scanned.pdf", "NEEDS_OCR", "broken.hwp", "FAIL");
         int ok = 0, n = 0;
         try (var s = Files.list(dir)) {
             for (Path p : s.sorted().toList()) {
