@@ -1,7 +1,7 @@
-발표자료 메모 칸에 본선 10분 발표 순서와 장별 할 말 — 발표 약 6분 + 시연 4분
+제출 압축 만드는 스크립트 — 01_보고자료·README·DEVLOG + 02_결과물(저장소, 설치 없이 실행용 Java·jar 포함)
 
-- 표지 메모: 10분 순서표 + 기존 1분 대본
-- 장마다 시간 구간과 할 말, 10·11장은 시연 순서(문장 접수 → CR-001 → 고칠 곳 → 기록 → 비용 → 검토·승인 → 고객 보고서)
-- 12·14장은 말없이 넘기고 질문 대비 답만
+- python scripts/make-submission.py [팀명] → submission/out/[팀명]_제출.zip (61.5MB)
+- 빼는 것: .git(옛 기록)·work·Claude outputs·node_modules
+- 새 폴더에 풀어 점검(verify) 통과, 대시보드에서 요청함 20건·CR-001 분석 화면이 바로 뜨는 것 확인
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
