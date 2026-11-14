@@ -75,6 +75,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 - **리플의 차이는 평균 점수보다 "흔들림과 검증"에서 난다.** 군더더기가 줄고, 근거가 틀리지 않고, 누가 돌려도 같은 결과가 나온다.
 - **놓침 차이는 작았다.** 샘플 프로젝트가 작아서(소스 83개) 강한 AI 는 혼자서도 거의 다 찾는다.
 - **실제 코드로도 쟀다.** 공개 오픈소스 Spring PetClinic(실제 소스·SQL·테스트)에 CR 3건 × 3회 × 2방식 = 18회. 처음엔 리플이 다국어 메시지·DB별 SQL 을 놓쳐 졌고(재현율 0.52), 후보 규칙을 보강해 다시 잰 결과 **일치도 0.71 → 0.92 · 근거 오류 9 → 0 · 재현율 0.73 → 0.98** → [docs/experiment-petclinic.md](docs/experiment-petclinic.md)
+- **처음 보는 CR 로 블라인드 검증도 했다.** 리플을 고친 뒤 새로 만든 CR 5건(정답 먼저 확정, 결과 보고 안 고침) 20회 → **일치도 0.69 → 0.86 · 근거 오류 8 → 0 · 재현율 0.64 → 0.79**. 사유만 적으면 필수 후보를 뺄 수 있는 약점도 그대로 적었다 → [docs/experiment-blind.md](docs/experiment-blind.md)
 - **약점도 드러났고, 고쳤다.** 신규(NEW)를 변경(CHANGE)으로 판정하는 쪽으로 기울었다. 원인은 AI 가 앞 단계에서 '새 외부 연계'라고 해 놓고 판정에서 뒤집은 것. 세 질문과 일관성 검사를 넣고 **규칙을 만들 때 보지 않은 새 CR 8건**으로 재니 기존 규칙 7/8 → 8/8, 이전에 틀린 CR 0/6 → 6/6 → [docs/experiment-scope.md](docs/experiment-scope.md). 시간은 2배 걸린다.
 
 <sub>방법·CR별 결과·한계·다시 재는 법: [docs/experiment.md](docs/experiment.md) · 원본 결과 30건: [docs/experiment/runs/](docs/experiment/runs/)</sub>
@@ -175,6 +176,7 @@ flowchart LR
 | 💼 **정액 사업 시나리오** | [scenarios/public-fixed/report.md](scenarios/public-fixed/report.md) — 그룹 공시 수주 실적 중 비슷한 규모(약 240억, 13개월 — 어림값)의 정액 사업에 가상 업무 영역·기능·요청을 넣어 범위 조정을 차례로 계산 (`ripple.jar scenario`) |
 | 🔬 **실제 AI 실측** | [docs/experiment.md](docs/experiment.md) — 리플 없음 vs 있음 30회, CR별 결과, 드러난 약점, 다시 재는 법 |
 | ⚖️ **신규/변경 판정 보강** | [docs/experiment-scope.md](docs/experiment-scope.md) — 틀린 원인, 세 질문 규칙, 규칙 설계에 쓰지 않은 새 CR 8건으로 기존 규칙과 비교 (`scenarios/scope-heldout/`) |
+| 🙈 **블라인드 검증** | [docs/experiment-blind.md](docs/experiment-blind.md) — 리플을 고친 뒤 새로 만든 CR 5건, 정답 먼저 확정(지문), 결과 보고 안 고침. 약점·정답 오류도 기록 |
 | 🐾 **실제 코드 실측** | [docs/experiment-petclinic.md](docs/experiment-petclinic.md) — 공개 오픈소스 PetClinic 18회, 리플이 처음 진 이유와 고친 뒤 결과 (`scripts/gen_realdata_petclinic.py`로 다시 만들 수 있음) |
 | 🛠️ **개발 흐름** | [docs/dev-flow.md](docs/dev-flow.md) — 사람이 요청·결정하고 Claude가 설계·구현·검증하는 실제 흐름, 검증 방법, 실제 사례, 지켜 온 규칙 · 그림 [dev-flow.png](docs/assets/dev-flow.png) |
 | 📐 **설계·하네스 상세** | [인프라·보안](docs/infra.md) · [설계 요약](docs/design.md) · [하네스·게이트·지표](docs/harness.md) · [지식 검색(RAG)](docs/knowledge-rag.md) · [채팅 모드](docs/chat-mode.md) |

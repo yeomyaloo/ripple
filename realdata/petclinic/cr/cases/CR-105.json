@@ -1,0 +1,12 @@
+{
+  "crId": "CR-105",
+  "title": "소유자 검색 결과를 한 번에 더 보고 싶어요",
+  "requestDate": "2026-11-14",
+  "department": "운영팀",
+  "requester": "가상요청자",
+  "content": "소유자를 성으로 찾으면 한 쪽에 5명씩만 나옵니다. 10명씩 보이게 해 주세요.",
+  "reason": "검색 편의",
+  "desiredDate": "2026-12-31",
+  "urgency": "하",
+  "attachments": ""
+}

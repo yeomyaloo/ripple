@@ -1,0 +1,28 @@
+{
+  "crId": "CR-107",
+  "startedAt": 1794654691,
+  "finishedAt": 1794654764,
+  "changeTypes": ["오류 문구 변경", "입력 검증 확인"],
+  "externalSystems": [],
+  "impacts": [
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java", "change": "등록(processCreationForm)·수정(processUpdateForm) 두 곳의 미래 생년월일 거부 코드를 새 문구 키로 교체 (이미 미래 날짜는 거부 중이므로 문구 연결만 변경)", "evidence": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java:116", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/resources/messages/messages.properties", "change": "미래 생년월일 전용 메시지 키 추가/수정 ('생년월일은 오늘 이후일 수 없습니다'); 현재 typeMismatch.birthDate=invalid date", "evidence": "src/main/resources/messages/messages.properties:8", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/resources/messages/messages_ko.properties", "change": "한국어 문구 반영 (현재 '잘못된 날짜입니다'); 다국어 파일 키 동기화 테스트(I18nPropertiesSyncTest) 때문에 다른 언어 파일에도 키 추가 필요", "evidence": "src/main/resources/messages/messages_ko.properties:8", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java", "change": "(선택) 미래 날짜 검증을 컨트롤러 대신 검증기로 모으는 경우만 수정. 최소안은 변경 없음", "evidence": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java:55", "newItem": false},
+    {"kind": "SOURCE", "target": "src/test/java/org/springframework/samples/petclinic/owner/PetControllerTests.java", "change": "미래 생년월일 테스트의 기대 오류 코드(typeMismatch.birthDate) 갱신, 수정 화면 미래 날짜 테스트 추가 검토", "evidence": "src/test/java/org/springframework/samples/petclinic/owner/PetControllerTests.java:160", "newItem": false},
+    {"kind": "SCREEN", "target": "SCR-PET-001", "change": "오류 문구 표시 확인 (템플릿은 th:errors 로 메시지를 그대로 출력, 템플릿 수정 불필요)", "evidence": "src/main/resources/templates/fragments/inputField.html:19", "newItem": false}
+  ],
+  "scope": "IN_SCOPE",
+  "scopeReason": "REQ-PET-002 에 '생년월일은 미래일 수 없다'가 이미 기준선에 있고 코드도 미래 날짜를 거부 중(PetController:116, 159). 오류 문구 조정은 기준선 내 조정이라 계약 제5조 상 무상.",
+  "risk": "LOW",
+  "riskReason": "문구와 메시지 키 변경뿐, DB·연계 변경 없음. 다만 기존 키 typeMismatch.birthDate 를 바꾸면 형식 오류(잘못된 날짜 형식)에도 같은 문구가 나올 수 있어 별도 키 사용 필요. 다국어 파일 동기화 테스트 주의.",
+  "effortMd": {"min": 0.3, "max": 0.7},
+  "requirements": ["REQ-PET-002", "REQ-PET-001"],
+  "tcs": ["TC-028", "TC-034", "TC-045"],
+  "interfaces": [],
+  "batches": [],
+  "incidents": [],
+  "advisories": [],
+  "procedures": [],
+  "questions": ["현재 코드는 미래 생년월일을 이미 거부(문구 'invalid date')하는데, 실제로 저장된 사례(화면·재현 방법)가 있는지 확인 요청", "오류 문구를 한국어 한 가지만 바꾸면 되는지, 영어 등 다른 언어 화면도 포함인지"]
+}

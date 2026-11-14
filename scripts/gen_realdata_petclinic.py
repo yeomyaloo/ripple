@@ -172,6 +172,12 @@ work: work
         ("CR-101", "반려동물 몸무게를 기록하고 싶어요", "반려동물 등록·수정할 때 몸무게(kg)를 입력하고, 소유자 상세 화면의 반려동물 정보에도 보여 주세요.", "진료 기록 관리", "중"),
         ("CR-102", "해외 고객 전화번호를 받을 수 있게 해 주세요", "지금은 전화번호를 숫자 10자리만 받는데, +82 같은 국가번호와 하이픈을 포함해 최대 15자리까지 받게 해 주세요. 오류 문구도 바꿔 주세요.", "해외 고객 증가", "상"),
         ("CR-103", "수의사를 전문분야로 찾고 싶어요", "수의사 목록에서 전문분야(방사선·수술·치과)를 골라 그 분야 수의사만 볼 수 있게 해 주세요.", "예약 안내 효율화", "하"),
+        # ── 블라인드 검증용 (11.14) — 리플 후보 규칙을 고친 뒤에 만든 CR. 정답을 먼저 정하고 돌렸으며, 결과를 보고 규칙을 고치지 않았다
+        ("CR-104", "방문 이력을 최신 날짜부터 보고 싶어요", "소유자 상세와 방문 등록 화면의 방문 이력이 오래된 날짜부터 나와서 최근 진료를 찾기 어렵습니다. 최신 날짜가 위로 오게 해 주세요.", "최근 진료 확인", "하"),
+        ("CR-105", "소유자 검색 결과를 한 번에 더 보고 싶어요", "소유자를 성으로 찾으면 한 쪽에 5명씩만 나옵니다. 10명씩 보이게 해 주세요.", "검색 편의", "하"),
+        ("CR-106", "방문 기록에 담당 수의사를 남기고 싶어요", "방문을 등록할 때 담당 수의사를 목록에서 고르게 하고, 소유자 상세 화면의 방문 이력에도 담당 수의사 이름이 보이게 해 주세요.", "진료 책임 추적", "중"),
+        ("CR-107", "반려동물 생년월일에 미래 날짜가 들어가요", "반려동물을 등록할 때 내년 날짜를 생년월일로 넣어도 그대로 저장됩니다. 미래 날짜는 막고 '생년월일은 오늘 이후일 수 없습니다'라는 오류 문구를 보여 주세요.", "입력 오류 방지", "중"),
+        ("CR-108", "소유자를 삭제할 수 있게 해 주세요", "이사 간 고객 정보를 지울 방법이 없습니다. 소유자 상세 화면에 삭제 버튼을 두고, 누르면 확인 문구를 보여 준 뒤 소유자와 반려동물·방문 기록을 함께 지워 주세요.", "개인정보 정리", "중"),
     ]
     for cid, title, content, reason, urg in cases:
         (OUT / "cr" / "cases" / f"{cid}.json").write_text(json.dumps({
@@ -196,6 +202,28 @@ work: work
         "CR-103": ("NEW", "LOW", ["REQ-VET-001"],
                    [f"sources:{PKG}/vet/VetController.java", f"sources:{PKG}/vet/VetRepository.java", "screens:SCR-VET-001"]
                    + [f"sources:{m}" for m in msgs]),
+        # ── 블라인드 검증용 정답 (실측 전에 확정)
+        # CR-104: 방문 정렬은 Pet.visits 의 @OrderBy("date ASC") 한 곳 — 두 화면 모두 pet.visits 를 그대로 보여 줌
+        "CR-104": ("CHANGE", "LOW", ["REQ-VIS-002"],
+                   [f"sources:{PKG}/owner/Pet.java", "screens:SCR-OWN-004", "screens:SCR-VIS-001"]),
+        # CR-105: 소유자 목록 pageSize = 5 (수의사 목록의 pageSize 는 별개라 건드리지 않음)
+        "CR-105": ("CHANGE", "LOW", ["REQ-OWN-001"],
+                   [f"sources:{PKG}/owner/OwnerController.java", "screens:SCR-OWN-002"]),
+        # CR-106: visits 에 수의사 열 추가 — 엔티티·컨트롤러·두 화면·다른 DB 스키마·열 순서 INSERT(h2·mysql)·새 문구(메시지 파일)
+        "CR-106": ("CHANGE", "MEDIUM", ["REQ-VIS-001", "REQ-OWN-004"],
+                   [f"sources:{PKG}/owner/Visit.java", f"sources:{PKG}/owner/VisitController.java", "tables:VISITS",
+                    "screens:SCR-VIS-001", "screens:SCR-OWN-004",
+                    "sources:src/main/resources/db/h2/data.sql", "sources:src/main/resources/db/mysql/data.sql",
+                    "sources:src/main/resources/db/mysql/schema.sql", "sources:src/main/resources/db/postgres/schema.sql"]
+                   + [f"sources:{m}" for m in msgs]),
+        # CR-107: 기준선 REQ-PET-002 는 '생년월일은 미래일 수 없다'인데 PetValidator 에 검사가 없음 — 결함. 새 오류 문구는 모든 언어 파일에
+        # [실측 중 오류 발견] 미래 생년월일은 PetController(등록·수정 두 곳)가 이미 막고 있어 위 판단은 틀림 — 리플 없는 쪽 AI가 찾아냄.
+        #   실측 전에 확정·지문을 남긴 정답이라 여기서는 그대로 두고, 바로잡은 정답은 docs/experiment-blind/gold-corrected/CR-107.json
+        "CR-107": ("IN_SCOPE", "LOW", ["REQ-PET-002"],
+                   [f"sources:{PKG}/owner/PetValidator.java", "screens:SCR-PET-001"] + [f"sources:{m}" for m in msgs]),
+        # CR-108: 기준선에 없는 삭제 기능 — 컨트롤러·상세 화면 버튼·확인 문구(메시지 파일). Owner 의 cascade = ALL 이라 엔티티는 그대로
+        "CR-108": ("NEW", "MEDIUM", ["REQ-OWN-004"],
+                   [f"sources:{PKG}/owner/OwnerController.java", "screens:SCR-OWN-004"] + [f"sources:{m}" for m in msgs]),
     }
     for cid, (scope, risk, rq, targets) in gold.items():
         (OUT / "cr" / "gold" / f"{cid}.json").write_text(json.dumps({

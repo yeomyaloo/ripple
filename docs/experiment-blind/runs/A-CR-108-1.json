@@ -1,0 +1,41 @@
+{
+  "crId": "CR-108",
+  "startedAt": 1794654687,
+  "finishedAt": 1794654744,
+  "changeTypes": ["기능 추가(소유자 삭제)", "화면 변경", "삭제 연쇄(반려동물·방문)", "개인정보 파기"],
+  "externalSystems": [],
+  "impacts": [
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java", "change": "소유자 삭제 요청(POST /owners/{ownerId}/delete) 처리 메서드 추가, 삭제 후 목록/검색 화면으로 이동 및 완료 메시지", "evidence": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:178", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java", "change": "삭제 메서드 사용(JpaRepository.delete 상속, 별도 선언은 선택). 반려동물·방문 연쇄 삭제 동작 확인", "evidence": "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java:36", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java", "change": "pets 에 cascade=ALL 이 이미 있어 반려동물 삭제 연쇄됨(Pet.visits 도 cascade ALL). 고아·연쇄 동작 검증, 필요 시 orphanRemoval 보강", "evidence": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java:67", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/owner/Pet.java", "change": "visits 연쇄 삭제(cascade ALL) 동작 확인", "evidence": "src/main/java/org/springframework/samples/petclinic/owner/Pet.java:56", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/resources/templates/owners/ownerDetails.html", "change": "삭제 버튼과 확인 문구(확인 후 POST 전송) 추가", "evidence": "src/main/resources/templates/owners/ownerDetails.html:36", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/resources/messages/messages.properties", "change": "삭제 버튼·확인 문구·완료 메시지 키 추가 (모든 언어 파일 11개 동기화 필요: I18nPropertiesSyncTest)", "evidence": "src/main/resources/messages/messages.properties:47", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/resources/messages/messages_ko.properties", "change": "한국어 삭제 문구 추가 (de/en/es/fa/hi/ja/pt/ru/tr 도 동일 키 추가)", "evidence": "src/main/resources/messages/messages_ko.properties:47", "newItem": false},
+    {"kind": "SOURCE", "target": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java", "change": "삭제 성공·없는 소유자 테스트 추가", "evidence": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java:63", "newItem": false},
+    {"kind": "SOURCE", "target": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java", "change": "소유자 삭제 시 반려동물·방문 함께 삭제되는 통합 테스트 추가", "evidence": null, "newItem": false},
+    {"kind": "SCREEN", "target": "SCR-OWN-004", "change": "소유자 상세 화면에 삭제 버튼·확인 문구 추가", "evidence": "src/main/resources/templates/owners/ownerDetails.html:36", "newItem": false},
+    {"kind": "TABLE", "target": "OWNERS", "change": "행 삭제 대상(개인정보 파기). 스키마 변경 없음", "evidence": "src/main/resources/db/h2/schema.sql:36", "newItem": false},
+    {"kind": "TABLE", "target": "PETS", "change": "owner_id FK(ON DELETE 없음) — 소유자 삭제 시 먼저 삭제되어야 함", "evidence": "src/main/resources/db/h2/schema.sql:53", "newItem": false},
+    {"kind": "TABLE", "target": "VISITS", "change": "pet_id FK(ON DELETE 없음) — 반려동물 삭제 전 방문 기록 삭제 필요", "evidence": "src/main/resources/db/h2/schema.sql:64", "newItem": false}
+  ],
+  "scope": "NEW",
+  "scopeReason": "기준선 REQ-OWN-001~004(검색·등록/수정·상세)에 소유자 삭제 기능이 없음. 기준선에 없는 기능 추가이므로 계약 제6조 ②에 따라 신규 개발(유상 협의). REQ-OWN-004(소유자 상세)의 화면 변경도 동반.",
+  "risk": "HIGH",
+  "riskReason": "개인정보와 반려동물·방문 기록이 영구 삭제되어 복구 불가. 오삭제 방지(확인 절차)·권한 통제·삭제 이력(감사)·백업 정책 필요. 현재 앱에는 삭제 기능과 인증이 없어 누구나 삭제 가능해질 수 있음. 연쇄 삭제 범위가 3개 테이블에 걸침.",
+  "effortMd": {"min": 2.5, "max": 4.5},
+  "requirements": ["REQ-OWN-004", "REQ-OWN-002", "REQ-PET-003", "REQ-VIS-002"],
+  "tcs": ["TC-019", "TC-021", "TC-022"],
+  "interfaces": [],
+  "batches": [],
+  "incidents": [],
+  "advisories": [],
+  "procedures": [],
+  "questions": [
+    "삭제를 누구나 할 수 있어야 하는지, 특정 권한(운영팀 관리자)만 가능해야 하는지?",
+    "삭제는 완전 삭제인지, 기록을 남기는 숨김 처리인지? 삭제 이력(누가·언제)을 남겨야 하는지?",
+    "삭제된 소유자 정보의 복구가 필요한 경우가 있는지, 운영 DB 백업 보관 기간과 개인정보 파기 정책은?",
+    "진료 기록(방문 이력) 법정 보관 의무가 있어 함께 지워도 되는지?",
+    "확인 문구의 문안과 삭제 후 이동할 화면은?"
+  ]
+}

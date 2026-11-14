@@ -1,0 +1,28 @@
+{
+  "crId": "CR-107",
+  "note": "[실측 중 바로잡음] 미래 생년월일은 PetController(등록 116·수정 159줄)가 이미 막고 있어 결함이 아님 — 리플 없는 쪽 AI 실측(A-CR-107-2)이 찾아냄. 실제로 고칠 곳은 새 오류 문구 키를 쓰도록 PetController 두 곳 + 모든 언어 메시지 파일. 요청의 전제가 틀려 범위 판정(문구 변경)은 판단이 갈리므로 채점에서 뺀다. 처음 정답(PetValidator·IN_SCOPE)도 그대로 두고 함께 채점한다.",
+  "expected": {
+    "scope": null,
+    "risk": "LOW",
+    "artifacts": {
+      "requirements": [
+        "REQ-PET-002"
+      ]
+    },
+    "modifyTargets": [
+      "screens:SCR-PET-001",
+      "sources:src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+      "sources:src/main/resources/messages/messages.properties",
+      "sources:src/main/resources/messages/messages_de.properties",
+      "sources:src/main/resources/messages/messages_es.properties",
+      "sources:src/main/resources/messages/messages_fa.properties",
+      "sources:src/main/resources/messages/messages_hi.properties",
+      "sources:src/main/resources/messages/messages_ja.properties",
+      "sources:src/main/resources/messages/messages_ko.properties",
+      "sources:src/main/resources/messages/messages_pt.properties",
+      "sources:src/main/resources/messages/messages_ru.properties",
+      "sources:src/main/resources/messages/messages_tr.properties"
+    ],
+    "newTargets": []
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "crId": "CR-104",
+  "startedAt": 1794654687,
+  "finishedAt": 1794654766,
+  "changeTypes": ["정렬 순서 변경", "화면 표시 변경"],
+  "externalSystems": [],
+  "impacts": [
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/owner/Pet.java", "change": "visits 의 @OrderBy(\"date ASC\") 를 DESC 로 변경 (소유자 상세·방문 등록 두 화면이 모두 pet.visits 를 쓰므로 한 곳 수정으로 반영)", "evidence": "src/main/java/org/springframework/samples/petclinic/owner/Pet.java:58", "newItem": false},
+    {"kind": "SCREEN", "target": "SCR-OWN-004", "change": "소유자 상세의 방문 이력 표시 순서가 최신순으로 바뀜 (템플릿 ownerDetails.html 의 pet.visits 반복부는 코드 수정 불필요, 화면설계서 갱신)", "evidence": "src/main/resources/templates/owners/ownerDetails.html:67", "newItem": false},
+    {"kind": "SCREEN", "target": "SCR-VIS-001", "change": "방문 등록 화면 하단 '이전 방문' 표 순서가 최신순으로 바뀜 (createOrUpdateVisitForm.html 은 pet.visits 반복, 코드 수정 불필요, 화면설계서 갱신)", "evidence": "src/main/resources/templates/pets/createOrUpdateVisitForm.html:51", "newItem": false},
+    {"kind": "SOURCE", "target": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java", "change": "방문 이력 순서 검증 테스트 추가(최신순 확인) — 기존 테스트는 순서를 검증하지 않아 깨지지 않음", "evidence": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java:294", "newItem": false},
+    {"kind": "SOURCE", "target": "src/test/java/org/springframework/samples/petclinic/owner/VisitControllerTests.java", "change": "방문 등록 화면 이력 순서 테스트 추가 (REQ-VIS-002 에 매핑된 TC 가 없음)", "evidence": "src/test/java/org/springframework/samples/petclinic/owner/VisitControllerTests.java:69", "newItem": false}
+  ],
+  "scope": "CHANGE",
+  "scopeReason": "기준선 REQ-VIS-002 '방문 이력은 날짜 오름차순으로 보여 준다' 의 내용을 내림차순으로 바꾸는 요청. 결함이 아니라 기준선 요구사항 내용 변경이므로 계약 제6조①에 따라 유상 협의. REQ-OWN-004(소유자 상세의 방문 이력)·REQ-VIS-001(방문 등록 화면)도 표시 순서에 간접 영향.",
+  "risk": "LOW",
+  "riskReason": "엔티티 정렬 어노테이션 한 줄 변경이며 DB 스키마·인터페이스·배치 영향 없음. 다만 Pet.visits 를 쓰는 모든 화면 순서가 함께 바뀌고(요청 2개 화면과 일치), 요구사항 기준선 문구 개정이 필요함.",
+  "effortMd": {"min": 0.5, "max": 1.0},
+  "requirements": ["REQ-VIS-002", "REQ-OWN-004", "REQ-VIS-001"],
+  "tcs": ["TC-021", "TC-022", "TC-047", "TC-048"],
+  "interfaces": [],
+  "batches": [],
+  "incidents": [],
+  "advisories": [],
+  "procedures": [],
+  "questions": ["최신순을 모든 반려동물·화면에 일괄 적용해도 되는지(소유자 상세·방문 등록 외 다른 곳 없음) 확인", "기준선 REQ-VIS-002 문구를 '내림차순'으로 개정하는 것에 동의하는지", "날짜가 같은 방문 간 순서(예: 등록 순)를 어떻게 할지"]
+}

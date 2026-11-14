@@ -1,0 +1,19 @@
+{
+  "crId": "CR-104",
+  "note": "실제 PetClinic 코드를 읽고 정한 기준. 다국어 메시지 파일(영어 빼고 10개)은 I18nPropertiesSyncTest 가 키 동기화를 검사하므로 함께 고쳐야 한다. 영어 파일은 비어 있고 기본 파일로 대신 써서 원본 테스트도 검사하지 않는다.",
+  "expected": {
+    "scope": "CHANGE",
+    "risk": "LOW",
+    "artifacts": {
+      "requirements": [
+        "REQ-VIS-002"
+      ]
+    },
+    "modifyTargets": [
+      "screens:SCR-OWN-004",
+      "screens:SCR-VIS-001",
+      "sources:src/main/java/org/springframework/samples/petclinic/owner/Pet.java"
+    ],
+    "newTargets": []
+  }
+}

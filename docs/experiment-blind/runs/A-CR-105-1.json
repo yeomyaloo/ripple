@@ -1,0 +1,23 @@
+{
+  "crId": "CR-105",
+  "startedAt": 1794654688,
+  "finishedAt": 1794654742,
+  "changeTypes": ["화면 표시 건수 변경", "요구사항 수치 변경"],
+  "externalSystems": [],
+  "impacts": [
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java", "change": "findPaginatedForOwnersLastName 의 pageSize 5 를 10 으로 변경", "evidence": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:142", "newItem": false},
+    {"kind": "SCREEN", "target": "SCR-OWN-002", "change": "소유자 목록 한 쪽 표시 건수 5건에서 10건으로, 쪽 이동 수 감소 (화면설계서 갱신)", "evidence": "sample-artifacts/screen-design.xlsx:SCR-OWN-002", "newItem": false}
+  ],
+  "scope": "CHANGE",
+  "scopeReason": "REQ-OWN-001 이 결과를 한 쪽에 5건씩 보여 주도록 명시. 5건에서 10건은 기준선 요구사항 내용 변경이므로 계약 제6조 1항에 따라 유상 협의. 결함 아님",
+  "risk": "LOW",
+  "riskReason": "상수 한 곳 변경, DB·연계·배치 영향 없음. 단 페이지 크기 5 를 전제한 기존 테스트(TC-009~011) 기대값 수정 필요",
+  "effortMd": {"min": 0.3, "max": 0.7},
+  "requirements": ["REQ-OWN-001"],
+  "tcs": ["TC-009", "TC-010", "TC-011"],
+  "interfaces": [], "batches": [],
+  "incidents": [],
+  "advisories": [],
+  "procedures": [],
+  "questions": ["수의사 목록(REQ-VET-001, 5건씩)도 10건으로 바꾸길 원하시는지", "건수 10 고정인지, 사용자가 선택(5/10/20)하는 방식이 필요한지"]
+}

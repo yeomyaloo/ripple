@@ -1,0 +1,36 @@
+{
+  "crId": "CR-106",
+  "note": "실제 PetClinic 코드를 읽고 정한 기준. 다국어 메시지 파일(영어 빼고 10개)은 I18nPropertiesSyncTest 가 키 동기화를 검사하므로 함께 고쳐야 한다. 영어 파일은 비어 있고 기본 파일로 대신 써서 원본 테스트도 검사하지 않는다.",
+  "expected": {
+    "scope": "CHANGE",
+    "risk": "MEDIUM",
+    "artifacts": {
+      "requirements": [
+        "REQ-VIS-001",
+        "REQ-OWN-004"
+      ]
+    },
+    "modifyTargets": [
+      "screens:SCR-OWN-004",
+      "screens:SCR-VIS-001",
+      "sources:src/main/java/org/springframework/samples/petclinic/owner/Visit.java",
+      "sources:src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+      "sources:src/main/resources/db/h2/data.sql",
+      "sources:src/main/resources/db/mysql/data.sql",
+      "sources:src/main/resources/db/mysql/schema.sql",
+      "sources:src/main/resources/db/postgres/schema.sql",
+      "sources:src/main/resources/messages/messages.properties",
+      "sources:src/main/resources/messages/messages_de.properties",
+      "sources:src/main/resources/messages/messages_es.properties",
+      "sources:src/main/resources/messages/messages_fa.properties",
+      "sources:src/main/resources/messages/messages_hi.properties",
+      "sources:src/main/resources/messages/messages_ja.properties",
+      "sources:src/main/resources/messages/messages_ko.properties",
+      "sources:src/main/resources/messages/messages_pt.properties",
+      "sources:src/main/resources/messages/messages_ru.properties",
+      "sources:src/main/resources/messages/messages_tr.properties",
+      "tables:VISITS"
+    ],
+    "newTargets": []
+  }
+}

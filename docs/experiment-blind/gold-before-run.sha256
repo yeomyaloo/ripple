@@ -1,0 +1,8 @@
+2026-11-14 20:08:59 실측 전 정답 확정
+f7c2cb8ada47df74d315fec16cad45994ce352e1d14e777468dca91ca9275554 *realdata/petclinic/cr/gold/CR-104.json
+da26d32814deb4b9b24c500d6d922285688fd73e1dced476d574d4206ea00e9c *realdata/petclinic/cr/gold/CR-105.json
+0e06d51dd90c7281da7d0a5ab12f2e214003bc82a121cb87045c3b5a25e3ecf1 *realdata/petclinic/cr/gold/CR-106.json
+e59c457889811349286127c3d67482275505ed9a2cedffa55765dd6410ef131e *realdata/petclinic/cr/gold/CR-107.json
+a13d0fa657e9d2dc455802521efa5817102d70a46e3a07cec7f3929556241da6 *realdata/petclinic/cr/gold/CR-108.json
+2026-11-14 20:13:49 리플 쪽 결과가 나오기 전 CR-107 정답 바로잡음
+f20abf260a0d95094f2636aaf77e1227b25e611ea659ef2503c1a1dd4e8d87a2 *docs/experiment-blind/gold-corrected/CR-107.json

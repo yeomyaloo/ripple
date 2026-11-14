@@ -1,0 +1,130 @@
+{
+ "crId": "CR-108",
+ "startedAt": 1794654687,
+ "finishedAt": 1794654774,
+ "changeTypes": [
+  "신규 기능(소유자 삭제)",
+  "화면 변경",
+  "데이터 삭제(개인정보)"
+ ],
+ "externalSystems": [],
+ "impacts": [
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+   "change": "POST /owners/{ownerId}/delete 핸들러 추가(삭제 후 목록/검색 화면으로 이동, 완료 메시지)",
+   "evidence": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:178",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java",
+   "change": "삭제 메서드 사용(JpaRepository.delete 상속) 및 필요 시 삭제 전용 메서드",
+   "evidence": "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java:48",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+   "change": "pets cascade=ALL 이므로 반려동물·방문 기록 연쇄 삭제 동작 확인(필요 시 orphanRemoval 보강)",
+   "evidence": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java:67",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/org/springframework/samples/petclinic/owner/Pet.java",
+   "change": "visits cascade=ALL 연쇄 삭제 확인",
+   "evidence": "src/main/java/org/springframework/samples/petclinic/owner/Pet.java:56",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-OWN-004",
+   "change": "소유자 상세 화면에 삭제 버튼과 확인 문구(확인창) 추가",
+   "evidence": "src/main/resources/templates/owners/ownerDetails.html:35",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/templates/owners/ownerDetails.html",
+   "change": "삭제 버튼 폼(POST)·확인 스크립트 추가",
+   "evidence": "src/main/resources/templates/owners/ownerDetails.html:35",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/messages/messages.properties",
+   "change": "삭제 버튼·확인 문구·완료 메시지 키 추가(11개 언어 파일 동기화, I18nPropertiesSyncTest 대상)",
+   "evidence": "src/main/resources/messages/messages.properties:47",
+   "newItem": false
+  },
+  {
+   "kind": "TABLE",
+   "target": "owners",
+   "change": "행 삭제 대상(개인정보)",
+   "evidence": "src/main/resources/db/h2/schema.sql:39",
+   "newItem": false
+  },
+  {
+   "kind": "TABLE",
+   "target": "pets",
+   "change": "owner_id FK(ON DELETE 없음) - 소유자 삭제 시 반려동물 먼저 삭제 필요",
+   "evidence": "src/main/resources/db/h2/schema.sql:53",
+   "newItem": false
+  },
+  {
+   "kind": "TABLE",
+   "target": "visits",
+   "change": "pet_id FK - 반려동물 삭제 전 방문 기록 먼저 삭제 필요",
+   "evidence": "src/main/resources/db/h2/schema.sql:64",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+   "change": "삭제 성공·없는 ID 테스트 추가",
+   "evidence": null,
+   "newItem": true
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java",
+   "change": "소유자·반려동물·방문 연쇄 삭제 테스트 추가",
+   "evidence": null,
+   "newItem": true
+  }
+ ],
+ "scope": "NEW",
+ "scopeReason": "기준선 REQ-OWN-001~004 에 소유자 삭제 기능이 없음(등록·수정·조회만 정의). 기준선에 없는 기능 추가이므로 계약 제6조 2항 신규 개발, 유상 협의. 연관 요구사항 REQ-OWN-004(소유자 상세) 화면 변경 동반.",
+ "risk": "MEDIUM",
+ "riskReason": "개인정보와 반려동물·방문 기록을 함께 영구 삭제하는 되돌릴 수 없는 작업. 삭제 권한·인증 통제가 없어 오삭제 위험. 진료 기록 보존 의무 확인 필요. 변경 범위는 한 도메인 안으로 좁고 연쇄 삭제는 기존 cascade 설정으로 처리 가능.",
+ "effortMd": {
+  "min": 3.0,
+  "max": 5.0
+ },
+ "requirements": [
+  "REQ-OWN-004",
+  "REQ-PET-003",
+  "REQ-VIS-002"
+ ],
+ "tcs": [
+  "TC-019",
+  "TC-021",
+  "TC-022",
+  "TC-053",
+  "TC-054"
+ ],
+ "interfaces": [],
+ "batches": [],
+ "incidents": [],
+ "advisories": [],
+ "procedures": [
+  "CON-MAINT-2025"
+ ],
+ "questions": [
+  "삭제는 완전 삭제인지, 복구 가능한 보관(논리 삭제)인지",
+  "진료·방문 기록의 법적 보존 기간 때문에 삭제하면 안 되는 경우가 있는지",
+  "삭제 권한을 가진 사용자(운영팀 한정 등)와 삭제 이력(누가 언제) 기록이 필요한지",
+  "운영 DB 에 이미 쌓인 기존 데이터의 일괄 정리 요청이 포함되는지"
+ ]
+}
