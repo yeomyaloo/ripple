@@ -60,6 +60,11 @@
   },
   "scope": {
     "decision": "NEW",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": "회원 목록을 엑셀 파일로 내려받는 기능은 기준선에 없는 새 동작",
+      "rewrite": null
+    },
     "requirementIds": [],
     "quotes": [],
     "rationale": "기준선에 다운로드 요구사항 없음"

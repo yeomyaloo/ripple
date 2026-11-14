@@ -47,6 +47,15 @@
   },
   "scope": {
     "decision": "CHANGE",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": null,
+      "rewrite": {
+        "requirementId": "REQ-ORD-001",
+        "before": "최신 주문순으로 20건씩 표시한다.",
+        "after": "최신 주문순 또는 결제금액순으로 50건씩 표시한다."
+      }
+    },
     "requirementIds": [
       "REQ-ORD-001"
     ],

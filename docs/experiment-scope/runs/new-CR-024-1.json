@@ -1,0 +1,42 @@
+{
+ "condition": "경계 규칙",
+ "sessionId": "CR-024-20261114-191520-077",
+ "crId": "CR-024",
+ "intent": {
+  "changeTypes": [
+   "NEW_FEATURE",
+   "FIELD_ADD",
+   "SCREEN_CHANGE"
+  ],
+  "keywords": [
+   "공지",
+   "첨부파일",
+   "파일 업로드",
+   "다운로드",
+   "Notice",
+   "TB_NOTICE",
+   "NoticeService",
+   "SCR-NTC-001",
+   "SCR-NTC-002",
+   "SCR-NTC-003"
+  ],
+  "questions": [
+   "허용 파일 크기·확장자 제한은?",
+   "파일 저장 위치(서버 디스크/외부 스토리지)는?"
+  ]
+ },
+ "scope": {
+  "decision": "NEW",
+  "boundary": {
+   "withinBaseline": false,
+   "newCapability": "공지에 PDF·이미지 파일을 업로드하고 고객이 내려받는 파일 처리 동작이 새로 필요하다.",
+   "rewrite": null
+  },
+  "requirementIds": [
+   "REQ-NTC-002"
+  ],
+  "quotes": [],
+  "rationale": "REQ-NTC-002 는 제목·작성자·내용 입력만 정하며 파일 업로드·저장·다운로드는 기준선에 없는 새 동작이다. 값·항목 하나를 바꿔 설명할 수 없다."
+ },
+ "rejectionLog": []
+}

@@ -83,6 +83,15 @@
   },
   "scope": {
     "decision": "CHANGE",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": null,
+      "rewrite": {
+        "requirementId": "REQ-INF-001",
+        "before": "운영 환경은 웹 서버 2대, WAS 2대, DB 2대(주·대기 복제)로 이중화하여 구성한다.",
+        "after": "운영 환경은 웹 서버 2대, WAS 3대, DB 2대(주·대기 복제)로 이중화하여 구성한다."
+      }
+    },
     "requirementIds": [
       "REQ-INF-001"
     ],

@@ -1,0 +1,40 @@
+{
+ "condition": "경계 규칙",
+ "sessionId": "CR-027-20261114-191526-237",
+ "crId": "CR-027",
+ "intent": {
+  "changeTypes": [
+   "EXTERNAL_INTEGRATION",
+   "NEW_FEATURE"
+  ],
+  "keywords": [
+   "택배사",
+   "배송 조회",
+   "배송",
+   "DeliveryService",
+   "DeliveryController",
+   "IF-003",
+   "DeliveryStatus"
+  ],
+  "externalSystems": [
+   "신규 택배사"
+  ],
+  "questions": [
+   "신규 택배사 API 규격·인증키 및 운영 방화벽 허용 필요 여부",
+   "현 배송 조회가 실제 택배사 API를 호출하는지 여부(코드상 연계 호출 없음)"
+  ]
+ },
+ "scope": {
+  "decision": "NEW",
+  "boundary": {
+   "withinBaseline": false,
+   "newCapability": "기존에 없던 신규 택배사와의 배송 조회 외부 연계(새 기관 연동)를 추가한다",
+   "rewrite": null
+  },
+  "requirementIds": [
+   "REQ-DLV-001"
+  ],
+  "rationale": "기준선에는 배송 상태별 목록 조회(REQ-DLV-001)만 있고 택배사 배송 조회 연계 요구는 없다. 새 택배사는 새 외부 연계이므로 값 하나를 바꿔 설명할 수 없고 신규 연동이다."
+ },
+ "rejectionLog": []
+}

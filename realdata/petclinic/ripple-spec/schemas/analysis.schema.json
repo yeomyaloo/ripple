@@ -165,12 +165,67 @@
       "type": "object",
       "required": [
         "decision",
+        "boundary",
         "rationale"
       ],
       "properties": {
         "decision": {
           "type": "string",
           "enumRef": "taxonomy.scopeDecisions"
+        },
+        "boundary": {
+          "type": "object",
+          "description": "신규/변경 경계 세 질문 — ① withinBaseline ② newCapability ③ rewrite. 판정은 이 답과 맞아야 한다 (SCOPE_BOUNDARY)",
+          "required": [
+            "withinBaseline",
+            "newCapability",
+            "rewrite"
+          ],
+          "properties": {
+            "withinBaseline": {
+              "type": "boolean",
+              "description": "기준선이 이미 요구하는 일인가 (결함 수정·기준선에 정해진 운영 작업) → IN_SCOPE"
+            },
+            "newCapability": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "기존 기능이 하지 않던 새 동작·새 업무 흐름·새 외부 연계 — 있으면 한 문장, 없으면 null → NEW"
+            },
+            "rewrite": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "기준선 문장 하나의 값·항목만 바꿔 쓴 결과 — 이것만으로 요청을 다 설명할 수 있으면 CHANGE",
+              "required": [
+                "requirementId",
+                "before",
+                "after"
+              ],
+              "properties": {
+                "requirementId": {
+                  "type": "string"
+                },
+                "before": {
+                  "type": "string",
+                  "description": "원문 그대로"
+                },
+                "after": {
+                  "type": "string",
+                  "description": "값·항목만 바꾼 문장"
+                }
+              }
+            },
+            "override": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "경계 규칙과 다르게 판정할 때만 — 사유 10자 이상. 담당자 확인 대상(C17)"
+            }
+          }
         },
         "requirementIds": {
           "type": "array",

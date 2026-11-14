@@ -1,0 +1,43 @@
+{
+ "condition": "경계 규칙",
+ "sessionId": "CR-025-20261114-191527-271",
+ "crId": "CR-025",
+ "intent": {
+  "changeTypes": [
+   "DEFECT_FIX"
+  ],
+  "keywords": [
+   "쿠폰",
+   "주문 상세",
+   "결제금액",
+   "할인",
+   "payAmount",
+   "discountAmount",
+   "CouponService",
+   "OrderService",
+   "SCR-ORD-002"
+  ],
+  "questions": [
+   "쿠폰 사용 주문의 DB 저장값(TB_ORDER.PAY_AMOUNT, DISCOUNT_AMOUNT)이 실제로 틀린 것인지 화면 표시 문제인지 확인 필요"
+  ]
+ },
+ "scope": {
+  "decision": "IN_SCOPE",
+  "boundary": {
+   "withinBaseline": true,
+   "newCapability": null,
+   "rewrite": null
+  },
+  "requirementIds": [
+   "REQ-ORD-002"
+  ],
+  "quotes": [
+   {
+    "requirementId": "REQ-ORD-002",
+    "text": "주문 상세 화면에서 주문 상품, 상품금액, 할인, 배송비, 결제금액을 표시한다."
+   }
+  ],
+  "rationale": "기준선은 주문 상세에 할인과 결제금액을 표시하도록 정하고 있다. 쿠폰 할인이 결제금액에 반영되지 않는 것은 기준선대로 동작하지 않는 결함이므로 IN_SCOPE(결함 수정)이다."
+ },
+ "rejectionLog": []
+}

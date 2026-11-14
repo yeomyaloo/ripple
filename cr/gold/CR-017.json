@@ -75,6 +75,11 @@
   },
   "scope": {
     "decision": "IN_SCOPE",
+    "boundary": {
+      "withinBaseline": true,
+      "newCapability": null,
+      "rewrite": null
+    },
     "requirementIds": [
       "REQ-SEC-001",
       "REQ-SEC-003"

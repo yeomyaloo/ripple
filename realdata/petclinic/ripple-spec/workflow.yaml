@@ -25,8 +25,8 @@ phases:
     actor: AGENT
     prompt: prompts/scope.md
     tools: [ripple_get_requirements, ripple_search_docs, ripple_similar_crs]
-    output: IN_SCOPE/CHANGE/NEW + 요구사항 원문 인용 (+ 계약·회의록 인용)
-    gates: [SCHEMA, REQUIREMENT_EXISTS, QUOTE_MATCH, KNOWLEDGE_QUOTE]
+    output: IN_SCOPE/CHANGE/NEW + 경계 세 질문 답 + 요구사항 원문 인용 (+ 계약·회의록 인용)
+    gates: [SCHEMA, REQUIREMENT_EXISTS, QUOTE_MATCH, SCOPE_BOUNDARY, KNOWLEDGE_QUOTE]
   - id: ARTIFACT_MAP
     name: 산출물 매핑
     actor: HARNESS
@@ -51,7 +51,7 @@ phases:
   - id: COHERENCE
     name: 정합성 점검
     actor: HARNESS
-    output: "[확인 필요] 빈칸 수, 단계 간 모순 16종(유사 실적 차이·희망일 초과·서비스 중단·심각도 누락·인프라 영향 누락·연계 대상 누락·장애 이력·취약점 공지 확인 포함) — 경고만"
+    output: "[확인 필요] 빈칸 수, 단계 간 모순 17종(범위 판정 경계 규칙과 다름·유사 실적 차이·희망일 초과·서비스 중단·심각도 누락·인프라 영향 누락·연계 대상 누락·장애 이력·취약점 공지 확인 포함) — 경고만"
   - id: REPORT
     name: 영향도 분석서
     actor: HARNESS

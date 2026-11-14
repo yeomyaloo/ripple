@@ -58,6 +58,15 @@
   },
   "scope": {
     "decision": "CHANGE",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": null,
+      "rewrite": {
+        "requirementId": "REQ-ORD-005",
+        "before": "주문 상품금액이 50,000원 이상이면 배송비를 면제하고",
+        "after": "주문 상품금액이 30,000원 이상이면 배송비를 면제하고"
+      }
+    },
     "requirementIds": [
       "REQ-ORD-005"
     ],

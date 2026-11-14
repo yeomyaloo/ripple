@@ -1,0 +1,38 @@
+{
+ "condition": "기존 규칙",
+ "sessionId": "CR-028-20261114-191525-777",
+ "crId": "CR-028",
+ "intent": {
+  "changeTypes": [
+   "NEW_FEATURE",
+   "SCREEN_CHANGE"
+  ],
+  "keywords": [
+   "탈퇴",
+   "WITHDRAWN",
+   "MemberStatus",
+   "회원 상태",
+   "개인정보",
+   "로그인",
+   "LoginService",
+   "STATUS",
+   "TB_MEMBER"
+  ],
+  "valueSet": null,
+  "newValues": [],
+  "externalSystems": [],
+  "questions": [
+   "탈퇴 시 삭제할 개인정보 범위(이름·연락처·주소 등)와 주문 이력 보관 여부"
+  ]
+ },
+ "scope": {
+  "decision": "NEW",
+  "requirementIds": [],
+  "quotes": [],
+  "rationale": "요구사항 기준선에 회원 탈퇴 처리·개인정보 삭제·탈퇴 회원 로그인 차단에 해당하는 항목이 없다. 회원 요구사항은 목록·상세·등록수정·등급 관련뿐이고(REQ-MBR-001~006), 로그인 요구사항은 5회 실패 제한과 이력 보관(REQ-LGN-001·002)뿐이다. 기준선에 없는 신규 기능이므로 NEW.",
+  "knowledgeRefs": []
+ },
+ "rejectionLog": [
+  "TRACE: [EVIDENCE_EXISTS] impacts[5] TABLE TB_MEMBER — 근거(파일:줄)가 없습니다"
+ ]
+}

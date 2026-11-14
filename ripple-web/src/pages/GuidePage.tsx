@@ -6,7 +6,7 @@ import { PHASE_HELP, actorLabel, phaseLabel } from '../words';
 const CHECK_NAME: Record<string, string> = {
   CR_TEMPLATE: '요청서 형식', SCHEMA: '답 형식', TARGET_EXISTS: '대상이 실제로 있나', EVIDENCE_EXISTS: '근거 위치를 댔나',
   EVIDENCE_VALID: '근거 위치가 맞나', CANDIDATE_COVERAGE: '빠뜨린 곳 없나', REQUIREMENT_EXISTS: '요구사항이 있나',
-  QUOTE_MATCH: '원문 그대로인가', KNOWLEDGE_QUOTE: '참고 문서 원문 그대로인가', ORDER: '순서',
+  QUOTE_MATCH: '원문 그대로인가', SCOPE_BOUNDARY: '신규/변경 경계가 맞는가', KNOWLEDGE_QUOTE: '참고 문서 원문 그대로인가', ORDER: '순서',
 };
 
 type Factor = { id: string; name: string; description?: string; score?: number; newScore?: number; alterScore?: number; steps?: { min: number; score: number }[] };

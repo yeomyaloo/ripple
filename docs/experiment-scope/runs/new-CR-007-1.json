@@ -1,0 +1,45 @@
+{
+ "condition": "경계 규칙",
+ "sessionId": "CR-007-20261114-191528-159",
+ "crId": "CR-007",
+ "intent": {
+  "changeTypes": [
+   "NEW_FEATURE",
+   "FIELD_ADD",
+   "QUERY_CHANGE",
+   "SCREEN_CHANGE"
+  ],
+  "keywords": [
+   "공지",
+   "상단 고정",
+   "Notice",
+   "TB_NOTICE",
+   "NoticeService",
+   "pinned"
+  ],
+  "valueSet": null,
+  "newValues": [],
+  "externalSystems": [],
+  "questions": [
+   "상단 고정 공지 개수 제한이 있는지",
+   "고정 해제 방법(수정 화면이 없음)"
+  ]
+ },
+ "scope": {
+  "decision": "NEW",
+  "boundary": {
+   "withinBaseline": false,
+   "newCapability": "공지에 '상단 고정' 상태를 새로 저장하고, 고정된 공지를 작성일과 무관하게 목록 맨 위에 계속 노출하는 새 동작",
+   "rewrite": null
+  },
+  "requirementIds": [
+   "REQ-NTC-001",
+   "REQ-NTC-002"
+  ],
+  "quotes": [],
+  "rationale": "기준선은 공지를 작성일 최신순으로 표시(REQ-NTC-001)하고 제목·작성자·내용만 등록(REQ-NTC-002)하도록 정할 뿐, 공지에 우선 노출 상태를 두는 개념이 없다. 고정 여부 저장 컬럼, 등록 시 체크 입력, 고정 우선 정렬이 함께 필요해 문장 하나의 값·항목 변경으로 설명되지 않는 새 동작이다. 과거 유사 사례 PCR-2025-029(공지 예약 게시: 컬럼 + 목록 조건)도 NEW_FEATURE 였다."
+ },
+ "rejectionLog": [
+  "TRACE: [TARGET_EXISTS] impacts[0] TABLE TB_NOTICE — 이미 존재하는 대상인데 newItem: true 입니다"
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "condition": "경계 규칙",
+ "sessionId": "CR-007-20261114-191856-380",
+ "crId": "CR-007",
+ "intent": {
+  "changeTypes": [
+   "NEW_FEATURE",
+   "FIELD_ADD",
+   "QUERY_CHANGE",
+   "SCREEN_CHANGE"
+  ],
+  "keywords": [
+   "공지",
+   "상단 고정",
+   "고정",
+   "Notice",
+   "TB_NOTICE",
+   "NoticeService",
+   "pinned"
+  ],
+  "questions": [
+   "고정 공지 개수 제한 및 고정 해제 방법은?"
+  ]
+ },
+ "scope": {
+  "decision": "NEW",
+  "boundary": {
+   "withinBaseline": false,
+   "newCapability": "공지 등록 시 상단 고정 여부를 정해 고정 공지를 목록 맨 위에 계속 노출하는, 기존에 없던 고정 기능",
+   "rewrite": null
+  },
+  "requirementIds": [
+   "REQ-NTC-001",
+   "REQ-NTC-002"
+  ],
+  "rationale": "기준선은 최신순 목록(REQ-NTC-001)과 제목·작성자·내용 등록(REQ-NTC-002)만 정한다. 고정 여부 입력과 고정 공지 우선 노출은 기존 기능이 하지 않던 새 동작이고 새 컬럼과 체크 입력이 필요해, 문장 하나의 값만 바꿔서는 설명되지 않는다."
+ },
+ "rejectionLog": []
+}

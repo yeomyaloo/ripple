@@ -107,6 +107,15 @@
   },
   "scope": {
     "decision": "CHANGE",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": null,
+      "rewrite": {
+        "requirementId": "REQ-INF-003",
+        "before": "데이터베이스는 MySQL 5.7 을 사용하며",
+        "after": "데이터베이스는 MySQL 8.0 을 사용하며"
+      }
+    },
     "requirementIds": [
       "REQ-INF-003"
     ],

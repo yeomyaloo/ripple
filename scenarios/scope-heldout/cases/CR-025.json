@@ -1,0 +1,12 @@
+{
+  "crId": "CR-025",
+  "title": "주문 상세 결제금액이 이상해요",
+  "requestDate": "2026-11-14",
+  "department": "고객센터팀",
+  "requester": "가상요청자",
+  "content": "쿠폰을 쓴 주문인데 주문 상세의 결제금액에 할인이 빠지지 않고 상품금액 그대로 나옵니다. 고객 문의가 들어왔어요.",
+  "reason": "고객 문의",
+  "desiredDate": "2026-11-25",
+  "urgency": "상",
+  "attachments": ""
+}

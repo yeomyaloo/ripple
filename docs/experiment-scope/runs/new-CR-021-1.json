@@ -1,0 +1,44 @@
+{
+ "condition": "경계 규칙",
+ "sessionId": "CR-021-20261114-191531-125",
+ "crId": "CR-021",
+ "intent": {
+  "changeTypes": [
+   "NEW_FEATURE",
+   "CODE_VALUE_ADD"
+  ],
+  "keywords": [
+   "포인트",
+   "결제",
+   "결제수단",
+   "PaymentMethod",
+   "PaymentService",
+   "PointService",
+   "TB_POINT_HIST",
+   "혼합결제"
+  ],
+  "valueSet": "PaymentMethod",
+  "newValues": [
+   "POINT"
+  ],
+  "questions": [
+   "포인트와 카드 혼합 결제 시 환불·취소 처리 기준",
+   "포인트 사용 한도(최소/최대)"
+  ]
+ },
+ "scope": {
+  "decision": "NEW",
+  "boundary": {
+   "withinBaseline": false,
+   "newCapability": "포인트를 결제 수단으로 사용해 주문 금액을 차감하고, 포인트와 카드를 나눠 내는 혼합 결제 흐름을 새로 만든다.",
+   "rewrite": null
+  },
+  "requirementIds": [
+   "REQ-ORD-006",
+   "REQ-PNT-001"
+  ],
+  "quotes": [],
+  "rationale": "기준선은 결제수단을 신용카드와 계좌이체로 정하고 포인트는 적립·회수만 다룬다. 포인트 사용(차감)과 분할 결제는 기존 기능에 없던 새 업무 흐름이라 코드값 하나를 더하는 수준으로 설명되지 않는다."
+ },
+ "rejectionLog": []
+}

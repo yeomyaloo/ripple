@@ -1,0 +1,51 @@
+{
+ "condition": "기존 규칙",
+ "sessionId": "CR-021-20261114-191523-992",
+ "crId": "CR-021",
+ "intent": {
+  "changeTypes": [
+   "NEW_FEATURE",
+   "CODE_VALUE_ADD"
+  ],
+  "keywords": [
+   "포인트",
+   "결제",
+   "결제수단",
+   "PaymentMethod",
+   "PointService",
+   "pointBalance",
+   "PaymentService",
+   "복합결제"
+  ],
+  "valueSet": "PaymentMethod",
+  "newValues": [
+   "POINT"
+  ],
+  "questions": [
+   "포인트 결제 취소 시 환불·복원 규칙",
+   "포인트 사용 한도·최소 단위"
+  ]
+ },
+ "scope": {
+  "decision": "CHANGE",
+  "requirementIds": [
+   "REQ-ORD-006"
+  ],
+  "quotes": [
+   {
+    "requirementId": "REQ-ORD-006",
+    "text": "결제수단은 신용카드와 계좌이체를 지원한다."
+   }
+  ],
+  "rationale": "기준선은 결제수단을 신용카드와 계좌이체로 한정한다. 포인트 결제(및 포인트+카드 분할결제)는 이 기준선 내용을 바꾸는 요청이므로 변경으로 보고 공수를 산정해 별도 협의한다.",
+  "knowledgeRefs": [
+   {
+    "docId": "CON-MAINT-2025",
+    "evidence": "knowledge/contracts/CON-MAINT-2025.md:17",
+    "quote": "① 기준선 요구사항의 내용을 바꾸는 요청은 변경으로 보고, 소요 공수를 산정하여 별도 협의한다.",
+    "use": "기준선 변경은 별도 협의"
+   }
+  ]
+ },
+ "rejectionLog": []
+}

@@ -245,6 +245,7 @@ public final class DashboardServer {
         GATES.put("CANDIDATE_COVERAGE", "리플이 찾은 '꼭 고쳐야 할 곳'을 AI 가 빠뜨리지 않았는지 (빼려면 이유 필요)");
         GATES.put("REQUIREMENT_EXISTS", "근거로 든 요구사항 번호가 계약 문서에 실제로 있는지");
         GATES.put("QUOTE_MATCH", "요구사항 문장을 원문 그대로 인용했는지 (무상·변경 판정은 인용 필수)");
+        GATES.put("SCOPE_BOUNDARY", "신규/변경 경계 — 세 질문(기준선이 요구하는 일인가·새 동작인가·값만 바꾸면 되나)의 답과 판정이 맞는지, 앞 단계와 어긋나지 않는지");
         GATES.put("KNOWLEDGE_QUOTE", "계약서·회의록·과거 CR 을 인용했다면 승인된 문서의 원문과 똑같은지");
         GATES.put("ORDER", "단계 순서 — 지금 단계만 진행 가능, 리플 계산 단계는 AI 가 대신할 수 없음");
     }

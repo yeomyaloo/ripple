@@ -1,0 +1,47 @@
+{
+ "condition": "기존 규칙",
+ "sessionId": "CR-026-20261114-191520-723",
+ "crId": "CR-026",
+ "intent": {
+  "changeTypes": [
+   "QUERY_CHANGE",
+   "SCREEN_CHANGE"
+  ],
+  "keywords": [
+   "통계",
+   "매출",
+   "일별",
+   "30일",
+   "90일",
+   "StatMapper",
+   "selectDailySales",
+   "dailySales",
+   "LIMIT"
+  ],
+  "questions": [
+   "90일 조회 시 성능(INC-2026-010 응답 지연 이력) 확인 필요"
+  ]
+ },
+ "scope": {
+  "decision": "CHANGE",
+  "requirementIds": [
+   "REQ-STA-002"
+  ],
+  "quotes": [
+   {
+    "requirementId": "REQ-STA-002",
+    "text": "최근 30일의 일별 주문 건수와 매출 금액을 표시한다."
+   }
+  ],
+  "rationale": "기준선 REQ-STA-002 가 30일 표시로 정해져 있어, 90일로 늘리는 것은 기준선 요구사항의 내용 변경이다. 결함이 아니므로 계약상 변경으로 보고 공수 산정 후 별도 협의한다.",
+  "knowledgeRefs": [
+   {
+    "docId": "CON-MAINT-2025",
+    "evidence": "knowledge/contracts/CON-MAINT-2025.md:17",
+    "quote": "① 기준선 요구사항의 내용을 바꾸는 요청은 변경으로 보고, 소요 공수를 산정하여 별도 협의한다.",
+    "use": "기준선 내용 변경은 유상 협의"
+   }
+  ]
+ },
+ "rejectionLog": []
+}

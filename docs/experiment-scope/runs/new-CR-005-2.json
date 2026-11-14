@@ -1,0 +1,52 @@
+{
+ "condition": "경계 규칙",
+ "sessionId": "CR-005-20261114-191527-701",
+ "crId": "CR-005",
+ "intent": {
+  "changeTypes": [
+   "CODE_VALUE_ADD",
+   "EXTERNAL_INTEGRATION"
+  ],
+  "keywords": [
+   "결제수단",
+   "카카오페이",
+   "간편결제",
+   "PaymentMethod",
+   "PaymentGateway",
+   "PaymentService",
+   "CancelService",
+   "취소",
+   "환불"
+  ],
+  "valueSet": "PaymentMethod",
+  "newValues": [
+   "KAKAO_PAY"
+  ],
+  "externalSystems": [
+   "카카오페이 결제대행사"
+  ],
+  "questions": [
+   "결제 대행사 계약이 진행 중인데 테스트 환경 일정은 언제인가",
+   "부분 취소 규격이 기존과 다른지 확인 필요"
+  ]
+ },
+ "scope": {
+  "decision": "NEW",
+  "boundary": {
+   "withinBaseline": false,
+   "newCapability": "카카오페이라는 새 결제 대행 채널과 새로 연동해 승인·취소·환불을 처리한다",
+   "rewrite": null
+  },
+  "requirementIds": [
+   "REQ-ORD-006"
+  ],
+  "quotes": [
+   {
+    "requirementId": "REQ-ORD-006",
+    "text": "결제수단은 신용카드와 계좌이체를 지원한다."
+   }
+  ],
+  "rationale": "기준선은 신용카드와 계좌이체만 지원한다. 카카오페이는 기존 결제 대행사 연계에 없는 새 외부 연계(새 대행사 계약·새 승인/취소 규격)가 필요해 값 하나만 바꿔서는 설명되지 않는다. 과거 네이버페이 연동도 외부 연계가 함께 필요했다."
+ },
+ "rejectionLog": []
+}

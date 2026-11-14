@@ -44,6 +44,15 @@
   },
   "scope": {
     "decision": "CHANGE",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": null,
+      "rewrite": {
+        "requirementId": "REQ-ORD-004",
+        "before": "주문 후 7일 이내이며 배송이 시작되지 않은 주문은 취소할 수 있다.",
+        "after": "주문 후 14일 이내이며 배송이 시작되지 않은 주문은 취소할 수 있다."
+      }
+    },
     "requirementIds": [
       "REQ-ORD-004"
     ],

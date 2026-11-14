@@ -1,0 +1,12 @@
+{
+  "crId": "CR-026",
+  "title": "매출 통계를 90일까지 보고 싶어요",
+  "requestDate": "2026-11-14",
+  "department": "경영지원팀",
+  "requester": "가상요청자",
+  "content": "일별 매출 통계가 최근 30일만 나와서 분기 비교가 안 됩니다. 90일까지 볼 수 있게 해 주세요.",
+  "reason": "분기 실적 비교",
+  "desiredDate": "2026-12-31",
+  "urgency": "하",
+  "attachments": ""
+}

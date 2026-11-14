@@ -1,0 +1,12 @@
+{
+  "crId": "CR-022",
+  "title": "쿠폰 목록에 사용 횟수도 보여 주세요",
+  "requestDate": "2026-11-14",
+  "department": "마케팅팀",
+  "requester": "가상요청자",
+  "content": "쿠폰별로 지금까지 몇 번 쓰였는지 쿠폰 목록에서 바로 보고 싶습니다.",
+  "reason": "쿠폰 효과 확인",
+  "desiredDate": "2026-12-31",
+  "urgency": "하",
+  "attachments": ""
+}

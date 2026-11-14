@@ -1,0 +1,45 @@
+{
+ "condition": "경계 규칙",
+ "sessionId": "CR-026-20261114-191521-278",
+ "crId": "CR-026",
+ "intent": {
+  "changeTypes": [
+   "QUERY_CHANGE",
+   "SCREEN_CHANGE"
+  ],
+  "keywords": [
+   "통계",
+   "일별 매출",
+   "30일",
+   "90일",
+   "StatMapper",
+   "selectDailySales",
+   "dailySales",
+   "SCR-STA-001"
+  ],
+  "questions": []
+ },
+ "scope": {
+  "decision": "CHANGE",
+  "boundary": {
+   "withinBaseline": false,
+   "newCapability": null,
+   "rewrite": {
+    "requirementId": "REQ-STA-002",
+    "before": "최근 30일의 일별 주문 건수와 매출 금액을 표시한다.",
+    "after": "최근 90일의 일별 주문 건수와 매출 금액을 표시한다."
+   }
+  },
+  "requirementIds": [
+   "REQ-STA-002"
+  ],
+  "quotes": [
+   {
+    "requirementId": "REQ-STA-002",
+    "text": "최근 30일의 일별 주문 건수와 매출 금액을 표시한다."
+   }
+  ],
+  "rationale": "기존 일별 매출 표시 기능의 조회 기간 값만 30일에서 90일로 바뀌므로 기준선 문장 하나의 값 변경이다. 새 기능은 없다."
+ },
+ "rejectionLog": []
+}

@@ -67,6 +67,11 @@
   },
   "scope": {
     "decision": "NEW",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": "공지를 상단에 고정하고 고정 공지를 먼저 보여 주는 동작은 기존 공지 기능이 하지 않던 것",
+      "rewrite": null
+    },
     "requirementIds": [],
     "quotes": [],
     "rationale": "REQ-NTC-001 은 최신순 정렬만 정의 — 고정 기능은 기준선에 없음"

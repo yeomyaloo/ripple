@@ -1,0 +1,12 @@
+{
+  "crId": "CR-024",
+  "title": "공지에 파일을 첨부하고 싶어요",
+  "requestDate": "2026-11-14",
+  "department": "운영팀",
+  "requester": "가상요청자",
+  "content": "공지를 올릴 때 PDF 나 이미지 파일을 같이 올리고, 고객이 내려받을 수 있게 해 주세요.",
+  "reason": "안내 자료 배포",
+  "desiredDate": "2027-01-15",
+  "urgency": "하",
+  "attachments": ""
+}

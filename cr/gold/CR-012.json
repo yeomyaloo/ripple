@@ -53,6 +53,15 @@
   },
   "scope": {
     "decision": "CHANGE",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": null,
+      "rewrite": {
+        "requirementId": "REQ-DLV-001",
+        "before": "관리자는 배송 상태별로 배송 목록을 조회할 수 있다.",
+        "after": "관리자는 배송 상태별로 배송 목록을 조회할 수 있으며, 목록에 주문자 이름과 주문일을 표시한다."
+      }
+    },
     "requirementIds": [
       "REQ-DLV-001"
     ],

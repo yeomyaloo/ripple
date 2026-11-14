@@ -1,0 +1,45 @@
+{
+ "condition": "기존 규칙",
+ "sessionId": "CR-022-20261114-191523-317",
+ "crId": "CR-022",
+ "intent": {
+  "changeTypes": [
+   "SCREEN_CHANGE",
+   "QUERY_CHANGE"
+  ],
+  "keywords": [
+   "쿠폰",
+   "사용 횟수",
+   "CouponService",
+   "TB_COUPON",
+   "TB_COUPON_USE",
+   "SCR-CPN-001",
+   "coupon"
+  ],
+  "questions": [
+   "사용 횟수 집계 기준(전체 회원 누적) 확인 필요"
+  ]
+ },
+ "scope": {
+  "decision": "CHANGE",
+  "requirementIds": [
+   "REQ-CPN-001"
+  ],
+  "quotes": [
+   {
+    "requirementId": "REQ-CPN-001",
+    "text": "관리자는 쿠폰 코드, 할인율, 최대 할인 금액, 만료일, 재사용 여부를 조회할 수 있다."
+   }
+  ],
+  "rationale": "REQ-CPN-001 은 쿠폰 조회 항목을 코드·할인율·최대 할인 금액·만료일·재사용 여부로 정해 두었고 사용 횟수는 없다. 현재 화면은 기준선대로 동작하므로 결함이 아니며, 조회 항목을 늘리는 것은 기준선 요구사항의 내용 변경이다. 새 기능이 아니라 기존 쿠폰 조회 요구사항의 확장이라 NEW 가 아닌 CHANGE 로 본다.",
+  "knowledgeRefs": [
+   {
+    "docId": "CON-MAINT-2025",
+    "evidence": "knowledge/contracts/CON-MAINT-2025.md:17",
+    "quote": "① 기준선 요구사항의 내용을 바꾸는 요청은 변경으로 보고, 소요 공수를 산정하여 별도 협의한다.",
+    "use": "기준선 요구사항 내용 변경은 별도 협의"
+   }
+  ]
+ },
+ "rejectionLog": []
+}

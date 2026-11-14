@@ -1,0 +1,44 @@
+{
+ "condition": "기존 규칙",
+ "sessionId": "CR-023-20261114-191522-055",
+ "crId": "CR-023",
+ "intent": {
+  "changeTypes": [
+   "POLICY_VALUE_CHANGE"
+  ],
+  "keywords": [
+   "로그인",
+   "잠금",
+   "MAX_FAIL_COUNT",
+   "LoginService",
+   "SCR-LGN-001",
+   "5회",
+   "10회"
+  ],
+  "policyConstant": "MAX_FAIL_COUNT",
+  "newPolicyValue": "10",
+  "questions": []
+ },
+ "scope": {
+  "decision": "CHANGE",
+  "requirementIds": [
+   "REQ-LGN-001"
+  ],
+  "quotes": [
+   {
+    "requirementId": "REQ-LGN-001",
+    "text": "비밀번호 5회 연속 실패 시 30분간 로그인을 제한한다."
+   }
+  ],
+  "rationale": "기준선은 5회 실패 시 잠금인데 요청은 10회로 늘리는 것으로, 결함이 아니라 기준선 요구사항 내용 변경이다. 계약상 유상 협의 대상.",
+  "knowledgeRefs": [
+   {
+    "docId": "CON-MAINT-2025",
+    "evidence": "knowledge/contracts/CON-MAINT-2025.md:17",
+    "quote": "① 기준선 요구사항의 내용을 바꾸는 요청은 변경으로 보고, 소요 공수를 산정하여 별도 협의한다.",
+    "use": "기준선 내용 변경은 유상 협의"
+   }
+  ]
+ },
+ "rejectionLog": []
+}

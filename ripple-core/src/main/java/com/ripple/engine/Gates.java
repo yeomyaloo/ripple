@@ -18,7 +18,7 @@ import java.util.Set;
 
 /**
  * 단계별 게이트 — 프롬프트 당부가 아니라 코드 검사로 강제한다.
- * SCHEMA, INFRA_REF, TARGET_EXISTS, EVIDENCE_EXISTS, EVIDENCE_VALID, CANDIDATE_COVERAGE, REQUIREMENT_EXISTS, QUOTE_MATCH, KNOWLEDGE_QUOTE.
+ * SCHEMA, INFRA_REF, TARGET_EXISTS, EVIDENCE_EXISTS, EVIDENCE_VALID, CANDIDATE_COVERAGE, REQUIREMENT_EXISTS, QUOTE_MATCH, SCOPE_BOUNDARY, KNOWLEDGE_QUOTE.
  * 인프라 영향(SERVER·COMPONENT·NETWORK)은 운영 환경 구성 목록으로 실존을, sample-infra 기준 '파일:줄'로 근거를 검사한다.
  */
 public final class Gates {
@@ -71,6 +71,9 @@ public final class Gates {
         }
         if ("SCOPE".equals(phase)) {
             checkScope(payload, gates, errors);
+            if (gates.contains("SCOPE_BOUNDARY")) {
+                checkBoundary(payload, s, errors);
+            }
         }
         if (gates.contains("KNOWLEDGE_QUOTE") && payload.path("knowledgeRefs").size() > 0) {
             int i = 0;
@@ -214,6 +217,101 @@ public final class Gates {
         if (("IN_SCOPE".equals(decision) || "CHANGE".equals(decision)) && quotes == 0) {
             errors.add("[QUOTE_MATCH] " + decision + " 판정은 근거 요구사항 원문 인용이 1건 이상 필요합니다");
         }
+    }
+
+    /**
+     * 신규/변경 경계 — AI 가 세 질문에 답한 내용(boundary)과 판정이 맞는지, 앞 단계(의도 해석)와 어긋나지 않는지 본다.
+     * ① 기준선이 이미 요구하는 일(결함 수정·정해진 운영 작업)인가 → IN_SCOPE
+     * ② 기존 기능이 하지 않던 새 동작·새 업무 흐름·새 외부 연계가 필요한가 → NEW
+     * ③ 기준선 문장 하나의 값·항목만 바꿔 쓰면 요청을 다 설명할 수 있는가 → CHANGE
+     * 규칙과 다르게 판정하려면 override 에 사유를 적는다 (정합성 점검 C17 로 담당자 확인 대상이 된다).
+     */
+    private void checkBoundary(JsonNode p, Session s, List<String> errors) {
+        String decision = Json.text(p, "decision");
+        JsonNode b = p.path("boundary");
+        if (b.isMissingNode() || b.isNull()) {
+            return;   // 형식 검사(SCHEMA)가 먼저 잡는다
+        }
+        boolean within = b.path("withinBaseline").asBoolean(false);
+        String newCap = Json.text(b, "newCapability");
+        boolean hasNew = newCap != null && !newCap.isBlank();
+        JsonNode rw = b.path("rewrite");
+        boolean hasRewrite = rw.isObject();
+        String override = Json.text(b, "override");
+        boolean overridden = override != null && override.strip().length() >= 10;
+
+        if (hasRewrite) {   // ③ 고쳐 쓴 문장은 실제 기준선 문장에서 출발해야 한다
+            String rid = Json.text(rw, "requirementId");
+            String before = Json.text(rw, "before");
+            String after = Json.text(rw, "after");
+            ArtifactIndex.Requirement r = index.requirements.get(rid);
+            if (r == null) {
+                errors.add("[SCOPE_BOUNDARY] boundary.rewrite 의 요구사항이 기준선에 없습니다: " + rid);
+            } else if (before == null || norm(before).length() < 5 || !norm(r.text()).contains(norm(before))) {
+                errors.add("[SCOPE_BOUNDARY] boundary.rewrite.before 는 " + rid + " 원문 그대로여야 합니다 — 원문: \"" + r.text() + "\"");
+            }
+            if (after == null || norm(after).equals(norm(before))) {
+                errors.add("[SCOPE_BOUNDARY] boundary.rewrite.after 에 값·항목을 바꾼 문장을 적어 주세요");
+            }
+        }
+
+        // 앞 단계(의도 해석)와의 일관성 — AI 가 스스로 '신규 기능'·'새 외부 연계'라고 한 것을 판정에서 뒤집지 않게
+        List<String> types = s == null || s.intent == null ? List.of() : Json.strings(s.intent, "changeTypes");
+        List<String> newPartners = s == null || s.intent == null ? List.of() : newExternalSystems(Json.strings(s.intent, "externalSystems"));
+        boolean intentNew = types.contains("NEW_FEATURE") || types.contains("EXTERNAL_INTEGRATION") && !newPartners.isEmpty();
+        if (intentNew && !hasNew && !overridden) {
+            errors.add("[SCOPE_BOUNDARY] 의도 해석에서 " + (types.contains("NEW_FEATURE") ? "'신규 기능(NEW_FEATURE)'" : "기존 연계에 없는 외부 연계 " + newPartners)
+                    + " 이라고 했는데 boundary.newCapability 가 비어 있습니다. 새로 필요한 동작·연계를 한 문장으로 적고 NEW 로 판정하세요"
+                    + " (기존 연계 대상: " + partners() + "). 그래도 다르게 판정해야 하면 boundary.override 에 사유를 적으세요");
+        }
+
+        String expected = within ? "IN_SCOPE" : hasNew ? "NEW" : hasRewrite ? "CHANGE" : null;
+        if (expected == null) {
+            errors.add("[SCOPE_BOUNDARY] 세 질문 중 하나에는 답해야 합니다 — withinBaseline: true(기준선이 이미 요구하는 일), "
+                    + "newCapability(새 동작·흐름·연계), rewrite(기준선 문장의 값·항목만 바꾼 문장)");
+            return;
+        }
+        if (!expected.equals(decision) && !overridden) {
+            String why = switch (expected) {
+                case "IN_SCOPE" -> "기준선이 이미 요구하는 일(withinBaseline: true)이면 IN_SCOPE 입니다";
+                case "NEW" -> "기존 기능이 하지 않던 새 동작·연계(\"" + newCap + "\")가 필요하면, 관련 요구사항이 있어도 NEW 입니다";
+                default -> "기준선 문장의 값·항목만 바꾸면 되는 요청(rewrite)이면 CHANGE 입니다";
+            };
+            errors.add("[SCOPE_BOUNDARY] 판정 " + decision + " 이 경계 규칙과 다릅니다 — " + why
+                    + ". 규칙과 다르게 판정해야 한다면 boundary.override 에 사유를 적으세요 (담당자 확인 대상이 됩니다)");
+        }
+    }
+
+    /** 인터페이스 정의서의 상대 시스템에 없는 외부 연계 대상 (새 연계). */
+    List<String> newExternalSystems(List<String> names) {
+        List<String> known = new ArrayList<>();
+        for (ArtifactIndex.Interface f : index.interfaces.values()) {
+            known.add(key(f.partner()));
+            known.add(key(f.partner().replaceAll("\\(.*?\\)", "")));
+            known.add(key(f.name()));
+        }
+        List<String> out = new ArrayList<>();
+        for (String n : names) {
+            String k = key(n);
+            if (k.isEmpty()) {
+                continue;
+            }
+            boolean match = known.stream().anyMatch(x -> !x.isEmpty() && (k.contains(x) || x.contains(k)));
+            if (!match) {
+                out.add(n);
+            }
+        }
+        return out;
+    }
+
+    private String partners() {
+        java.util.LinkedHashSet<String> p = new java.util.LinkedHashSet<>();
+        index.interfaces.values().forEach(f -> p.add(f.partner()));
+        return p.toString();
+    }
+
+    private static String key(String s) {
+        return s == null ? "" : s.toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s()·,./-]", "");
     }
 
     private static String norm(String s) {

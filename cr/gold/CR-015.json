@@ -86,6 +86,15 @@
   },
   "scope": {
     "decision": "CHANGE",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": null,
+      "rewrite": {
+        "requirementId": "REQ-MBR-005",
+        "before": "100만원 이상은 골드로 한다.",
+        "after": "150만원 이상은 골드로 한다."
+      }
+    },
     "requirementIds": [
       "REQ-MBR-005",
       "REQ-MBR-002"

@@ -1,0 +1,44 @@
+{
+ "condition": "경계 규칙",
+ "sessionId": "CR-023-20261114-191518-471",
+ "crId": "CR-023",
+ "intent": {
+  "changeTypes": [
+   "POLICY_VALUE_CHANGE"
+  ],
+  "keywords": [
+   "로그인",
+   "잠금",
+   "실패",
+   "MAX_FAIL_COUNT",
+   "LoginService",
+   "SCR-LGN-001"
+  ],
+  "policyConstant": "MAX_FAIL_COUNT",
+  "newPolicyValue": "10",
+  "questions": []
+ },
+ "scope": {
+  "decision": "CHANGE",
+  "boundary": {
+   "withinBaseline": false,
+   "newCapability": null,
+   "rewrite": {
+    "requirementId": "REQ-LGN-001",
+    "before": "비밀번호 5회 연속 실패 시 30분간 로그인을 제한한다.",
+    "after": "비밀번호 10회 연속 실패 시 30분간 로그인을 제한한다."
+   }
+  },
+  "requirementIds": [
+   "REQ-LGN-001"
+  ],
+  "quotes": [
+   {
+    "requirementId": "REQ-LGN-001",
+    "text": "비밀번호 5회 연속 실패 시 30분간 로그인을 제한한다."
+   }
+  ],
+  "rationale": "기준선 REQ-LGN-001 의 횟수 값만 5에서 10으로 바꾸는 요청이며 새 기능은 없다. 기준선 내용을 바꾸는 요청이므로 변경."
+ },
+ "rejectionLog": []
+}

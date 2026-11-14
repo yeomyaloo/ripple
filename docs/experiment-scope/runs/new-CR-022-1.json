@@ -1,0 +1,44 @@
+{
+ "condition": "경계 규칙",
+ "sessionId": "CR-022-20261114-191530-370",
+ "crId": "CR-022",
+ "intent": {
+  "changeTypes": [
+   "SCREEN_CHANGE",
+   "QUERY_CHANGE"
+  ],
+  "keywords": [
+   "쿠폰",
+   "사용 횟수",
+   "CouponService",
+   "TB_COUPON",
+   "TB_COUPON_USE",
+   "SCR-CPN-001",
+   "countUse"
+  ],
+  "questions": []
+ },
+ "scope": {
+  "decision": "CHANGE",
+  "boundary": {
+   "withinBaseline": false,
+   "newCapability": null,
+   "rewrite": {
+    "requirementId": "REQ-CPN-001",
+    "before": "관리자는 쿠폰 코드, 할인율, 최대 할인 금액, 만료일, 재사용 여부를 조회할 수 있다.",
+    "after": "관리자는 쿠폰 코드, 할인율, 최대 할인 금액, 만료일, 재사용 여부, 사용 횟수를 조회할 수 있다."
+   }
+  },
+  "requirementIds": [
+   "REQ-CPN-001"
+  ],
+  "quotes": [
+   {
+    "requirementId": "REQ-CPN-001",
+    "text": "관리자는 쿠폰 코드, 할인율, 최대 할인 금액, 만료일, 재사용 여부를 조회할 수 있다."
+   }
+  ],
+  "rationale": "쿠폰 목록 조회 항목에 사용 횟수가 한 항목 늘어나는 것이며, 새 동작이나 새 연계는 없다. 기존 사용 이력 테이블을 집계해 보여 주기만 한다."
+ },
+ "rejectionLog": []
+}

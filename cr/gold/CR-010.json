@@ -30,6 +30,15 @@
   },
   "scope": {
     "decision": "CHANGE",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": null,
+      "rewrite": {
+        "requirementId": "REQ-LGN-002",
+        "before": "로그인 이력은 90일간 보관 후 삭제한다.",
+        "after": "로그인 이력은 180일간 보관 후 삭제한다."
+      }
+    },
     "requirementIds": [
       "REQ-LGN-002"
     ],

@@ -8,7 +8,8 @@ import com.ripple.util.Json;
 import java.util.List;
 
 /**
- * 정합성 점검(COHERENCE) — 단계 간 모순 16종과 [확인 필요] 빈칸 수. 거부하지 않고 경고만 한다.
+ * 정합성 점검(COHERENCE) — 단계 간 모순 17종과 [확인 필요] 빈칸 수. 거부하지 않고 경고만 한다.
+ * C17 은 범위 판정이 신규/변경 경계 규칙과 다를 때(override 사유를 적은 경우) — 담당자 확인 대상.
  * C14~C16 은 현장 문서: 외부 연계 영향인데 연계 대상 없음, 같은 곳 1·2등급 장애 이력, 확인 안 되는 취약점 공지.
  * C10~C13 은 일정·인프라: 희망 완료일 초과, 운영 서비스 중단, 보안 심각도 누락, 인프라 유형인데 인프라 영향 없음.
  */
@@ -40,6 +41,10 @@ public final class CoherenceChecker {
         }
         if ("IN_SCOPE".equals(decision) && types.contains("NEW_FEATURE")) {
             warn(warnings, "C1", "범위 내 판정인데 변경유형에 신규 기능이 있습니다");
+        }
+        String override = Json.text(s.scope.path("boundary"), "override");
+        if (override != null && !override.isBlank()) {
+            warn(warnings, "C17", "범위 판정(" + decision + ")이 신규/변경 경계 규칙과 다릅니다 — 사유: " + override + " · 담당자가 확인해 확정하세요");
         }
         if (types.contains("DEFECT_FIX") && !"IN_SCOPE".equals(decision)) {
             warn(warnings, "C2", "결함 수정인데 유상(" + decision + ") 판정입니다");

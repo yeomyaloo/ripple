@@ -1,0 +1,222 @@
+[
+ {
+  "cond": "old",
+  "run": "CR-021-1",
+  "decision": "CHANGE",
+  "gold": "NEW",
+  "ok": false,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "old",
+  "run": "CR-022-1",
+  "decision": "CHANGE",
+  "gold": "CHANGE",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "old",
+  "run": "CR-023-1",
+  "decision": "CHANGE",
+  "gold": "CHANGE",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "old",
+  "run": "CR-024-1",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "old",
+  "run": "CR-025-1",
+  "decision": "IN_SCOPE",
+  "gold": "IN_SCOPE",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "old",
+  "run": "CR-026-1",
+  "decision": "CHANGE",
+  "gold": "CHANGE",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "old",
+  "run": "CR-027-1",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "old",
+  "run": "CR-028-1",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-005-1",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-005-2",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-005-3",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-007-1",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-007-2",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-007-3",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-021-1",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-022-1",
+  "decision": "CHANGE",
+  "gold": "CHANGE",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-023-1",
+  "decision": "CHANGE",
+  "gold": "CHANGE",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-024-1",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-025-1",
+  "decision": "IN_SCOPE",
+  "gold": "IN_SCOPE",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-026-1",
+  "decision": "CHANGE",
+  "gold": "CHANGE",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-027-1",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ },
+ {
+  "cond": "new",
+  "run": "CR-028-1",
+  "decision": "NEW",
+  "gold": "NEW",
+  "ok": true,
+  "scopeRejections": 0,
+  "boundaryRejections": 0,
+  "override": null
+ }
+]

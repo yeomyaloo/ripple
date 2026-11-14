@@ -43,7 +43,9 @@ public final class SchemaValidator {
         if (v.isObject()) {
             for (JsonNode req : schema.path("required")) {
                 JsonNode f = v.get(req.asText());
-                if (f == null || f.isNull()) {
+                // null 을 허용하는 항목(type 에 "null" 포함)은 값이 null 이어도 '적은 것'으로 본다 — 예: 해당 없음을 명시
+                boolean nullAllowed = schema.path("properties").path(req.asText()).path("type").toString().contains("\"null\"");
+                if (f == null || f.isNull() && !nullAllowed) {
                     errors.add("[SCHEMA] " + path + "." + req.asText() + " 필수 항목이 없습니다");
                 }
             }

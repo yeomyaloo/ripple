@@ -1,0 +1,12 @@
+{
+  "crId": "CR-023",
+  "title": "로그인 실패 제한을 10회로 늘려 주세요",
+  "requestDate": "2026-11-14",
+  "department": "운영팀",
+  "requester": "가상요청자",
+  "content": "비밀번호를 5번 틀리면 잠기는데 고객 불만이 많습니다. 10번까지 허용해 주세요.",
+  "reason": "고객 불편",
+  "desiredDate": "2026-12-15",
+  "urgency": "중",
+  "attachments": ""
+}

@@ -108,6 +108,15 @@
   },
   "scope": {
     "decision": "CHANGE",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": null,
+      "rewrite": {
+        "requirementId": "REQ-MBR-004",
+        "before": "회원 등급은 브론즈, 실버, 골드 3단계로 운영한다.",
+        "after": "회원 등급은 브론즈, 실버, 골드, VIP 4단계로 운영한다."
+      }
+    },
     "requirementIds": [
       "REQ-MBR-004",
       "REQ-MBR-005",

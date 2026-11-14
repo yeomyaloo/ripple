@@ -47,6 +47,15 @@
   },
   "scope": {
     "decision": "CHANGE",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": null,
+      "rewrite": {
+        "requirementId": "REQ-MBR-001",
+        "before": "이름·아이디, 등급, 상태 조건으로 검색",
+        "after": "이름·아이디, 연락처, 등급, 상태 조건으로 검색"
+      }
+    },
     "requirementIds": [
       "REQ-MBR-001"
     ],

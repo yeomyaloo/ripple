@@ -1,0 +1,36 @@
+{
+ "condition": "경계 규칙",
+ "sessionId": "CR-007-20261114-191843-507",
+ "crId": "CR-007",
+ "intent": {
+  "changeTypes": [
+   "FIELD_ADD",
+   "QUERY_CHANGE",
+   "SCREEN_CHANGE"
+  ],
+  "keywords": [
+   "공지",
+   "Notice",
+   "TB_NOTICE",
+   "NoticeService",
+   "상단 고정",
+   "pinned"
+  ],
+  "questions": []
+ },
+ "scope": {
+  "decision": "NEW",
+  "boundary": {
+   "withinBaseline": false,
+   "newCapability": "관리자가 공지를 등록할 때 상단 고정을 지정하면 그 공지가 목록 맨 위에 계속 노출되는, 기존 공지 기능에 없던 고정 지정 동작을 추가한다.",
+   "rewrite": null
+  },
+  "requirementIds": [
+   "REQ-NTC-001",
+   "REQ-NTC-002"
+  ],
+  "quotes": [],
+  "rationale": "기준선은 작성일 최신순 목록과 제목·작성자·내용 등록만 정하고 있어 공지를 고정하는 개념이 없다. 상단 고정은 값 하나를 바꾸는 것이 아니라 고정 지정 입력과 고정 우선 노출이라는 새 동작을 더하므로 신규로 본다."
+ },
+ "rejectionLog": []
+}

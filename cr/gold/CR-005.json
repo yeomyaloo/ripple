@@ -81,6 +81,11 @@
   },
   "scope": {
     "decision": "NEW",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": "기존 연계(결제대행사 카드 승인)에 없는 카카오페이 결제 연동과 그 취소·환불 연동이 새로 필요함",
+      "rewrite": null
+    },
     "requirementIds": [],
     "quotes": [],
     "rationale": "REQ-ORD-006 은 신용카드·계좌이체만 정의 — 신규 결제수단 연동은 신규 개발"

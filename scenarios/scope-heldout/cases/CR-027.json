@@ -1,0 +1,12 @@
+{
+  "crId": "CR-027",
+  "title": "다른 택배사 배송 조회도 되게 해 주세요",
+  "requestDate": "2026-11-14",
+  "department": "물류팀",
+  "requester": "가상요청자",
+  "content": "다음 달부터 택배사를 한 곳 더 씁니다. 새 택배사로 보낸 주문도 배송 조회가 되게 연동해 주세요.",
+  "reason": "택배사 추가 계약",
+  "desiredDate": "2027-01-31",
+  "urgency": "중",
+  "attachments": ""
+}

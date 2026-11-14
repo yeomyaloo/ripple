@@ -93,6 +93,11 @@
   },
   "scope": {
     "decision": "NEW",
+    "boundary": {
+      "withinBaseline": false,
+      "newCapability": "주문을 정해진 주기로 자동 반복하는 정기배송(구독) 업무 흐름이 새로 필요함",
+      "rewrite": null
+    },
     "requirementIds": [],
     "quotes": [],
     "rationale": "기준선에 정기배송·구독 관련 요구사항 없음 — 신규 기능"
