@@ -1,0 +1,12 @@
+{
+  "crId": "CR-101",
+  "title": "반려동물 몸무게를 기록하고 싶어요",
+  "requestDate": "2026-11-14",
+  "department": "운영팀",
+  "requester": "가상요청자",
+  "content": "반려동물 등록·수정할 때 몸무게(kg)를 입력하고, 소유자 상세 화면의 반려동물 정보에도 보여 주세요.",
+  "reason": "진료 기록 관리",
+  "desiredDate": "2026-12-31",
+  "urgency": "중",
+  "attachments": ""
+}

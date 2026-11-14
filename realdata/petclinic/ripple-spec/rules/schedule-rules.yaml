@@ -1,0 +1,19 @@
+# 작업 일정 규칙 — 공수(MD)·점검 시간·변경관리위원회·변경 동결로 완료 예정일을 계산한다 (가정치).
+# 점검 시간·동결 기간은 운영 환경 목록(sample-infra/inventory.yaml 의 maintenance)을 따른다.
+# 영업일 = 월~금. 시작일 = CR 요청일. 같은 CR 이면 같은 일정이 나온다(결정론).
+# 희망 완료일은 '운영 반영일'과 비교한다 (안정화 관찰은 반영 뒤 이어지는 기간).
+version: "1.0"
+team:                     # 동시에 투입되는 인원 (가정치) — 기간(일) = 역할 공수 ÷ 인원, 올림
+  DEV: 2
+  QA: 1
+  INFRA: 1
+  PM: 1
+steps:
+  plan: {name: 분석·작업 계획, days: [1, 2]}
+  provisioning: {name: 서버 자원 준비, days: [5, 10]}   # 서버 신규(증설)일 때만 — 가상머신·OS 구독 발주
+  emergencyParallel: true                               # 긴급 변경은 수정·검증 적용·시험을 겹쳐 진행 (가장 긴 단계 기간)
+  stabilize: {name: 운영 반영 후 안정화 관찰, days: {LOW: 1, MEDIUM: 3, HIGH: 5}}
+# 운영 반영 방식
+release:
+  app: 운영 반영은 정기 점검 시간에 WAS 를 한 대씩 재기동 (이중화 → 서비스 중단 없음)
+  emergency: [CRITICAL, HIGH]     # 이 심각도의 보안 조치는 긴급 변경 (위원회 대기 없이 평일 야간 작업)

@@ -1,0 +1,8 @@
+# API 모드 설정 — 키는 환경변수 ANTHROPIC_API_KEY 로만 받는다(파일 저장 금지).
+version: "1.0"
+endpoint: https://api.anthropic.com/v1/messages
+anthropicVersion: "2023-06-01"
+model: claude-sonnet-4-5
+maxTokens: 4096
+maxTurns: 40
+temperature: 0

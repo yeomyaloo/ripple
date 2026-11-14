@@ -1,0 +1,41 @@
+# Ripple 스펙 매니페스트 — 자동 생성(`ripple manifest --write`). 손으로 고치지 마세요.
+# 모든 모드(채팅·API·CLI)는 이 지문(specHash)을 세션·지표에 기록해 같은 스펙으로 동작했음을 증명한다.
+protocolVersion: "1.0"
+supportedProtocols: ["1.0"]
+name: ripple-spec
+specHash: "1761c15b77d48200"
+files:
+  - path: api.yaml
+    sha256: b47c2e3bfd7f5312f0a10ad873d14ae65a44c19b61fcfebda49c6cc4fed3d7b2
+  - path: cr-template.yaml
+    sha256: f2645d165d2413538093191231ff8b7977a40df5155340c3b14f2fceb61c360d
+  - path: knowledge-schema.yaml
+    sha256: ec8b4343a674a05bd3617d5ec02dae6cab023bd6593ac4177c8bc86651e5c9d0
+  - path: project.yaml
+    sha256: da63ffff3cbfef82c537083f3febb8f6c67365d9430e414481b990114f324ee5
+  - path: prompts/improve.md
+    sha256: 77d919b919c6f88613d761590cfba566002f07c091cf974a7850c87bd8988a7f
+  - path: prompts/intent.md
+    sha256: 22d42f76e9a6e0707cbd9d8d059262de6cbad196e322a4e2b7b9ea88803176ec
+  - path: prompts/scope.md
+    sha256: 43c54ee737d0d778b3e1d8764cda4013a8b5571950a75ea0f059b6107d65d6a5
+  - path: prompts/system.md
+    sha256: 807af0970b67f9a88e0e06b99bb7d2314d94e9c61e330b9b895f53cfb9bce975
+  - path: prompts/trace.md
+    sha256: dc80f29d559db6eb5f27bc848ce3fc06ab05c63cac28681ca68d59aa9e92bccb
+  - path: rules/effort-reference.yaml
+    sha256: c51267cc605b2d801a8a86ae726580e606c79535d8dcd14f1717116618719375
+  - path: rules/rate-card.yaml
+    sha256: ef81cfa0a71bc57609efe9421e3d6853144a7597082554af8a66f1f072d48d85
+  - path: rules/risk-rules.yaml
+    sha256: 5f98f2ac891cc466150c5e2298b6d6df6ed3cbbaa6df12c5d645c7587ce6d439
+  - path: rules/schedule-rules.yaml
+    sha256: aaa8664b443e3d2a27e15710d52311b4df86c0af1c7463ac92dd2e03550a3481
+  - path: schemas/analysis.schema.json
+    sha256: 2978765b19a470560cc0fa61c2c636a18439bf6946e28fba3cb4c4a5c08128a9
+  - path: taxonomy.yaml
+    sha256: 52ab367cd27a36716fc517ad6b3b0c9d7f353c295b5be5123105bef2822ffb73
+  - path: tools.yaml
+    sha256: e66c2aff9d68caa807fbf7083973472af7e9f22b814c10ef4cba348f49481844
+  - path: workflow.yaml
+    sha256: 4af8994755f52b3e5ea251f63cc44af9bb439b858962e8d2567fa972ee8c9ac6

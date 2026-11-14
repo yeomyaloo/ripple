@@ -1,22 +1,11 @@
-정액 사업 시나리오 추가 — 공시로 확인한 실제 사업 규모(복권시스템 구축 2차년도, 약 239.5억)에 가상 기능·요청으로 범위 조정 계산
+실제 코드(공개 오픈소스 PetClinic)로 다시 잼 — 처음엔 리플이 졌고, 후보 규칙 보강 후 일치도 0.71 → 0.92
 
-[scenarios/lottery-fixed]
-- scenario.yaml: 사업명·수행사·발주처·기간·수주총액은 공시 원문(아이티센글로벌 2025년 반기보고서),
-  2차년도 기능 18개(우선순위·진행 상태·MD)와 변경요청 6건(공수 범위)은 가상 — 복권시스템 일반 업무로 구성
-- report.md: 요청을 들어온 순서대로 맞교환 계산, 앞에서 뺀 기능은 다음 후보에서 제외
-  결과: 요청 6건·52 MD → 미착수 기능 7개·64 MD 빼서 맞춤, 필수 5개 안 빠짐, 못 덮은 요청 0건
-- 실행: java -jar ripple-core/target/ripple.jar scenario scenarios/lottery-fixed
-
-[엔진]
-- TradeoffPlanner: 다른 사업의 기능 목록·업무 영역으로도 계산 (생성자·plan 오버로드)
-- harness/ScenarioRunner: 순서대로 계산·누적·요약·분석서(md), CLI 'scenario'
-- 단위 테스트 1건 추가 (필수 안 빠짐·재사용 안 함·공시 총액·다시 돌려도 같음) → 58/58
-
-[문서]
-- 제출 README: §1 전제에 시나리오 안내, §5 실제 규모 예, §6 효과 표에 시나리오 줄, 테스트 58
-- DEVLOG: 4주차 11.14 기록, 시험 19번, 단위 58 / 루트 README 산출물 표·배지 / harness.md·dev-flow.md
-- PPT 정액 장: '실제 규모로 돌려 보면 — 요청 6건 52 MD → 기능 7개 64 MD 빼서 맞춤', 단위 58
-
-[검증] 단위 테스트 58/58, ripple verify 통과
+- 실측 대상: Spring PetClinic (Apache 2.0, 고객사 자료 아님). 산출물은 실제 코드에서 뽑아 만듦 (scripts/gen_realdata_petclinic.py, realdata/petclinic)
+- 1차 18회: 리플 재현율 0.52 (리플 없이 0.73) — 언어별 메시지 파일·DB별 SQL 이 후보에 없었음
+- 후보 규칙 보강 (GraphQueries.companions, AI 아닌 규칙): 화면이 영향을 받으면 모든 언어 메시지 파일, 다른 DB 스키마·열 순서 INSERT SQL 을 필수 후보로. 기존 샘플 verify 지표 변화 없음, 단위 58/58
+- 리플 9회 다시 실행: 일치도 0.71 → 0.92, 근거 오류 9/177 → 0/150, 재현율 0.73 → 0.98, 범위 판정 정답 6/9 → 8/9
+- 정답셋 두 곳 바로잡음 (빈 영어 메시지 파일, 열 이름을 적는 INSERT) — 18회 모두 같은 정답으로 다시 채점
+- 정액 시나리오 고객사명 가명 처리 (콘테스트 지침)
+- 결과 문서 docs/experiment-petclinic.md + 원본, 제출 README·DEVLOG·루트 README·보고자료(실제 코드 장 추가, 18장) 반영
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

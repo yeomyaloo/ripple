@@ -1,0 +1,62 @@
+# 허용 코드값과 업무 용어 사전 — 게이트(스키마)와 영향 후보 검색이 함께 쓴다.
+version: "1.0"
+changeTypes:
+  CODE_VALUE_ADD: 코드값 추가 (등급·결제수단 등 값 집합에 값 추가)
+  POLICY_VALUE_CHANGE: 정책값 변경 (기간·금액·횟수 등 상수)
+  FIELD_ADD: 항목(컬럼·필드) 추가
+  SCREEN_CHANGE: 화면 표시·입력 변경
+  QUERY_CHANGE: 조회 조건·정렬 변경
+  NEW_FEATURE: 신규 기능
+  DEFECT_FIX: 결함 수정
+  EXTERNAL_INTEGRATION: 외부 연계
+  DATA_MIGRATION: 데이터 이관·재산정
+  TEXT_CHANGE: 문구 변경
+  # 인프라·보안 (운영 환경 sample-infra 대상) — 앱 CR 과 같은 단계로 분석한다
+  SECURITY_PATCH: 보안 취약점 조치 (같은 메이저 버전 안의 패치·설정 강화)
+  INFRA_UPGRADE: 인프라 구성요소 메이저 업그레이드·교체 (OS·DB·미들웨어·런타임)
+  INFRA_CONFIG: 인프라 설정 변경 (TLS·인증서·접속 설정 등)
+  NETWORK_POLICY: 방화벽·접근 정책 변경
+  INFRA_CAPACITY: 서버 증설·축소
+# 앱(sample-project) 영향 5종 + 인프라(sample-infra) 영향 3종
+impactKinds: [SOURCE, SQL, SCREEN, TABLE, CODE, SERVER, COMPONENT, NETWORK]
+infraKinds: [SERVER, COMPONENT, NETWORK]
+infraChangeTypes: [SECURITY_PATCH, INFRA_UPGRADE, INFRA_CONFIG, NETWORK_POLICY, INFRA_CAPACITY]
+environments: [DEV, STG, PRD]
+severities:
+  CRITICAL: 긴급 (CVSS 9.0 이상)
+  HIGH: 높음 (CVSS 7.0~8.9)
+  MEDIUM: 보통 (CVSS 4.0~6.9)
+  LOW: 낮음
+scopeDecisions:
+  IN_SCOPE: 범위 내 (기준선 요구사항 미충족 결함·기준선 내 조정 — 추가 비용 없음)
+  CHANGE: 변경 (기준선 요구사항의 내용 변경 — 유상 협의)
+  NEW: 신규 (기준선에 없는 기능 — 유상 협의)
+# 한글 업무 용어 → 코드 토큰 (영향 후보 검색용)
+terms:
+  회원: [member]
+  등급: [grade]
+  주문: [order]
+  취소: [cancel]
+  배송: [delivery, shipping]
+  무료배송: [shipping, free_shipping]
+  배송비: [shipping]
+  상품: [product]
+  재고: [stock]
+  쿠폰: [coupon]
+  포인트: [point]
+  적립: [point, earn]
+  할인: [discount]
+  결제: [payment]
+  결제수단: [payment, paymentmethod]
+  공지: [notice]
+  통계: [stat]
+  로그인: [login]
+  이력: [hist, history]
+  연락처: [phone]
+  전화번호: [phone]
+  공통코드: [commoncode]
+  정렬: [order by]
+  구독: [subscription]
+  정기배송: [subscription]
+  엑셀: [excel]
+  주문자: [member_name, membername]

@@ -1,0 +1,63 @@
+# 위험도 판정 규칙 — 앱 8개 + 인프라 5개 요인 점수 합. 정답셋(사람 판정) 대비 일치율로 보정한다.
+version: "1.0"
+levels:
+  HIGH: 9      # 9점 이상 상
+  MEDIUM: 5    # 5점 이상 중, 그 외 하
+factors:
+  - id: IMPACT_BREADTH
+    name: 영향 범위
+    description: 기존 영향 항목 수 + 신규 항목 수
+    steps: [{min: 10, score: 3}, {min: 5, score: 2}, {min: 2, score: 1}]
+  - id: MONEY_LOGIC
+    name: 금액·결제 로직
+    description: 영향 대상 또는 정책 상수 이름에 금액 관련 토큰 포함
+    tokens: [payment, discount, point, coupon, price, amount, shipping, fee, refund]
+    score: 3
+  - id: DB_STRUCTURE
+    name: DB 구조 변경
+    description: 테이블 신설 3점, 기존 테이블(컬럼·제약) 변경 2점
+    newScore: 3
+    alterScore: 2
+  - id: DATA_MIGRATION
+    name: 데이터 이관
+    changeType: DATA_MIGRATION
+    score: 3
+  - id: CODE_SYNC
+    name: 코드값 동기화
+    description: 코드값 추가인데 값을 나열하는 곳이 4곳 이상
+    changeType: CODE_VALUE_ADD
+    minSites: 4
+    score: 2
+  - id: NEW_COMPONENT
+    name: 신규 구성요소
+    steps: [{min: 3, score: 2}, {min: 1, score: 1}]
+  - id: EXTERNAL
+    name: 외부 연계
+    score: 3
+  - id: ARTIFACT_BURDEN
+    name: 산출물 수정 부담
+    description: 수정 대상 요구사항·화면설계·TC 합계
+    steps: [{min: 8, score: 1}]
+  # ---- 인프라·보안 요인 (앱 CR 은 모두 0점 — 기존 판정에 영향 없음)
+  - id: SECURITY_SEVERITY
+    name: 보안 심각도
+    description: INTENT 의 severity (보안 점검·취약점 공지 기준)
+    scores: {CRITICAL: 3, HIGH: 2, MEDIUM: 1}
+  - id: SERVICE_DOWNTIME
+    name: 서비스 중단
+    description: 이중화가 없는 운영 서버(단독)에서 재기동·업그레이드가 필요하면 서비스가 멈춘다
+    score: 3
+  - id: PROD_FOOTPRINT
+    name: 운영 서버 작업
+    description: 작업할 운영(PRD) 서버 수 (신규 포함)
+    steps: [{min: 3, score: 2}, {min: 1, score: 1}]
+  - id: ROLLBACK_DIFFICULTY
+    name: 되돌리기 난이도
+    description: OS·DB·런타임 메이저 업그레이드는 원복이 어렵다
+    changeType: INFRA_UPGRADE
+    componentTypes: [OS, DB, RUNTIME]
+    score: 2
+  - id: APP_COUPLING
+    name: 앱 결합 변경
+    description: 앱과 묶인 구성요소(JDK·내장 Tomcat·JDBC·DB)를 바꾸면 앱 재빌드·회귀 시험이 필요하다
+    score: 2

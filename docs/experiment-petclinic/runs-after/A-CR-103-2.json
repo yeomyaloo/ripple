@@ -1,0 +1,41 @@
+{
+  "crId": "CR-103",
+  "startedAt": 1794642138,
+  "finishedAt": 1794642201,
+  "changeTypes": ["기능 추가", "목록 조회 조건 추가", "화면 변경", "다국어 메시지 추가", "시험 추가"],
+  "externalSystems": [],
+  "impacts": [
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java", "change": "/vets.html 에 전문분야 요청 파라미터 추가, 필터 적용 조회 및 선택값 유지(페이지 이동 시), 분야 목록 모델 전달. 필터 시 총 페이지 수 재계산 후 범위 밖 페이지 리다이렉트 처리 보정", "evidence": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java:46", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/vet/VetRepository.java", "change": "전문분야별 페이징 조회 메서드 추가(예: findBySpecialtiesName). 기존 @Cacheable(\"vets\") 키가 페이지 정보뿐이라 분야별 캐시 키 분리 필요(미조치 시 다른 분야 결과가 섞여 보임)", "evidence": "src/main/java/org/springframework/samples/petclinic/vet/VetRepository.java:55", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/vet/Specialty.java", "change": "분야 목록 조회를 위한 저장소/조회 수단 필요 시 보강(분야 이름 목록 제공)", "evidence": "src/main/java/org/springframework/samples/petclinic/vet/Specialty.java:30", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/vet/SpecialtyRepository.java", "change": "전문분야 선택 목록(방사선·수술·치과)을 읽는 신규 저장소", "evidence": null, "newItem": true},
+    {"kind": "SOURCE", "target": "src/main/java/org/springframework/samples/petclinic/system/CacheConfiguration.java", "change": "vets 캐시 사용 방식 변경에 따른 설정 확인(분야별 키/캐시 추가 시 수정)", "evidence": "src/main/java/org/springframework/samples/petclinic/system/CacheConfiguration.java:37", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/resources/templates/vets/vetList.html", "change": "분야 선택 드롭다운·조회 버튼 추가, 페이지 이동 링크(첫/이전/다음/마지막/번호)에 선택한 분야 파라미터 유지", "evidence": "src/main/resources/templates/vets/vetList.html:9", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/resources/messages/messages.properties", "change": "신규 문구 추가(전문분야 선택, 전체, 조회)", "evidence": "src/main/resources/messages/messages.properties:23", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/resources/messages/messages_ko.properties", "change": "한국어 문구 추가", "evidence": "src/main/resources/messages/messages_ko.properties:23", "newItem": false},
+    {"kind": "SOURCE", "target": "src/main/resources/messages/messages_en.properties", "change": "문구 추가 — 11개 언어 파일(de,es,fa,hi,ja,pt,ru,tr 포함) 키 동기화 필수(I18nPropertiesSyncTest 가 키 불일치 시 실패)", "evidence": "src/test/java/org/springframework/samples/petclinic/system/I18nPropertiesSyncTest.java", "newItem": false},
+    {"kind": "SOURCE", "target": "src/test/java/org/springframework/samples/petclinic/vet/VetControllerTests.java", "change": "분야 선택 조회·결과 없음·범위 밖 페이지·분야 미선택 시험 추가 및 기존 목록 시험 영향 확인", "evidence": "src/test/java/org/springframework/samples/petclinic/vet/VetControllerTests.java:84", "newItem": false},
+    {"kind": "SCREEN", "target": "SCR-VET-001", "change": "의사 목록 화면에 분야 선택 항목 추가(화면설계서 주요 항목 갱신)", "evidence": "sample-artifacts/screen-design.xlsx:SCR-VET-001", "newItem": false},
+    {"kind": "TABLE", "target": "SPECIALTIES", "change": "구조 변경 없음, 분야 이름으로 조회(조회 대상)", "evidence": "src/main/resources/db/mysql/schema.sql:8", "newItem": false},
+    {"kind": "TABLE", "target": "VET_SPECIALTIES", "change": "구조 변경 없음, 분야별 조인 조회 대상(필요 시 조회 성능 확인)", "evidence": "src/main/resources/db/mysql/schema.sql:14", "newItem": false}
+  ],
+  "scope": "NEW",
+  "scopeReason": "REQ-VET-001(수의사 목록: 이름·전문분야 표시, 5건씩 페이지, JSON 제공)에는 분야로 걸러 보는 기능이 없다. 기준선에 없는 기능 추가이므로 계약 제6조 2항 신규 개발로 유상 협의 대상. (기존 목록 표시 자체의 결함이 아님)",
+  "risk": "LOW",
+  "riskReason": "수의사 목록 조회 한 화면에 국한되고 쓰기·DB 구조·외부 연계·배치 변경 없음. 다만 vets 캐시가 페이지 정보만으로 구분돼 분야 필터를 넣을 때 캐시 키를 분리하지 않으면 잘못된 목록이 보일 수 있고, 다국어 파일 11개 키 동기화가 어긋나면 기존 시험이 실패함. 운영 서버·DB 변경 없이 일반 배포로 반영 가능.",
+  "effortMd": {"min": 2.0, "max": 3.5},
+  "requirements": ["REQ-VET-001"],
+  "tcs": ["TC-056", "TC-057", "TC-058", "TC-059", "TC-053", "TC-054"],
+  "interfaces": [],
+  "batches": [],
+  "incidents": [],
+  "advisories": [],
+  "procedures": [],
+  "questions": [
+    "전문분야는 현재 데이터의 3종(방사선·수술·치과)으로 고정인가, 이후 분야 추가·관리 화면이 필요한가",
+    "한 번에 한 분야만 선택하는가, 여러 분야 동시 선택(또는 전체 보기)이 필요한가",
+    "JSON 목록(/vets)에도 같은 분야 조건이 필요한가",
+    "분야 표시 이름을 11개 언어 모두 번역해야 하는가, 한국어·영어만 우선 반영해도 되는가",
+    "희망일(2026-12-31)이 연말 변경 동결(2026-12-21~) 직전이므로 그 전 배포로 일정을 확정해도 되는가"
+  ]
+}

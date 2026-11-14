@@ -1,0 +1,28 @@
+# 실제 코드 검증 — Spring PetClinic (공개 오픈소스, Apache 2.0)
+version: "1.0"
+name: Spring PetClinic (공개 오픈소스)
+sourceRoot: sample-project
+javaRoot: src/main/java
+mapperDir: src/main/resources/mapper
+templateDir: src/main/resources/templates
+ddl: src/main/resources/db/h2/schema.sql
+commonCodeData: src/main/resources/db/h2/data.sql
+commonCodeTable: TB_COMMON_CODE
+artifacts:
+  requirements: sample-artifacts/requirements-baseline.xlsx
+  screens: sample-artifacts/screen-design.xlsx
+  programs: sample-artifacts/program-list.xlsx
+  tables: sample-artifacts/table-definition.xlsx
+  testcases: sample-artifacts/test-cases.xlsx
+  rtm: sample-artifacts/rtm.xlsx
+contract:
+  type: CHANGE_ORDER
+cr:
+  cases: cr/cases
+  gold: cr/gold
+  eval: cr/eval/intent-keywords.json
+knowledge: knowledge
+infra:
+  root: sample-infra
+  inventory: inventory.yaml
+work: work

@@ -1,0 +1,305 @@
+{
+ "crId": "CR-101",
+ "startedAt": 1794642138,
+ "finishedAt": 1794642258,
+ "changeTypes": [
+  "필드 추가",
+  "화면 변경",
+  "DB 스키마 변경",
+  "다국어 메시지 추가",
+  "테스트 보강"
+ ],
+ "externalSystems": [],
+ "impacts": [
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/org/springframework/samples/petclinic/owner/Pet.java",
+   "change": "weight(BigDecimal, kg) 필드·getter/setter 추가, 범위 검증 애노테이션",
+   "evidence": "src/main/java/org/springframework/samples/petclinic/owner/Pet.java:50",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+   "change": "수정 처리 updatePetDetails 에 existingPet.setWeight 복사 추가(누락 시 수정해도 저장 안 됨), 등록·수정 시 몸무게 검증",
+   "evidence": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java:193",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java",
+   "change": "몸무게 검증 규칙(음수·0·자릿수 상한, 필수 여부 확정 필요)",
+   "evidence": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java:55",
+   "newItem": false
+  },
+  {
+   "kind": "SQL",
+   "target": "OwnerRepository.save(JPA 자동 쿼리, pets 컬럼)",
+   "change": "별도 쿼리 파일 없음 — Pet 매핑 컬럼 추가로 자동 반영",
+   "evidence": "src/main/java/org/springframework/samples/petclinic/owner/Pet.java:48",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-PET-001",
+   "change": "반려동물 등록·수정 화면에 몸무게(kg) 입력란 추가",
+   "evidence": "src/main/resources/templates/pets/createOrUpdatePetForm.html:21",
+   "newItem": false
+  },
+  {
+   "kind": "SCREEN",
+   "target": "SCR-OWN-004",
+   "change": "소유자 상세 화면 반려동물 정보에 몸무게 표시",
+   "evidence": "src/main/resources/templates/owners/ownerDetails.html:54",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/templates/pets/createOrUpdatePetForm.html",
+   "change": "몸무게 inputField 추가(number 타입)",
+   "evidence": "src/main/resources/templates/pets/createOrUpdatePetForm.html:21",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/templates/owners/ownerDetails.html",
+   "change": "몸무게 dt/dd 추가",
+   "evidence": "src/main/resources/templates/owners/ownerDetails.html:53",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/messages/messages.properties",
+   "change": "weight 라벨·오류 메시지 키 추가(11개 파일 동기화, I18nPropertiesSyncTest 가 키 불일치 시 실패)",
+   "evidence": "src/main/resources/messages/messages.properties:37",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/messages/messages_ko.properties",
+   "change": "weight 라벨·오류 메시지 키 추가(11개 파일 동기화, I18nPropertiesSyncTest 가 키 불일치 시 실패)",
+   "evidence": "src/main/resources/messages/messages_ko.properties:37",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/messages/messages_en.properties",
+   "change": "weight 라벨·오류 메시지 키 추가(11개 파일 동기화, I18nPropertiesSyncTest 가 키 불일치 시 실패)",
+   "evidence": "src/main/resources/messages/messages_en.properties:37",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/messages/messages_de.properties",
+   "change": "weight 라벨·오류 메시지 키 추가(11개 파일 동기화, I18nPropertiesSyncTest 가 키 불일치 시 실패)",
+   "evidence": "src/main/resources/messages/messages_de.properties:37",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/messages/messages_es.properties",
+   "change": "weight 라벨·오류 메시지 키 추가(11개 파일 동기화, I18nPropertiesSyncTest 가 키 불일치 시 실패)",
+   "evidence": "src/main/resources/messages/messages_es.properties:37",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/messages/messages_fa.properties",
+   "change": "weight 라벨·오류 메시지 키 추가(11개 파일 동기화, I18nPropertiesSyncTest 가 키 불일치 시 실패)",
+   "evidence": "src/main/resources/messages/messages_fa.properties:37",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/messages/messages_hi.properties",
+   "change": "weight 라벨·오류 메시지 키 추가(11개 파일 동기화, I18nPropertiesSyncTest 가 키 불일치 시 실패)",
+   "evidence": "src/main/resources/messages/messages_hi.properties:37",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/messages/messages_ja.properties",
+   "change": "weight 라벨·오류 메시지 키 추가(11개 파일 동기화, I18nPropertiesSyncTest 가 키 불일치 시 실패)",
+   "evidence": "src/main/resources/messages/messages_ja.properties:37",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/messages/messages_pt.properties",
+   "change": "weight 라벨·오류 메시지 키 추가(11개 파일 동기화, I18nPropertiesSyncTest 가 키 불일치 시 실패)",
+   "evidence": "src/main/resources/messages/messages_pt.properties:37",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/messages/messages_ru.properties",
+   "change": "weight 라벨·오류 메시지 키 추가(11개 파일 동기화, I18nPropertiesSyncTest 가 키 불일치 시 실패)",
+   "evidence": "src/main/resources/messages/messages_ru.properties:37",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/messages/messages_tr.properties",
+   "change": "weight 라벨·오류 메시지 키 추가(11개 파일 동기화, I18nPropertiesSyncTest 가 키 불일치 시 실패)",
+   "evidence": "src/main/resources/messages/messages_tr.properties:37",
+   "newItem": false
+  },
+  {
+   "kind": "TABLE",
+   "target": "PETS",
+   "change": "WEIGHT 컬럼 추가(DECIMAL(5,2) NULL 권장), 기존 행 처리 정책 필요",
+   "evidence": "src/main/resources/db/mysql/schema.sql:41",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/db/h2/schema.sql",
+   "change": "pets 에 weight 컬럼 추가",
+   "evidence": "src/main/resources/db/h2/schema.sql:49",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/db/mysql/schema.sql",
+   "change": "pets 에 weight 컬럼 추가",
+   "evidence": "src/main/resources/db/mysql/schema.sql:41",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/db/postgres/schema.sql",
+   "change": "pets 에 weight 컬럼 추가",
+   "evidence": "src/main/resources/db/postgres/schema.sql:39",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/db/mysql/data.sql",
+   "change": "컬럼 목록 없는 INSERT INTO pets VALUES(5개 값)는 컬럼 추가 시 값 개수 불일치로 기동 실패 → 컬럼 지정 또는 값 추가",
+   "evidence": "src/main/resources/db/mysql/data.sql:36",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/db/h2/data.sql",
+   "change": "컬럼 목록 없는 INSERT INTO pets VALUES 동일 문제 → 수정",
+   "evidence": "src/main/resources/db/h2/data.sql:36",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/main/resources/db/postgres/data.sql",
+   "change": "컬럼 목록 지정 INSERT 라 영향 적음, 샘플 몸무게 넣을 때만 수정",
+   "evidence": "src/main/resources/db/postgres/data.sql:36",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/test/java/org/springframework/samples/petclinic/owner/PetControllerTests.java",
+   "change": "등록·수정 테스트에 몸무게 파라미터·검증 케이스 추가",
+   "evidence": "src/test/java/org/springframework/samples/petclinic/owner/PetControllerTests.java",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/test/java/org/springframework/samples/petclinic/owner/PetValidatorTests.java",
+   "change": "몸무게 검증 테스트 추가",
+   "evidence": "src/test/java/org/springframework/samples/petclinic/owner/PetValidatorTests.java",
+   "newItem": false
+  },
+  {
+   "kind": "SOURCE",
+   "target": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+   "change": "소유자 상세 몸무게 표시 확인 보강(showOwner)",
+   "evidence": "src/test/java/org/springframework/samples/petclinic/owner/OwnerControllerTests.java",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-DB-01",
+   "change": "운영 DB(MySQL 5.7, 단독·복제 대기)에 ALTER TABLE pets ADD weight 적용 — 앱 배포 전 선행, 점검 시간 작업",
+   "evidence": "inventory.yaml:69",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-DB-02",
+   "change": "대기 DB 복제로 DDL 전파 확인",
+   "evidence": "inventory.yaml:78",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-01",
+   "change": "shop-web 재배포(이중화, 순차 작업)",
+   "evidence": "inventory.yaml:53",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "PRD-WAS-02",
+   "change": "shop-web 재배포(이중화, 순차 작업)",
+   "evidence": "inventory.yaml:61",
+   "newItem": false
+  },
+  {
+   "kind": "SERVER",
+   "target": "STG-DB-01",
+   "change": "검증 DB 에 선행 DDL 적용 후 검증",
+   "evidence": "inventory.yaml:110",
+   "newItem": false
+  },
+  {
+   "kind": "COMPONENT",
+   "target": "MYSQL57",
+   "change": "MySQL 5.7 DDL(메타데이터 락 주의, NULL 허용 DECIMAL 컬럼 추가)",
+   "evidence": "inventory.yaml:219",
+   "newItem": false
+  }
+ ],
+ "scope": "CHANGE",
+ "scopeReason": "REQ-PET-001(반려동물 입력 항목: 이름·생년월일·종류)과 REQ-OWN-004(소유자 상세의 반려동물 정보) 내용에 몸무게 항목이 추가됨. 기준선 결함이 아닌 기능 변경이므로 계약 제6조①에 따라 유상 협의.",
+ "risk": "MEDIUM",
+ "riskReason": "운영 DB 스키마 변경(MySQL 5.7 단독 DB, 점검 시간 작업)과 배포 순서 의존. mysql/h2 data.sql 위치 기반 INSERT 가 깨져 기동 실패 가능. 11개 언어 메시지 키 동기화 테스트 실패 위험. 수정 경로(updatePetDetails)에서 필드 복사 누락 시 저장 안 되는 결함 위험. 연계·배치 영향 없고 범위 국한.",
+ "effortMd": {
+  "min": 3.5,
+  "max": 5.5
+ },
+ "requirements": [
+  "REQ-PET-001",
+  "REQ-OWN-004",
+  "REQ-PET-002",
+  "REQ-SYS-001"
+ ],
+ "tcs": [
+  "TC-023",
+  "TC-024",
+  "TC-025",
+  "TC-028",
+  "TC-030",
+  "TC-031",
+  "TC-034",
+  "TC-035",
+  "TC-040",
+  "TC-042",
+  "TC-045",
+  "TC-019",
+  "TC-021",
+  "TC-053",
+  "TC-054"
+ ],
+ "interfaces": [],
+ "batches": [],
+ "incidents": [],
+ "advisories": [],
+ "procedures": [],
+ "questions": [
+  "몸무게는 필수 입력인가 선택인가(기존 등록 반려동물은 빈 값 허용?)",
+  "단위·소수 자릿수·허용 범위(예: 0.1~200.0kg, 소수 1자리)",
+  "기존 반려동물 몸무게 초기값 일괄 입력 필요 여부",
+  "몸무게 이력(진료 시점별 변화) 관리가 필요한지, 최신 값 한 개면 되는지",
+  "소유자 목록·방문 등록 화면 등 다른 화면에도 표시할지",
+  "다국어 11개 언어 번역을 모두 제공할지(한국어·영어만이면 나머지는 영어 대체)",
+  "운영 DB 변경 점검 시간(일요일 02:00~05:00) 및 희망 완료일 12월 31일의 변경 동결 기간 여부"
+ ]
+}

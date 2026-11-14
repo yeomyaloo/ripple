@@ -209,7 +209,92 @@ public final class GraphQueries {
                 }
             }
         }
+        companions(out);
         return new ArrayList<>(out.values());
+    }
+
+    // ================================================================== 함께 바뀌는 파일 (실제 코드 검증에서 드러난 빈틈)
+
+    private static final Pattern JPA_TABLE = Pattern.compile("@Table\\s*\\(\\s*name\\s*=\\s*\"(\\w+)\"");
+
+    /**
+     * 코드 그래프 밖에 있지만 함께 고쳐야 하는 파일을 후보로 올린다 — 실제 오픈소스(PetClinic) 실측에서 놓친 곳.
+     * ① JPA 엔티티(@Table) 후보 → 매핑된 테이블도 후보
+     * ② 후보 테이블을 정의하는 다른 DB용 스키마, 열 순서로 넣는 INSERT(열을 바꾸면 깨짐) → 필수 후보
+     * ③ 화면이 후보이고 언어별 메시지 파일이 여럿이면 → 모두 필수 후보 (문구를 바꾸거나 더하면 키를 함께 맞춰야 함)
+     * 필수 후보는 고칠 필요가 없으면 excluded 에 사유를 적어 넘기면 된다.
+     */
+    private void companions(Map<String, Candidate> out) {
+        java.nio.file.Path root = g.sourceRoot;
+        if (root == null) {
+            return;
+        }
+        // ① 엔티티 → 테이블
+        for (Candidate c : new ArrayList<>(out.values())) {
+            if (!c.key.startsWith("sources:") || !c.target().endsWith(".java")) {
+                continue;
+            }
+            List<String> lines = com.ripple.util.Files2.lines(root.resolve(c.target()));
+            for (int i = 0; i < lines.size(); i++) {
+                Matcher m = JPA_TABLE.matcher(lines.get(i));
+                if (m.find()) {
+                    String t = m.group(1).toUpperCase(Locale.ROOT);
+                    if (g.tables.containsKey(t)) {
+                        add(out, "tables:" + t, false, "엔티티 매핑 테이블(@Table " + m.group(1) + ")", c.target() + ":" + (i + 1));
+                    }
+                }
+            }
+        }
+        java.nio.file.Path res = root.resolve("src/main/resources");
+        if (!java.nio.file.Files.isDirectory(res)) {
+            return;
+        }
+        List<java.nio.file.Path> sqls = new ArrayList<>();
+        List<java.nio.file.Path> bundles = new ArrayList<>();
+        try (java.util.stream.Stream<java.nio.file.Path> s = java.nio.file.Files.walk(res)) {
+            s.filter(java.nio.file.Files::isRegularFile).sorted().forEach(p -> {
+                String n = p.getFileName().toString();
+                if (n.endsWith(".sql")) {
+                    sqls.add(p);
+                } else if (n.matches("messages(_[A-Za-z]{2}([_-][A-Za-z]{2})?)?\\.properties")) {
+                    bundles.add(p);
+                }
+            });
+        } catch (java.io.IOException e) {
+            return;
+        }
+        // ② 다른 DB용 스키마 · 열 순서 INSERT
+        String ddl = g.ddlPath;
+        for (Candidate c : new ArrayList<>(out.values())) {
+            if (!c.key.startsWith("tables:")) {
+                continue;
+            }
+            String t = c.target();
+            Pattern create = Pattern.compile("CREATE TABLE\\s+(IF NOT EXISTS\\s+)?`?" + t + "`?\\b", Pattern.CASE_INSENSITIVE);
+            Pattern positional = Pattern.compile("INSERT\\s+(IGNORE\\s+)?INTO\\s+`?" + t + "`?\\s+VALUES", Pattern.CASE_INSENSITIVE);
+            for (java.nio.file.Path p : sqls) {
+                String rel = root.relativize(p).toString().replace('\\', '/');
+                List<String> lines = com.ripple.util.Files2.lines(p);
+                for (int i = 0; i < lines.size(); i++) {
+                    if (!rel.equals(ddl) && create.matcher(lines.get(i)).find()) {
+                        add(out, "sources:" + rel, true, "다른 DB용 스키마에도 " + t + " 정의 — 함께 맞춰야 함", rel + ":" + (i + 1));
+                        break;
+                    }
+                    if (positional.matcher(lines.get(i)).find()) {
+                        add(out, "sources:" + rel, true, t + " 를 열 순서로 넣는 INSERT — 열을 더하거나 바꾸면 깨짐", rel + ":" + (i + 1));
+                        break;
+                    }
+                }
+            }
+        }
+        // ③ 언어별 메시지 파일
+        boolean screenTouched = out.keySet().stream().anyMatch(k -> k.startsWith("screens:"));
+        if (screenTouched && bundles.size() > 1) {
+            for (java.nio.file.Path p : bundles) {
+                String rel = root.relativize(p).toString().replace('\\', '/');
+                add(out, "sources:" + rel, true, "언어별 메시지 파일 " + bundles.size() + "개 중 하나 — 화면·검증 문구를 바꾸거나 더하면 모든 언어 파일의 키를 함께 맞춰야 함", rel + ":1");
+            }
+        }
     }
 
     private static String base(String methodKey) {

@@ -14,3 +14,6 @@ work/
 # 비밀 정보 — API 키는 환경변수로만
 .env
 *.key
+
+# 공개 오픈소스 원본 클론 (scripts/gen_realdata_petclinic.py 머리말대로 다시 받음)
+realdata/petclinic-src/

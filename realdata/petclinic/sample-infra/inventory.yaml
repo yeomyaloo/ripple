@@ -1,0 +1,304 @@
+# 가상 인프라 구성 목록(CMDB 발췌) — "가상 회원·주문 관리 시스템"의 개발·검증·운영 환경.
+# 모든 서버·IP·버전·일정은 가상이다. 리플은 이 파일을 근거(파일:줄)로 인프라 영향 범위를 추적한다.
+version: "1.0"
+system: 가상 회원·주문 관리 시스템
+apps:
+  - id: shop-web
+    name: 회원·주문 관리 웹 (sample-project, Spring Boot 실행 jar)
+    source: sample-project
+    build: pom.xml
+  - id: shop-batch
+    name: 등급 재산정·통계·회계 전송 배치 (sample-project 의 서비스·SQL 을 쓰는 배치 실행본, 웹 서버 기능 없음)
+    source: sample-project
+    build: pom.xml
+
+environments:
+  - id: DEV
+    name: 개발
+    note: 웹·WAS·DB 를 한 대에 설치 (단독)
+  - id: STG
+    name: 검증
+    note: 운영과 같은 버전 구성, 서버는 1대씩
+  - id: PRD
+    name: 운영
+    note: WEB·WAS 이중화, DB 주·대기 복제
+
+# ---------------------------------------------------------------- 서버
+# group: 같은 group 은 이중화(하나씩 돌아가며 작업 가능). group 이 null 이면 단독 → 작업 중 서비스 중단
+servers:
+  - id: PRD-LB-01
+    env: PRD
+    role: LB
+    host: lb01.shop.example
+    zone: DMZ
+    group: null
+    components: [L4_SWITCH]
+    apps: []
+  - id: PRD-WEB-01
+    env: PRD
+    role: WEB
+    host: web01.shop.example
+    zone: DMZ
+    group: PRD-WEB
+    components: [OS_RHEL8, NGINX, OPENSSL, CERT_SHOP]
+    apps: []
+  - id: PRD-WEB-02
+    env: PRD
+    role: WEB
+    host: web02.shop.example
+    zone: DMZ
+    group: PRD-WEB
+    components: [OS_RHEL8, NGINX, OPENSSL, CERT_SHOP]
+    apps: []
+  - id: PRD-WAS-01
+    env: PRD
+    role: WAS
+    host: was01.shop.internal
+    zone: INTERNAL
+    group: PRD-WAS
+    components: [OS_RHEL8, JDK17, TOMCAT_EMBED, MYSQL_JDBC]
+    apps: [shop-web]
+  - id: PRD-WAS-02
+    env: PRD
+    role: WAS
+    host: was02.shop.internal
+    zone: INTERNAL
+    group: PRD-WAS
+    components: [OS_RHEL8, JDK17, TOMCAT_EMBED, MYSQL_JDBC]
+    apps: [shop-web]
+  - id: PRD-DB-01
+    env: PRD
+    role: DB
+    host: db01.shop.internal
+    zone: DB
+    group: null
+    replica: PRD-DB-02
+    components: [OS_RHEL8, MYSQL57]
+    apps: []
+  - id: PRD-DB-02
+    env: PRD
+    role: DB-STANDBY
+    host: db02.shop.internal
+    zone: DB
+    group: PRD-DB-STANDBY
+    components: [OS_RHEL8, MYSQL57]
+    apps: []
+  - id: PRD-BAT-01
+    env: PRD
+    role: BATCH
+    host: bat01.shop.internal
+    zone: INTERNAL
+    group: null
+    components: [OS_RHEL8, JDK17, MYSQL_JDBC]
+    apps: [shop-batch]
+  - id: STG-WEB-01
+    env: STG
+    role: WEB
+    host: stg-web01.shop.internal
+    zone: STG
+    group: null
+    components: [OS_RHEL8, NGINX, OPENSSL, CERT_SHOP]
+    apps: []
+  - id: STG-WAS-01
+    env: STG
+    role: WAS
+    host: stg-was01.shop.internal
+    zone: STG
+    group: null
+    components: [OS_RHEL8, JDK17, TOMCAT_EMBED, MYSQL_JDBC]
+    apps: [shop-web]
+  - id: STG-DB-01
+    env: STG
+    role: DB
+    host: stg-db01.shop.internal
+    zone: STG
+    group: null
+    components: [OS_RHEL8, MYSQL57]
+    apps: []
+  - id: DEV-ALL-01
+    env: DEV
+    role: ALL-IN-ONE
+    host: dev01.shop.internal
+    zone: DEV
+    group: null
+    components: [OS_RHEL8, NGINX, OPENSSL, JDK17, TOMCAT_EMBED, MYSQL_JDBC, MYSQL57]
+    apps: [shop-web]
+
+# ---------------------------------------------------------------- 소프트웨어 구성요소
+# appCoupled: 앱과 묶여 있어 바꾸면 앱 재빌드·회귀 시험이 필요
+# appFile: 앱 쪽에서 버전을 정하는 곳 (sample-project 기준 경로:줄)
+# restartMinutes: 서버 1대 재기동(반영) 시간, upgradeMinutes: 메이저 업그레이드 작업 시간 (가정치)
+components:
+  - id: OS_RHEL8
+    name: Red Hat Enterprise Linux
+    type: OS
+    version: "8.6"
+    eos: "2029-05-31"
+    license: subscription
+    aliases: [os, 리눅스, rhel, 운영체제, linux]
+    appCoupled: false
+    restartMinutes: 15
+    upgradeMinutes: 240
+  - id: L4_SWITCH
+    name: L4 부하분산 장비 (SSL 통과 방식)
+    type: NETWORK
+    version: "fw 5.2"
+    eos: "2028-12-31"
+    license: commercial
+    aliases: [lb, l4, 로드밸런서, 부하분산]
+    appCoupled: false
+    restartMinutes: 5
+    upgradeMinutes: 60
+  - id: NGINX
+    name: nginx (웹 서버, TLS 종료)
+    type: WEB
+    version: "1.22.1"
+    eos: "2027-06-30"
+    license: oss
+    aliases: [nginx, 웹서버, web, tls, ssl, 프로토콜]
+    config: config/web/nginx.conf
+    appCoupled: false
+    restartMinutes: 1
+    upgradeMinutes: 30
+  - id: OPENSSL
+    name: OpenSSL
+    type: LIBRARY
+    version: "1.1.1k"
+    eos: "2023-09-11"
+    license: oss
+    aliases: [openssl, 암호화 라이브러리]
+    appCoupled: false
+    restartMinutes: 1
+    upgradeMinutes: 60
+  - id: CERT_SHOP
+    name: SSL 인증서 (*.shop.example 와일드카드)
+    type: CERT
+    version: "2025-12-01~2026-11-30"
+    eos: "2026-11-30"
+    license: commercial
+    aliases: [인증서, ssl, 와일드카드, certificate, https]
+    config: config/web/nginx.conf
+    appCoupled: false
+    restartMinutes: 1
+    upgradeMinutes: 30
+  - id: JDK17
+    name: Eclipse Temurin JDK
+    type: RUNTIME
+    version: "17.0.8"
+    eos: "2027-10-31"
+    license: oss
+    aliases: [jdk, java, 자바, jre, 런타임]
+    config: config/was/shop-web.service
+    appCoupled: true
+    appFile: pom.xml:18
+    restartMinutes: 3
+    upgradeMinutes: 30
+  - id: TOMCAT_EMBED
+    name: 내장 Tomcat (Spring Boot 3.2.5 에 포함된 tomcat-embed 10.1.20)
+    type: LIBRARY
+    version: "10.1.20"
+    eos: "2027-12-31"
+    license: oss
+    aliases: [tomcat, 톰캣, was, spring boot, 스프링부트, embed]
+    config: config/was/shop-web.service
+    appCoupled: true
+    appFile: pom.xml:9
+    restartMinutes: 3
+    upgradeMinutes: 30
+  - id: MYSQL_JDBC
+    name: MySQL JDBC 드라이버 (WAS 공용 라이브러리)
+    type: LIBRARY
+    version: "5.1.49"
+    eos: "2021-02-01"
+    license: oss
+    aliases: [jdbc, 드라이버, connector, mysql]
+    config: config/was/application-prd.yml
+    appCoupled: true
+    restartMinutes: 3
+    upgradeMinutes: 30
+  - id: MYSQL57
+    name: MySQL Community Server
+    type: DB
+    version: "5.7.42"
+    eos: "2023-10-31"
+    license: oss
+    aliases: [mysql, db, 데이터베이스, 디비, dbms]
+    config: config/db/my.cnf
+    appCoupled: true
+    restartMinutes: 10
+    upgradeMinutes: 180
+
+# ---------------------------------------------------------------- 방화벽·접근 정책
+network:
+  - id: FW-001
+    env: PRD
+    from: 인터넷
+    to: PRD-LB-01
+    port: 443
+    purpose: 고객 접속 (HTTPS)
+  - id: FW-002
+    env: PRD
+    from: PRD-LB-01
+    to: PRD-WEB
+    port: 443
+    purpose: 부하분산 → 웹
+  - id: FW-003
+    env: PRD
+    from: PRD-WEB
+    to: PRD-WAS
+    port: 8080
+    purpose: 웹 → WAS
+  - id: FW-004
+    env: PRD
+    from: PRD-WAS
+    to: PRD-DB-01
+    port: 3306
+    purpose: WAS → DB
+  - id: FW-005
+    env: PRD
+    from: PRD-WAS
+    to: 결제대행사(PG) 203.0.113.10
+    port: 443
+    purpose: 결제 승인 요청 (외부 결제대행사 PG)
+  - id: FW-006
+    env: PRD
+    from: PRD-BAT-01
+    to: PRD-DB-01
+    port: 3306
+    purpose: 배치 → DB
+  - id: FW-007
+    env: PRD
+    from: 운영자 VPN
+    to: PRD 전체
+    port: 22
+    purpose: 운영자 접속 (SSH)
+  - id: FW-105
+    env: STG
+    from: STG-WAS-01
+    to: 결제대행사(PG) 테스트 198.51.100.10
+    port: 443
+    purpose: 결제 승인 시험 (외부 결제대행사 PG 테스트)
+  - id: FW-008
+    env: PRD
+    from: PRD-WAS
+    to: 택배사 배송조회 API 192.0.2.30
+    port: 443
+    purpose: 배송 조회 (외부 택배사 연계)
+  - id: FW-009
+    env: PRD
+    from: PRD-BAT-01
+    to: 회계 시스템 SFTP 10.20.0.15
+    port: 22
+    purpose: 일 매출 전송 (회계 시스템 연계)
+
+# ---------------------------------------------------------------- 작업 시간·변경 관리 (가정치)
+maintenance:
+  timezone: Asia/Seoul
+  regularWindow: {day: SUN, start: "02:00", end: "05:00", note: 운영 정기 점검 시간 (매주 일요일 새벽)}
+  emergencyWindow: {start: "22:00", end: "24:00", note: 보안 긴급(심각도 CRITICAL·HIGH)은 변경관리위원회 긴급 승인 후 평일 야간 작업}
+  cab: {day: THU, note: 변경관리위원회(CAB) 정기 회의 — 운영 변경은 승인 후 다음 점검 시간에 반영}
+  noticeDays: 3
+  emergencyNoticeDays: 1
+  serversPerWindow: 4
+  freeze:
+    - {from: "2026-12-21", to: "2027-01-04", note: 연말 결산·프로모션 기간 변경 동결 (보안 긴급만 예외)}

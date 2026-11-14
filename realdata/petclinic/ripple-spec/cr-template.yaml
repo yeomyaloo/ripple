@@ -1,0 +1,13 @@
+# CR 입력 양식 — xlsx(cr/template/cr-input-template.xlsx) 와 json 모두 이 정의로 검증한다.
+version: "1.0"
+fields:
+  - {key: crId, label: CR 번호, required: true, pattern: "^CR-\\d{3}$"}
+  - {key: title, label: 제목, required: true, maxLength: 100}
+  - {key: requestDate, label: 요청일, required: true, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+  - {key: department, label: 요청 부서, required: true}
+  - {key: requester, label: 요청자, required: true}
+  - {key: content, label: 요청 내용, required: true, minLength: 10}
+  - {key: reason, label: 요청 사유, required: false}
+  - {key: desiredDate, label: 희망 완료일, required: false, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+  - {key: urgency, label: 긴급도, required: true, enum: [상, 중, 하]}
+  - {key: attachments, label: 첨부, required: false}

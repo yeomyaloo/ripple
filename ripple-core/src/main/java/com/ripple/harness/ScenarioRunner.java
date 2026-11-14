@@ -41,6 +41,11 @@ public final class ScenarioRunner {
         }
         pc.put("amountThousandWon", (long) Yaml.num(pub, "amountThousandWon", 0));
         out.put("rule", Yaml.str(contract, "rule"));
+        ArrayNode areas = out.putArray("areas");
+        for (Object a : Yaml.list(y, "areas")) {
+            areas.add(Json.obj().put("name", Yaml.str(a, "name")).put("basis", Yaml.str(a, "basis")).put("source", Yaml.str(a, "source"))
+                    .put("verified", "true".equals(String.valueOf(((Map<?, ?>) a).get("verified")))));
+        }
         out.put("backlogItems", backlog.size());
         out.put("openMd", backlogOpen);
 
@@ -94,7 +99,7 @@ public final class ScenarioRunner {
         StringBuilder md = new StringBuilder();
         JsonNode p = r.path("public");
         md.append("# ").append(r.path("name").asText()).append("\n\n");
-        md.append("> 사업 정보(사업명·수행사·발주처·기간·수주총액)는 **공시 원문**, 기능 목록·변경요청·공수는 **가상**입니다.\n\n");
+        md.append("> 기간·수주총액은 **공시된 실제 값**, 사업명·발주처는 **가명**(고객사 실명 금지), 기능 목록·변경요청·공수는 **가상**입니다.\n\n");
         md.append("| 항목 | 내용 |\n|---|---|\n");
         md.append("| 사업 | ").append(p.path("project").asText()).append(" |\n");
         md.append("| 수행사 · 발주처 | ").append(p.path("contractor").asText()).append(" · ").append(p.path("client").asText()).append(" |\n");
@@ -102,6 +107,14 @@ public final class ScenarioRunner {
         md.append(String.format("| 수주총액 | %,d천원 (약 %.1f억 원) — 정액 |%n", p.path("amountThousandWon").asLong(), p.path("amountThousandWon").asLong() / 100000.0));
         md.append("| 출처 | ").append(p.path("source").asText()).append(" |\n");
         md.append("| 조정 규칙 | ").append(r.path("rule").asText()).append(" |\n\n");
+        if (r.path("areas").size() > 0) {
+            md.append("## 업무 영역 (공개 자료 기준 — 영역 안의 기능은 가상)\n\n| 영역 | 공개 자료 내용 | 출처 | 원문 확인 |\n|---|---|---|---|\n");
+            for (JsonNode a : r.path("areas")) {
+                md.append("| ").append(a.path("name").asText()).append(" | ").append(a.path("basis").asText()).append(" | ").append(a.path("source").asText())
+                        .append(" | ").append(a.path("verified").asBoolean() ? "확인" : "미확인 (조사 정리)").append(" |\n");
+            }
+            md.append('\n');
+        }
         JsonNode s = r.path("summary");
         md.append("## 결과 요약\n\n");
         md.append(String.format("- 변경요청 %d건 · 필요 공수 합 %.1f MD → 추가 금액 없이 미착수 기능 %d개(%.1f MD)를 빼서 맞춤%n",
