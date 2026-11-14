@@ -118,11 +118,12 @@ export interface Precedent {
 }
 export interface Precedents { items: Precedent[]; n: number; gap: 'WITHIN' | 'BELOW' | 'ABOVE' | 'NONE'; note: string; min?: number; max?: number; median?: number }
 export interface ExperimentRun { cond: 'A' | 'B'; cr: string; run: string; precision: number; evidenceBad: number; evidenceTotal: number; scopeOk: boolean; riskOk: boolean; scope: string; secs: number; set: string[]; missed: string[]; rejections: unknown }
-export interface TradeItem { id: string; category: string; name: string; priority: string; status: string; md: number; requirements: string[]; note: string; reason?: string }
+export interface TradeItem { id: string; category: string; name: string; priority: string; status: string; md: number; requirements: string[]; note: string; reason?: string; cascade?: string }
 export interface Tradeoff {
   applicable: boolean; primary: boolean; contractDoc: string; note?: string;
   need?: number; needMin?: number; needMax?: number; planMd?: number; covers?: boolean; coversMax?: boolean; shortfall?: number; headline?: string;
   plan?: TradeItem[]; candidates?: TradeItem[]; excluded?: TradeItem[]; basis?: string[];
+  approval?: string[]; approvalRequired?: boolean;
 }
 export interface EffortLine { item: string; type: string; min: number; max: number }
 export interface Role { id: string; name: string; share: number; min: number; max: number; unitPricePerMd: string | null }

@@ -13,7 +13,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-72%20passed-1f8a4c)
+![Unit tests](https://img.shields.io/badge/unit%20tests-76%20passed-1f8a4c)
 ![UI tests](https://img.shields.io/badge/UI%20tests-46%2F46-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-16%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
@@ -51,7 +51,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 <td align="center"><h2>0.74 → 0.89</h2>같은 요청 반복 일치도<br/><sub>실제 AI 30회 실측 — 흔들림 감소</sub></td>
 <td align="center"><h2>5 → 0</h2>없는 줄을 가리킨 근거<br/><sub>232개 중 5개 → 140개 중 0개</sub></td>
 <td align="center"><h2>0.99</h2>후보 재현율 (앱+인프라)<br/><sub>정답 수정 대상 89곳 중 88곳</sub></td>
-<td align="center"><h2>46/46</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
+<td align="center"><h2>47/47</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
 </tr>
 </table>
 
@@ -171,7 +171,7 @@ flowchart LR
 | 📥 **문서 수집** | [docs/knowledge-rag.md](docs/knowledge-rag.md#파일-수집--pdf워드엑셀파워포인트한글을-그대로-올린다) — 형식별 읽는 법, 읽기 어려운 경우 11가지 처리, 승인 흐름 · 시험 문서 15개 [sample-docs/](sample-docs/) |
 | 📚 **현장 문서** | [docs/documents.md](docs/documents.md) — 인터페이스 정의서·배치 목록·CR 관리대장·타임시트, 설계·장애 이력·보안 점검·취약점 공지·절차·SLA·단가표 (모두 가상) |
 | 🏗️ **인프라·보안 분석** | [docs/infra.md](docs/infra.md) — 가상 운영 환경([sample-infra](sample-infra/)), 후보·게이트·서비스 중단·비용·일정 규칙 |
-| ✅ **화면 테스트 결과** | [46개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
+| ✅ **화면 테스트 결과** | [47개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
 | 🧩 **스킬셋 2종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
 | 💼 **정액 사업 시나리오** | [scenarios/public-fixed/report.md](scenarios/public-fixed/report.md) — 그룹 공시 수주 실적 중 비슷한 규모(약 240억, 13개월 — 어림값)의 정액 사업에 가상 업무 영역·기능·요청을 넣어 범위 조정을 차례로 계산 (`ripple.jar scenario`) |
 | 🔬 **실제 AI 실측** | [docs/experiment.md](docs/experiment.md) — 리플 없음 vs 있음 30회, CR별 결과, 드러난 약점, 다시 재는 법 |

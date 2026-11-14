@@ -28,7 +28,8 @@ public final class ScenarioRunner {
         Map<String, BacklogItem> backlog = new LinkedHashMap<>();
         for (Object o : Yaml.list(y, "backlog")) {
             BacklogItem b = new BacklogItem(Yaml.str(o, "id"), Yaml.str(o, "category"), Yaml.str(o, "name"), Yaml.str(o, "priority"),
-                    Yaml.str(o, "status"), Yaml.num(o, "md", 0), Yaml.strings(o, "requirements"), Yaml.str(o, "note") == null ? "" : Yaml.str(o, "note"));
+                    Yaml.str(o, "status"), Yaml.num(o, "md", 0), Yaml.strings(o, "requirements"), Yaml.str(o, "note") == null ? "" : Yaml.str(o, "note"),
+                    Yaml.strings(o, "dependsOn"));
             backlog.put(b.id(), b);
         }
         double backlogOpen = backlog.values().stream().filter(b -> "미착수".equals(b.status())).mapToDouble(BacklogItem::md).sum();
@@ -136,7 +137,8 @@ public final class ScenarioRunner {
                 continue;
             }
             List<String> names = new ArrayList<>();
-            t.path("plan").forEach(x -> names.add(x.path("name").asText() + "(" + x.path("priority").asText() + ")"));
+            t.path("plan").forEach(x -> names.add(x.path("name").asText() + "(" + x.path("priority").asText() + ")"
+                    + (x.path("cascade").asText("").isEmpty() ? "" : " ← 선행 기능을 빼서 함께")));
             md.append("| ").append(st.path("id").asText()).append(' ').append(st.path("title").asText()).append(" | ").append(scope)
                     .append(String.format(" | %.1f | ", t.path("need").asDouble())).append(names.isEmpty() ? "—" : String.join(", ", names))
                     .append(String.format(" | %.1f | ", t.path("planMd").asDouble())).append(t.path("covers").asBoolean() ? "맞춤" : "모자람 — 범위 협의")
@@ -147,7 +149,28 @@ public final class ScenarioRunner {
             md.append("| ").append(c.path("id").asText()).append(' ').append(c.path("name").asText()).append(" | ").append(c.path("category").asText())
                     .append(" | ").append(c.path("priority").asText()).append(" | ").append(c.path("md").asDouble()).append(" |\n");
         }
-        md.append("\n<sub>같은 영역 제외: 요청이 건드리는 업무 영역(예: 지급·보안)의 기능은 함께 바뀔 수 있어 빼지 않는다. 필요 공수는 범위의 가운데 값.</sub>\n");
+        List<String> prereq = new ArrayList<>();
+        for (JsonNode st : r.path("steps")) {
+            for (JsonNode x : st.path("result").path("excluded")) {
+                String why = x.path("reason").asText();
+                String line = "| " + x.path("id").asText() + ' ' + x.path("name").asText() + " | " + why + " |";
+                if (why.startsWith("선행 기능") && !prereq.contains(line)) {
+                    prereq.add(line);
+                }
+            }
+        }
+        if (!prereq.isEmpty()) {
+            md.append("\n## 선행 관계 때문에 빼지 않은 기능\n\n| 기능 | 이유 |\n|---|---|\n");
+            prereq.forEach(l -> md.append(l).append('\n'));
+        }
+        md.append("\n## 확정까지 거칠 승인 절차 (조정안은 제안)\n\n");
+        for (JsonNode st : r.path("steps")) {
+            if (st.path("result").path("approval").size() > 0) {
+                st.path("result").path("approval").forEach(a -> md.append("- ").append(a.asText()).append('\n'));
+                break;
+            }
+        }
+        md.append("\n<sub>같은 영역 제외: 요청이 건드리는 업무 영역(예: 지급·보안)의 기능은 함께 바뀔 수 있어 빼지 않는다. 선행 관계: 뺄 수 없는 기능이 기대는 기능은 빼지 않고, 선행 기능을 빼면 기대는 기능도 함께 뺀다. 필요 공수는 범위의 가운데 값.</sub>\n");
         return md.toString();
     }
 }

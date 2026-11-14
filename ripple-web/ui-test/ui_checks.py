@@ -196,6 +196,21 @@ class Run:
             return f"유사 과거 CR {n}건 · 실적 vs 참고 범위 표시"
         self.check("UI-06m", "분석 상세", "유사 과거 CR 실적 카드", precedent)
 
+        def tradeoff():
+            page.get_by_role("tab", name="비용·일정").click()
+            box = page.locator("[data-testid=tradeoff-approval]")
+            box.wait_for(timeout=3000)
+            text = box.inner_text()
+            assert "발주처" in text and "과업 변경 확인서" in text, text[:160]
+            card = page.locator(".card", has=box)
+            card.scroll_into_view_if_needed()
+            page.wait_for_timeout(250)
+            card.screenshot(path=str(self.shots / "21-tradeoff.png"))
+            self.screens.append({"file": "21-tradeoff.png", "caption": "정액 계약 — 빼서 맞출 기능과 확정까지 거칠 승인 절차"})
+            rows = card.locator("tbody tr").count()
+            return f"빼는 기능 {rows}개 · 승인 절차 4단계(발주처 검토 → PM 합의 → 과업 변경 확인서)"
+        self.check("UI-21", "분석 상세", "정액 조정안 — 제안 + 발주처 승인 절차", tradeoff)
+
         def tab_export():
             page.get_by_role("tab", name="고칠 곳").click()
             bar = page.locator(".tab-export")

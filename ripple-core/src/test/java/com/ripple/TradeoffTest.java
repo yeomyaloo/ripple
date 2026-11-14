@@ -115,4 +115,58 @@ public class TradeoffTest {
         assertTrue("정액이면 고객 보고서에 범위 조정안", report.path("tradeoff").path("plan").size() > 0);
         assertTrue(report.path("scope").path("label").asText().contains("범위 조정"));
     }
+
+    // ── 선행 관계 (tradeoff-v2)
+    private static com.ripple.index.ArtifactIndex.BacklogItem bi(String id, String cat, String prio, String status, double md, String... deps) {
+        return new com.ripple.index.ArtifactIndex.BacklogItem(id, cat, id + " 기능", prio, status, md, List.of(), "", List.of(deps));
+    }
+
+    @Test
+    public void 필수_기능이_기대는_선행_기능은_빼지_않는다() {
+        // B(낮음·작음)는 빼기 좋은 후보지만, 필수 기능 A 가 B 를 쓴다
+        var backlog = List.of(bi("A", "보안", "필수", "미착수", 10, "B"), bi("B", "보안로그", "낮음", "미착수", 5), bi("C", "통계", "보통", "미착수", 6));
+        JsonNode t = new TradeoffPlanner(backlog, java.util.Map.of()).plan("NEW", List.of(), Set.of(), effort(4, 6), true, "가상");
+        assertTrue(t.toString(), t.path("plan").findValuesAsText("id").equals(List.of("C")));
+        JsonNode exB = null;
+        for (JsonNode x : t.path("excluded")) {
+            if ("B".equals(x.path("id").asText())) {
+                exB = x;
+            }
+        }
+        assertTrue(t.toString(), exB != null && exB.path("reason").asText().startsWith("선행 기능 — A"));
+    }
+
+    @Test
+    public void 선행_기능을_빼면_기대는_기능도_함께_뺀다() {
+        // P(낮음)를 빼면 P 에 기대는 Q 도 동작하지 않으므로 함께 빠진다
+        var backlog = List.of(bi("P", "알림", "낮음", "미착수", 4), bi("Q", "포인트", "보통", "미착수", 3, "P"), bi("R", "통계", "보통", "미착수", 2));
+        JsonNode t = new TradeoffPlanner(backlog, java.util.Map.of()).plan("NEW", List.of(), Set.of(), effort(3, 4), true, "가상");
+        List<String> ids = t.path("plan").findValuesAsText("id");
+        assertTrue(t.toString(), ids.contains("P") && ids.contains("Q"));
+        boolean cascade = false;
+        for (JsonNode x : t.path("plan")) {
+            cascade |= "Q".equals(x.path("id").asText()) && x.path("cascade").asText().contains("선행 기능 P");
+        }
+        assertTrue("함께 뺀 이유가 남아야 함: " + t, cascade);
+        // 덜 빼기에서도 선행 기능만 빠지고 기대는 기능이 남는 일은 없다
+        assertFalse(ids.contains("Q") && !ids.contains("P"));
+    }
+
+    @Test
+    public void 조정안은_제안이고_발주처_승인_단계가_붙는다() {
+        TradeoffPlanner p = new TradeoffPlanner(TestSupport.engine().index());
+        JsonNode t = p.plan("NEW", List.of(), effort(5, 7), true, "CON-PHASE2-2026");
+        assertTrue(t.path("approvalRequired").asBoolean());
+        assertEquals(4, t.path("approval").size());
+        assertTrue(t.path("approval").get(1).asText().contains("발주처"));
+        assertTrue(t.path("approval").get(3).asText().contains("과업 변경 확인서"));
+    }
+
+    @Test
+    public void 시나리오에서_필수_기능이_쓰는_선행_기능은_끝까지_빠지지_않는다() {
+        JsonNode r = new com.ripple.harness.ScenarioRunner().run(TestSupport.root().resolve("scenarios/public-fixed"));
+        for (JsonNode c : r.path("summary").path("cut")) {
+            assertFalse("F-18 은 필수 기능 F-17(이상 거래 탐지)의 선행 기능", "F-18".equals(c.path("id").asText()));
+        }
+    }
 }

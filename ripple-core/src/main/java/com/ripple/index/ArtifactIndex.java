@@ -55,8 +55,13 @@ public final class ArtifactIndex {
     }
 
     /** 2차 고도화 기능 목록 — 정액 계약에서 빼서 맞출 기능 후보 (선택 산출물). */
+    /** dependsOn: 이 기능이 동작하려면 먼저 있어야 하는 기능(선행 기능) ID. */
     public record BacklogItem(String id, String category, String name, String priority, String status, double md,
-                              List<String> requirements, String note) {
+                              List<String> requirements, String note, List<String> dependsOn) {
+        public BacklogItem(String id, String category, String name, String priority, String status, double md,
+                           List<String> requirements, String note) {
+            this(id, category, name, priority, status, md, requirements, note, List.of());
+        }
     }
 
     public final Map<String, BacklogItem> backlog = new LinkedHashMap<>();
@@ -107,7 +112,7 @@ public final class ArtifactIndex {
             } catch (NumberFormatException e) {
                 continue;
             }
-            backlog.put(c(r, 0), new BacklogItem(c(r, 0), c(r, 1), c(r, 2), c(r, 3), c(r, 4), md, split(c(r, 6)), c(r, 7)));
+            backlog.put(c(r, 0), new BacklogItem(c(r, 0), c(r, 1), c(r, 2), c(r, 3), c(r, 4), md, split(c(r, 6)), c(r, 7), split(c(r, 8))));
         }
     }
 

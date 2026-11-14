@@ -611,11 +611,17 @@ function TradeoffCard({ t }: { t: Tradeoff }) {
           <tbody>
             {t.plan?.map((x) => (
               <tr key={x.id}><td><b>{x.name}</b> <span className="muted small">{x.id}</span></td><td className="ink2">{x.category}</td>
-                <td><span className={`badge ${PRIO_CLASS[x.priority] ?? ''}`}>{x.priority}</span></td><td className="num">{fmtMd(x.md)}</td><td className="small ink2">{x.note || '—'}</td></tr>
+                <td><span className={`badge ${PRIO_CLASS[x.priority] ?? ''}`}>{x.priority}</span></td><td className="num">{fmtMd(x.md)}</td><td className="small ink2">{x.cascade ? <span className="badge lv-MEDIUM" style={{ marginRight: 6 }}><span className="dot" />함께 빠짐</span> : null}{x.cascade || x.note || '—'}</td></tr>
             ))}
           </tbody>
         </table>
       </div>
+      {t.approvalRequired && t.approval?.length ? (
+        <div className="review-note" data-testid="tradeoff-approval" style={{ marginTop: 12, padding: "10px 14px" }}>
+          <b>이 조정안은 제안입니다 — 확정까지 거칠 승인 절차</b>
+          <ul className="plain small ink2" style={{ margin: '6px 0 0', listStyle: 'none', paddingLeft: 0 }}>{t.approval.map((a) => <li key={a}>{a}</li>)}</ul>
+        </div>
+      ) : null}
       <details className="more" style={{ marginTop: 12 }}><summary>후보 {t.candidates?.length ?? 0}개 · 빼면 안 되는 기능 {t.excluded?.length ?? 0}개 · 계산 근거</summary>
         <ul className="plain small ink2">
           {t.excluded?.map((x) => <li key={x.id}><b>{x.name}</b> ({x.priority} · {x.status}) — {x.reason}</li>)}
