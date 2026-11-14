@@ -65,13 +65,24 @@ public class TradeoffTest {
     }
 
     @Test
-    public void 인프라_변경과_유상_계약_고객_보고서에는_맞교환안이_나가지_않는다() {
+    public void 인프라_변경은_대상이_아니고_유상_계약_고객_보고서에는_나가지_않는다() {
         RippleEngine e = TestSupport.engine();
         Session infra = Replayer.replay(e, "CR-019", "test");   // MySQL 업그레이드
         assertFalse(infra.effort.path("tradeoff").path("applicable").asBoolean());
-        Session s = Replayer.replay(e, "CR-001", "test");       // 기본 계약 방식 = 유상 협의
-        JsonNode report = new com.ripple.harness.ClientReport(e.spec, e.index()).build(s, false);
-        assertTrue("유상 협의 계약의 고객 보고서에 삭감 후보가 없어야 함", report.path("tradeoff").isMissingNode());
+        String before = System.getProperty("ripple.contract");
+        System.setProperty("ripple.contract", "CHANGE_ORDER");   // 유지보수만 하는 유상 협의 계약
+        try {
+            Session s = Replayer.replay(e, "CR-001", "test");
+            JsonNode report = new com.ripple.harness.ClientReport(e.spec, e.index()).build(s, false);
+            assertTrue("유상 협의 계약의 고객 보고서에 삭감 후보가 없어야 함", report.path("tradeoff").isMissingNode());
+            assertTrue(report.path("scope").path("label").asText().contains("유상"));
+        } finally {
+            if (before == null) {
+                System.clearProperty("ripple.contract");
+            } else {
+                System.setProperty("ripple.contract", before);
+            }
+        }
     }
 
     @Test
@@ -80,7 +91,10 @@ public class TradeoffTest {
         Session s = Replayer.replay(e, "CR-001", "test");
         JsonNode t = s.effort.path("tradeoff");
         assertTrue(t.path("applicable").asBoolean());
-        assertFalse("기본 계약 방식은 유상 협의", t.path("primary").asBoolean());
+        assertTrue("기본 계약 방식은 정액", t.path("primary").asBoolean());
         assertTrue(t.path("plan").size() > 0);
+        JsonNode report = new com.ripple.harness.ClientReport(e.spec, e.index()).build(s, false);
+        assertTrue("정액이면 고객 보고서에 범위 조정안", report.path("tradeoff").path("plan").size() > 0);
+        assertTrue(report.path("scope").path("label").asText().contains("범위 조정"));
     }
 }

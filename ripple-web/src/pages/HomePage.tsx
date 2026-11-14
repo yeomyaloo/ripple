@@ -95,7 +95,7 @@ export function HomePage({ overview }: { overview: Overview | null }) {
           ))}
         </div>
         {paid.length > 0 && (
-          <span className="ink2 inbox-sum">유상 {paid.length}건 · 예상 {Math.round(paidMin)}~{Math.round(paidMax)} MD</span>
+          <span className="ink2 inbox-sum">{overview?.contractType === 'FIXED' ? '정액 — 범위 조정 필요' : '유상'} {paid.length}건 · 예상 {Math.round(paidMin)}~{Math.round(paidMax)} MD</span>
         )}
       </div>
 

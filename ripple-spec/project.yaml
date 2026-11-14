@@ -22,11 +22,11 @@ artifacts:
   # 2차 고도화 기능 목록 — 정액 계약에서 빼서 맞출 기능 후보 (우선순위·진행 상태·예상 MD)
   backlog: sample-artifacts/phase2-backlog.xlsx
 # 계약 방식 — 변경·추가 요청의 비용을 어떻게 맞추나
-#   CHANGE_ORDER: 공수를 산정해 별도 협의(유상)            — 유지보수 계약 (CON-MAINT-2025)
-#   FIXED       : 총액 고정, 미착수 기능을 빼서 공수를 맞춤 — 정액 계약 (CON-PHASE2-2026)
+#   FIXED       : 총액 고정, 미착수 기능을 빼서 공수를 맞춤 — 정액 계약 (CON-PHASE2-2026). SI 사업은 대부분 이 방식이라 기본값
+#   CHANGE_ORDER: 공수를 산정해 별도 협의(유상)            — 유지보수만 하는 계약 (CON-MAINT-2025)
 # 어느 방식이든 리플은 두 결과(유상 공수, 맞교환안)를 모두 계산하고, 여기서 정한 방식을 결론으로 보여 준다.
 contract:
-  type: CHANGE_ORDER
+  type: FIXED
   fixedDoc: CON-PHASE2-2026
 cr:
   cases: cr/cases

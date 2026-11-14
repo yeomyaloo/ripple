@@ -28,6 +28,13 @@ public final class ClientReport {
     private static final Map<String, String> SCHEDULE_STATUS = Map.of("OK", "희망일 안에 가능", "TIGHT", "빠듯함", "LATE", "희망일보다 늦음",
             "NONE", "희망일 없음");
     private static final Map<String, String> SCOPE = Map.of("IN_SCOPE", "범위 내 (무상)", "CHANGE", "변경 (유상 협의)", "NEW", "신규 (견적)");
+    /** 정액 계약 — 돈을 더 받지 않고 미착수 기능을 빼서 맞춘다. */
+    private static final Map<String, String> SCOPE_FIXED = Map.of("IN_SCOPE", "범위 내 (무상)", "CHANGE", "변경 (범위 조정)", "NEW", "신규 (범위 조정)");
+
+    private static String scopeLabel(String scope, Session s) {
+        boolean fixed = s.effort != null && s.effort.path("tradeoff").path("primary").asBoolean(false);
+        return (fixed ? SCOPE_FIXED : SCOPE).getOrDefault(scope, scope);
+    }
 
     private final Spec spec;
     private final ArtifactIndex index;
@@ -200,8 +207,8 @@ public final class ClientReport {
 
         // ---------------------------------------------------------------- KPI
         ArrayNode kpis = o.putArray("kpis");
-        kpi(kpis, "scope", "무상·유상", SCOPE.getOrDefault(scope, scope), "",
-                rv.has("scopeDecision") && !scope.equals(aiScope) ? "담당자 수정 (분석: " + SCOPE.getOrDefault(aiScope, aiScope) + ")" : "계약 요구사항 원문 근거");
+        kpi(kpis, "scope", "무상·유상", scopeLabel(scope, s), "",
+                rv.has("scopeDecision") && !scope.equals(aiScope) ? "담당자 수정 (분석: " + scopeLabel(aiScope, s) + ")" : "계약 요구사항 원문 근거");
         kpi(kpis, "risk", "위험도", RiskCalculator.label(risk), "",
                 rv.has("riskLevel") && !risk.equals(aiRisk) ? "담당자 수정 (규칙 " + RiskCalculator.label(aiRisk) + " " + s.risk.path("score").asInt() + "점)"
                         : "위험 요인 " + s.risk.path("factors").size() + "가지 합 " + s.risk.path("score").asInt() + "점");
@@ -264,7 +271,7 @@ public final class ClientReport {
         // ---------------------------------------------------------------- 범위·위험·산출물·개선
         ObjectNode sc = o.putObject("scope");
         sc.put("decision", scope);
-        sc.put("label", SCOPE.getOrDefault(scope, scope));
+        sc.put("label", scopeLabel(scope, s));
         sc.put("rationale", Json.text(s.scope, "rationale"));
         if (rv.has("scopeReason") && !scope.equals(aiScope)) {
             sc.put("reviewReason", rv.path("scopeReason").asText());

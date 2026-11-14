@@ -89,8 +89,9 @@ function Verdict({ d, onRecord }: { d: Session; onRecord: () => void }) {
           <div className="vk">비용</div>
           <div className="vv"><ScopeBadge scope={scope} /></div>
           <div className="vs">{scope === 'IN_SCOPE' ? '추가 비용 없음'
-            : d.effort.tradeoff?.primary && d.effort.tradeoff.applicable
-              ? (d.effort.tradeoff.covers ? `정액 — 기능 ${d.effort.tradeoff.plan?.length ?? 0}개 빼서 맞춤` : '정액 — 범위 협의 필요')
+            : d.effort.tradeoff?.primary
+              ? (!d.effort.tradeoff.applicable ? '정액 — 운영 범위에서 협의'
+                : d.effort.tradeoff.covers ? `정액 — 기능 ${d.effort.tradeoff.plan?.length ?? 0}개 빼서 맞춤` : '정액 — 범위 협의 필요')
               : '유상 협의'}</div>
         </div>
         <div className="vc">
@@ -593,7 +594,7 @@ function TradeoffCard({ t }: { t: Tradeoff }) {
     <div className="card trade-card" style={{ gridColumn: '1 / -1' }}>
       <div className="trade-head">
         <div>
-          <h2>정액 계약일 때 — 빼서 맞출 기능 {t.primary ? <span className="badge sc-CHANGE">이 사업의 계약 방식</span> : <span className="badge">참고</span>}</h2>
+          <h2>{t.primary ? '정액 계약 — 빼서 맞출 기능' : '정액 계약일 때 — 빼서 맞출 기능'} {t.primary ? <span className="badge sc-CHANGE">이 사업의 계약 방식</span> : <span className="badge">참고</span>}</h2>
           <p className="sub">총액이 정해진 계약이면 돈을 더 받지 않고, 아직 만들지 않은 기능을 빼거나 다음 사업으로 미뤄서 공수를 맞춥니다 · {t.contractDoc} 제9조</p>
         </div>
       </div>

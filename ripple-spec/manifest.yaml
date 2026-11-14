@@ -3,7 +3,7 @@
 protocolVersion: "1.0"
 supportedProtocols: ["1.0"]
 name: ripple-spec
-specHash: "65d3c512d80a8d48"
+specHash: "cd974f67e30f66f2"
 files:
   - path: api.yaml
     sha256: b47c2e3bfd7f5312f0a10ad873d14ae65a44c19b61fcfebda49c6cc4fed3d7b2
@@ -12,7 +12,7 @@ files:
   - path: knowledge-schema.yaml
     sha256: ec8b4343a674a05bd3617d5ec02dae6cab023bd6593ac4177c8bc86651e5c9d0
   - path: project.yaml
-    sha256: 601d8f16e0f8edb2dcd27b0e54023243d24e92fc33b56e3fe4a5b92f8d538f1a
+    sha256: 36d5ad21c68329e87457e33127eac39aa81315dc88162447d1100e4bafc33d3c
   - path: prompts/improve.md
     sha256: 77d919b919c6f88613d761590cfba566002f07c091cf974a7850c87bd8988a7f
   - path: prompts/intent.md

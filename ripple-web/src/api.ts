@@ -12,6 +12,7 @@ export interface Phase {
 
 export interface Overview {
   specHash: string;
+  contractType?: 'FIXED' | 'CHANGE_ORDER';
   protocolVersion: string;
   project: string;
   graph: {

@@ -3,7 +3,7 @@ name: ripple-cr-analysis
 description: 변경요청(CR) 요청서를 받아 영향 범위·계약 범위·위험도·추가 소요 근거를 담은 영향도 분석서를 만든다. Ripple MCP 서버(ripple.jar mcp)의 하네스가 단계 순서와 검증을 강제한다.
 ---
 
-<!-- 자동 생성: `java -jar ripple-core/target/ripple.jar export-skill` · spec 65d3c512d80a8d48 · 손으로 고치지 마세요 -->
+<!-- 자동 생성: `java -jar ripple-core/target/ripple.jar export-skill` · spec cd974f67e30f66f2 · 손으로 고치지 마세요 -->
 
 # Ripple — CR 영향도 분석
 

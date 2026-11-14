@@ -147,6 +147,9 @@ public final class DashboardServer {
         o.put("specHash", engine.spec.specHash);
         o.put("protocolVersion", Yaml.str(engine.spec.manifest, "protocolVersion"));
         o.put("project", Yaml.str(engine.spec.project, "name"));
+        String ctype = System.getProperty("ripple.contract", System.getenv().getOrDefault("RIPPLE_CONTRACT",
+                Yaml.str(Yaml.map(engine.spec.project, "contract"), "type")));
+        o.put("contractType", "FIXED".equalsIgnoreCase(ctype) ? "FIXED" : "CHANGE_ORDER");
         CodeGraph g = engine.graph();
         ObjectNode graph = o.putObject("graph");
         graph.put("classes", g.classes.size());
