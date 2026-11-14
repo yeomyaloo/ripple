@@ -143,7 +143,90 @@ public final class Gates {
                 errors.add("[CANDIDATE_COVERAGE] 누락 의심: " + k + " — 근거 " + c.path("evidence").asText() + " ("
                         + c.path("reasons").path(0).asText() + "). impacts 에 넣거나 excluded 에 제외 사유를 적으세요");
             }
+            checkBundleSync(keys, errors);
         }
+    }
+
+    /**
+     * 메시지 파일 동기화 — 언어별 메시지 파일 중 하나라도 고친다고 했는데, 프로젝트에 키 동기화 시험이 있으면
+     * 그 시험이 검사하는 나머지 언어 파일도 모두 고쳐야 한다. 이때는 제외 사유를 적어도 통과시키지 않는다.
+     * (블라인드 검증 CR-108 에서 AI 가 "기본 문구로 대체 표시"라는 틀린 사유로 8개를 빼고 통과한 구멍을 막음)
+     */
+    private void checkBundleSync(Set<String> keys, List<String> errors) {
+        BundleSync b = bundleSync();
+        if (b == null) {
+            return;
+        }
+        boolean touched = b.bundles.stream().anyMatch(x -> keys.contains("sources:" + x));
+        if (!touched) {
+            return;   // 문구를 바꾸지 않는 요청이면 메시지 파일을 빼는 것이 맞다
+        }
+        List<String> missing = new ArrayList<>();
+        for (String x : b.bundles) {
+            if (!b.skipped.contains(x) && !keys.contains("sources:" + x)) {
+                missing.add(x);
+            }
+        }
+        if (!missing.isEmpty()) {
+            errors.add("[CANDIDATE_COVERAGE] 메시지 파일 동기화: 메시지 파일을 고친다고 했는데 " + missing.size() + "개가 빠졌습니다 " + missing
+                    + " — 키 동기화 시험(" + b.test + ")이 모든 언어 파일의 키가 같은지 검사하므로 사유를 적어도 뺄 수 없습니다. 모두 impacts 에 넣으세요"
+                    + (b.skipped.isEmpty() ? "" : " (이 시험이 건너뛰는 파일: " + b.skipped + ")"));
+        }
+    }
+
+    private record BundleSync(List<String> bundles, Set<String> skipped, String test) {
+    }
+
+    private BundleSync bundleSyncCache;
+    private boolean bundleSyncDone;
+
+    /** 언어별 메시지 파일 목록과 키 동기화 시험(있으면). 시험 코드에 파일 이름이 그대로 적힌 언어 파일은 시험이 건너뛰는 것으로 본다. */
+    private synchronized BundleSync bundleSync() {
+        if (bundleSyncDone) {
+            return bundleSyncCache;
+        }
+        bundleSyncDone = true;
+        java.nio.file.Path root = spec.sourceRoot();
+        java.nio.file.Path res = root.resolve("src/main/resources");
+        java.nio.file.Path test = root.resolve("src/test");
+        if (!Files.isDirectory(res) || !Files.isDirectory(test)) {
+            return null;
+        }
+        List<String> bundles = new ArrayList<>();
+        try (var st = Files.walk(res)) {
+            st.filter(Files::isRegularFile).sorted().forEach(f -> {
+                if (f.getFileName().toString().matches("messages(_[A-Za-z]{2}([_-][A-Za-z]{2})?)?\\.properties")) {
+                    bundles.add(root.relativize(f).toString().replace('\\', '/'));
+                }
+            });
+        } catch (java.io.IOException e) {
+            return null;
+        }
+        if (bundles.size() < 2) {
+            return null;
+        }
+        try (var st = Files.walk(test)) {
+            for (java.nio.file.Path f : st.filter(Files::isRegularFile).filter(x -> x.toString().endsWith(".java") || x.toString().endsWith(".kt")).sorted().toList()) {
+                String body = String.join("\n", com.ripple.util.Files2.lines(f));
+                boolean sync = body.contains("messages") && body.contains(".properties") && body.contains("Properties")
+                        && (body.contains("Keys") || body.contains("keys"));
+                if (!sync) {
+                    continue;
+                }
+                Set<String> skipped = new HashSet<>();
+                for (String x : bundles) {
+                    String name = x.substring(x.lastIndexOf('/') + 1);
+                    if (!name.equals("messages.properties") && body.contains("\"" + name + "\"")) {
+                        skipped.add(x);
+                    }
+                }
+                bundleSyncCache = new BundleSync(bundles, skipped, root.relativize(f).toString().replace('\\', '/'));
+                return bundleSyncCache;
+            }
+        } catch (java.io.IOException e) {
+            return null;
+        }
+        return null;
     }
 
     public boolean exists(String kind, String target) {
