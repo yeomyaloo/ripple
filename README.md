@@ -172,7 +172,7 @@ flowchart LR
 | 🏗️ **인프라·보안 분석** | [docs/infra.md](docs/infra.md) — 가상 운영 환경([sample-infra](sample-infra/)), 후보·게이트·서비스 중단·비용·일정 규칙 |
 | ✅ **화면 테스트 결과** | [46개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
 | 🧩 **스킬셋 2종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
-| 💼 **정액 사업 시나리오** | [scenarios/lottery-fixed/report.md](scenarios/lottery-fixed/report.md) — 공시로 확인한 실제 정액 사업(복권시스템 구축 2차년도, 약 239.5억)의 규모와 공개 자료의 업무 영역에 가상 기능·요청을 넣어 범위 조정을 차례로 계산 (`ripple.jar scenario`) |
+| 💼 **정액 사업 시나리오** | [scenarios/public-fixed/report.md](scenarios/public-fixed/report.md) — 그룹 공시 수주 실적 중 비슷한 규모(약 240억, 13개월 — 어림값)의 정액 사업에 가상 업무 영역·기능·요청을 넣어 범위 조정을 차례로 계산 (`ripple.jar scenario`) |
 | 🔬 **실제 AI 실측** | [docs/experiment.md](docs/experiment.md) — 리플 없음 vs 있음 30회, CR별 결과, 드러난 약점, 다시 재는 법 |
 | 🐾 **실제 코드 실측** | [docs/experiment-petclinic.md](docs/experiment-petclinic.md) — 공개 오픈소스 PetClinic 18회, 리플이 처음 진 이유와 고친 뒤 결과 (`scripts/gen_realdata_petclinic.py`로 다시 만들 수 있음) |
 | 🛠️ **개발 흐름** | [docs/dev-flow.md](docs/dev-flow.md) — 사람이 요청·결정하고 Claude가 설계·구현·검증하는 실제 흐름, 검증 방법, 실제 사례, 지켜 온 규칙 · 그림 [dev-flow.png](docs/assets/dev-flow.png) |

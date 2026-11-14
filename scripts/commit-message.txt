@@ -1,11 +1,8 @@
-실제 코드(공개 오픈소스 PetClinic)로 다시 잼 — 처음엔 리플이 졌고, 후보 규칙 보강 후 일치도 0.71 → 0.92
+정액 사업 시나리오에서 고객사를 짐작할 수 있는 정보를 지움 — 업종·정확한 금액·출처 보도 삭제
 
-- 실측 대상: Spring PetClinic (Apache 2.0, 고객사 자료 아님). 산출물은 실제 코드에서 뽑아 만듦 (scripts/gen_realdata_petclinic.py, realdata/petclinic)
-- 1차 18회: 리플 재현율 0.52 (리플 없이 0.73) — 언어별 메시지 파일·DB별 SQL 이 후보에 없었음
-- 후보 규칙 보강 (GraphQueries.companions, AI 아닌 규칙): 화면이 영향을 받으면 모든 언어 메시지 파일, 다른 DB 스키마·열 순서 INSERT SQL 을 필수 후보로. 기존 샘플 verify 지표 변화 없음, 단위 58/58
-- 리플 9회 다시 실행: 일치도 0.71 → 0.92, 근거 오류 9/177 → 0/150, 재현율 0.73 → 0.98, 범위 판정 정답 6/9 → 8/9
-- 정답셋 두 곳 바로잡음 (빈 영어 메시지 파일, 열 이름을 적는 INSERT) — 18회 모두 같은 정답으로 다시 채점
-- 정액 시나리오 고객사명 가명 처리 (콘테스트 지침)
-- 결과 문서 docs/experiment-petclinic.md + 원본, 제출 README·DEVLOG·루트 README·보고자료(실제 코드 장 추가, 18장) 반영
+- 업종을 일반화: 공공 판매·정산 시스템 구축 2차년도 (가상). 업무 영역·기능·요청 이름도 일반화 (구조·공수는 그대로라 결과 동일: 요청 6건 54 MD → 기능 8개 67 MD, 필수 7개 유지)
+- 금액·기간은 어림값으로 (약 240억, 13개월). 업종·발주처·정확한 금액·공시 문서·언론 보도 출처는 밝히지 않음
+- 폴더 이름 scenarios/lottery-fixed → scenarios/public-fixed, 분석서 머리말·영역 표 정리
+- 제출 README·DEVLOG·루트 README·보고자료 반영. 단위 테스트 58/58
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

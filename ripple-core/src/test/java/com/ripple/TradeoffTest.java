@@ -50,7 +50,7 @@ public class TradeoffTest {
 
     @Test
     public void 정액_사업_시나리오는_필수를_지키고_뺀_기능을_다시_쓰지_않으며_다시_돌려도_같다() {
-        java.nio.file.Path dir = TestSupport.root().resolve("scenarios/lottery-fixed");
+        java.nio.file.Path dir = TestSupport.root().resolve("scenarios/public-fixed");
         JsonNode r = new com.ripple.harness.ScenarioRunner().run(dir);
         JsonNode sum = r.path("summary");
         assertEquals(0, sum.path("mustCut").asInt());
@@ -62,7 +62,7 @@ public class TradeoffTest {
                 assertEquals("미착수", x.path("status").asText());
             }
         }
-        assertEquals(23952982L, r.path("public").path("amountThousandWon").asLong());
+        assertEquals(24000000L, r.path("public").path("amountThousandWon").asLong());
         assertEquals("다시 돌려도 같은 결과", r.toString(), new com.ripple.harness.ScenarioRunner().run(dir).toString());
     }
 

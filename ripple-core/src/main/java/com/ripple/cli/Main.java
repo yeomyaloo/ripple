@@ -53,7 +53,7 @@ public final class Main {
         }
         if ("scenario".equals(cmd)) {
             // 정액 사업 시나리오 — 변경요청을 순서대로 맞교환 계산 (scenarios/<이름>/scenario.yaml)
-            Path dir = rootPath.resolve(args.isEmpty() ? "scenarios/lottery-fixed" : args.get(0));
+            Path dir = rootPath.resolve(args.isEmpty() ? "scenarios/public-fixed" : args.get(0));
             com.fasterxml.jackson.databind.JsonNode r = new com.ripple.harness.ScenarioRunner().run(dir);
             String md = com.ripple.harness.ScenarioRunner.markdown(r);
             Files2.write(dir.resolve("report.md"), md);

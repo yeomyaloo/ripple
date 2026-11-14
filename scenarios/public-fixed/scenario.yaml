@@ -1,0 +1,63 @@
+# 정액 사업 시나리오 — 공공 판매·정산 시스템 구축 2차년도 (가상)
+#
+# ① 사업 규모(총액·기간)만 실제를 참고: 우리 그룹 공시 수주 실적 중 비슷한 규모의 정액 구축 사업을 어림한 값.
+#    업종·사업명·발주처·정확한 금액은 밝히지 않는다 (콘테스트 지침: 고객사 실명·식별 정보 금지)
+# ② 가상으로 만든 것: 업무 영역, 영역 안의 기능·우선순위·진행 상태·예상 MD, 변경요청과 그 공수
+#    → 실제 사업의 기능·요청·결정이 아니다.
+#
+# 실행: java -jar ripple-core/target/ripple.jar scenario scenarios/public-fixed
+#   변경요청을 들어온 순서대로 처리하고, 앞 요청에서 뺀 기능은 다음 요청의 후보에서 빠진다.
+
+name: 공공 판매·정산 시스템 구축 2차년도 (가상) — 정액 사업 범위 조정 시나리오
+contract:
+  type: FIXED
+  public:
+    project: 공공 판매·정산 시스템 구축 2차년도 (가상)
+    contractor: 우리 그룹 계열사
+    client: 공공기관 (가상)
+    period: 13개월 (어림값)
+    amountThousandWon: 24000000
+    source: 우리 그룹 공시 수주 실적 중 비슷한 규모의 정액 구축 사업을 참고한 어림값 (업종·발주처·정확한 금액은 밝히지 않음)
+  rule: 총액 고정. 변경·추가 요청은 추가 금액 없이 미착수·비필수·다른 업무 영역 기능을 빼거나 다음 사업으로 미뤄 공수를 맞춘다 (가상 조항)
+
+# 업무 영역 (가상)
+areas:
+  - {name: 판매 단말, basis: 판매점 단말 판매·관리}
+  - {name: 발권, basis: 발권 시스템 구축·운영}
+  - {name: 유통·판매관리, basis: 판매점 유통·판매 관리}
+  - {name: 네트워크, basis: 판매점 전용회선을 VPN으로 전환}
+  - {name: 온라인 판매, basis: 온라인 판매 DB 통합·재구축}
+  - {name: 자금관리, basis: 판매대금 정산·환급금 지급}
+  - {name: 감사·판매인포털, basis: 감사 로그·판매인 포털}
+  - {name: 보안, basis: 웹 취약점 분석·보안 관제·재해복구 훈련}
+
+# 2차년도 기능 목록 (가상) — 우선순위: 필수 > 높음 > 보통 > 낮음 / 진행 상태: 완료 · 개발 중 · 미착수
+backlog:
+  - {id: F-01, category: 판매 단말, name: 판매점 단말 판매 화면 개편, priority: 높음, status: 미착수, md: 18}
+  - {id: F-02, category: 판매 단말, name: 판매점 단말 원격 업데이트, priority: 필수, status: 개발 중, md: 14}
+  - {id: F-03, category: 발권, name: 발권 이력 조회, priority: 필수, status: 완료, md: 20}
+  - {id: F-04, category: 발권, name: 발권 용지 재고 알림, priority: 낮음, status: 미착수, md: 6}
+  - {id: F-05, category: 유통·판매관리, name: 판매점 유통 현황 대시보드, priority: 보통, status: 미착수, md: 11}
+  - {id: F-06, category: 유통·판매관리, name: 판매점 계약 전자 갱신, priority: 낮음, status: 미착수, md: 9}
+  - {id: F-07, category: 네트워크, name: 판매점 VPN 전환 모니터링, priority: 필수, status: 개발 중, md: 12}
+  - {id: F-08, category: 온라인 판매, name: 온라인 판매 DB 통합 이관, priority: 필수, status: 개발 중, md: 30}
+  - {id: F-09, category: 온라인 판매, name: 온라인 구매 내역 조회 개편, priority: 보통, status: 미착수, md: 8}
+  - {id: F-10, category: 온라인 판매, name: 온라인 이벤트 관리, priority: 낮음, status: 미착수, md: 7}
+  - {id: F-11, category: 자금관리, name: 판매대금 정산 자동화, priority: 필수, status: 완료, md: 22}
+  - {id: F-12, category: 자금관리, name: 고액 환급금 지급 예약, priority: 필수, status: 미착수, md: 14}
+  - {id: F-13, category: 자금관리, name: 정산 대사 리포트 고도화, priority: 낮음, status: 미착수, md: 9}
+  - {id: F-14, category: 감사·판매인포털, name: 판매인포털 공지·자료실, priority: 보통, status: 미착수, md: 6}
+  - {id: F-15, category: 감사·판매인포털, name: 판매인포털 모바일 화면, priority: 낮음, status: 미착수, md: 12}
+  - {id: F-16, category: 감사·판매인포털, name: 감사 로그 통합 조회, priority: 높음, status: 미착수, md: 10}
+  - {id: F-17, category: 보안, name: 이상 거래 탐지, priority: 필수, status: 미착수, md: 16}
+  - {id: F-18, category: 보안, name: 관리자 접속 기록 리포트, priority: 보통, status: 미착수, md: 5}
+
+# 수행 중 들어온 변경요청 (가상) — 들어온 순서. 공수는 가정치(소스 없이 분석할 수 없어 범위로 둠)
+# 유형: 기능 추가 · 기존 기능 변경 · 연계 변경 · 보안 요구 추가 · 범위 내 문구 수정
+crs:
+  - {id: CR-F01, title: 판매점 단말에서 카드 결제 허용 (기능 추가), scope: NEW, categories: [판매 단말, 자금관리], effort: [12, 20]}
+  - {id: CR-F02, title: 고액 수령자 본인확인 2단계 추가 (보안 요구 추가), scope: CHANGE, categories: [자금관리, 보안], effort: [6, 10]}
+  - {id: CR-F03, title: 발권 화면 안내 문구 수정 (범위 내), scope: IN_SCOPE, categories: [발권], effort: [1, 2]}
+  - {id: CR-F04, title: 은행 지급 연계 전문 형식 변경 (연계 변경), scope: CHANGE, categories: [자금관리], effort: [8, 12]}
+  - {id: CR-F05, title: 온라인 구매 한도 사전 알림 (기능 추가), scope: NEW, categories: [온라인 판매], effort: [5, 9]}
+  - {id: CR-F06, title: 판매인포털 접근성 인증 대응 (기능 추가), scope: NEW, categories: [감사·판매인포털], effort: [10, 16]}
