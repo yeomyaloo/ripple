@@ -28,10 +28,28 @@ public final class TradeoffPlanner {
     static final String VERSION = "tradeoff-v1";
     private static final Map<String, Integer> RANK = Map.of("낮음", 0, "보통", 1, "높음", 2, "필수", 3);
 
-    private final ArtifactIndex index;
+    private final java.util.Collection<BacklogItem> backlog;
+    private final Map<String, String> reqCategory;
 
     public TradeoffPlanner(ArtifactIndex index) {
-        this.index = index;
+        this(index.backlog.values(), categories(index));
+    }
+
+    /** 다른 사업의 기능 목록으로 계산할 때 (예: scenarios/ 의 정액 사업 시나리오). reqCategory: 요구사항 ID → 업무 영역. */
+    public TradeoffPlanner(java.util.Collection<BacklogItem> backlog, Map<String, String> reqCategory) {
+        this.backlog = backlog;
+        this.reqCategory = reqCategory;
+    }
+
+    private static Map<String, String> categories(ArtifactIndex index) {
+        Map<String, String> m = new java.util.HashMap<>();
+        index.requirements.values().forEach(r -> m.put(r.id(), r.category()));
+        return m;
+    }
+
+    /** 업무 영역을 직접 알려 줄 때 (요구사항 ID 없이) — 시나리오용. */
+    public ObjectNode plan(String scope, List<String> touchedReq, Set<String> touchedCategories, JsonNode effort, boolean primary, String contractDoc) {
+        return plan(scope, touchedReq, touchedCategories, effort, primary, contractDoc, false);
     }
 
     /**
@@ -46,11 +64,16 @@ public final class TradeoffPlanner {
 
     /** infra: 인프라·보안 변경이면 앱 기능 맞교환 대상이 아니다 (운영 환경 작업은 기능 목록과 성격이 다름). */
     public ObjectNode plan(String scope, List<String> touchedReq, JsonNode effort, boolean primary, String contractDoc, boolean infra) {
+        return plan(scope, touchedReq, Set.of(), effort, primary, contractDoc, infra);
+    }
+
+    private ObjectNode plan(String scope, List<String> touchedReq, Set<String> extraCats, JsonNode effort, boolean primary, String contractDoc,
+                            boolean infra) {
         ObjectNode out = Json.obj();
         out.put("rule", VERSION);
         out.put("primary", primary);
         out.put("contractDoc", contractDoc == null ? "" : contractDoc);
-        if (index.backlog.isEmpty()) {
+        if (backlog.isEmpty()) {
             out.put("applicable", false);
             out.put("note", "2차 고도화 기능 목록이 없어 맞교환안을 만들지 않음");
             return out;
@@ -74,16 +97,16 @@ public final class TradeoffPlanner {
         out.put("need", need);
 
         Set<String> touched = new LinkedHashSet<>(touchedReq);
-        Set<String> touchedCats = new LinkedHashSet<>();
+        Set<String> touchedCats = new LinkedHashSet<>(extraCats);
         for (String r : touched) {
-            ArtifactIndex.Requirement q = index.requirements.get(r);
-            if (q != null) {
-                touchedCats.add(q.category());
+            String c = reqCategory.get(r);
+            if (c != null) {
+                touchedCats.add(c);
             }
         }
         List<BacklogItem> eligible = new ArrayList<>();
         ArrayNode excluded = out.putArray("excluded");
-        for (BacklogItem b : index.backlog.values()) {
+        for (BacklogItem b : backlog) {
             String why = null;
             if ("필수".equals(b.priority())) {
                 why = "필수 기능 — 계약 핵심 과업";

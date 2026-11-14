@@ -1,0 +1,51 @@
+# 정액 사업 시나리오 — 복권시스템 구축 2차년도 (공시 숫자 + 가상 기능)
+#
+# 공시(공개 자료)에서 가져온 것: 사업명·수행사·발주처·기간·수주총액
+#   출처: 아이티센글로벌 2025년 반기보고서 '진행률적용 주요 수주계약 현황' (KIND, 2025.08.14)
+# 가상(가명)으로 만든 것: 기능 목록·우선순위·진행 상태·예상 MD, 변경요청과 그 공수
+#   → 실제 사업의 기능·요청·결정이 아니다. 복권시스템의 일반적인 업무(발매·판매점·당첨·지급·정산)로 구성했다.
+#
+# 실행: java -jar ripple-core/target/ripple.jar scenario scenarios/lottery-fixed
+#   변경요청을 들어온 순서대로 처리하고, 앞 요청에서 뺀 기능은 다음 요청의 후보에서 빠진다.
+
+name: 복권시스템 구축(2차년도) — 정액 사업 범위 조정 시나리오
+contract:
+  type: FIXED
+  public:                     # 공시 원문 그대로
+    project: 5기 복권 수탁사업자 복권시스템 구축(2차년도)
+    contractor: ㈜아이티센엔텍
+    client: 주식회사 동행복권
+    period: 2025.01.01 ~ 2026.01.31
+    amountThousandWon: 23952982
+    source: 아이티센글로벌 2025년 반기보고서 (KIND 2025.08.14) — 진행률적용 주요 수주계약 현황
+  rule: 총액 고정. 변경·추가 요청은 추가 금액 없이 미착수·비필수·다른 업무 영역 기능을 빼거나 다음 사업으로 미뤄 공수를 맞춘다 (가상 조항)
+
+# 2차년도 기능 목록 (가상) — 우선순위: 필수 > 높음 > 보통 > 낮음 / 진행 상태: 완료 · 개발 중 · 미착수
+backlog:
+  - {id: L-01, category: 발매, name: 온라인 연금복권 발매, priority: 필수, status: 완료, md: 40}
+  - {id: L-02, category: 발매, name: 전자 즉석복권 발매, priority: 필수, status: 개발 중, md: 30}
+  - {id: L-03, category: 판매점, name: 판매점 단말 화면 개편, priority: 높음, status: 미착수, md: 18}
+  - {id: L-04, category: 판매점, name: 판매점 정산 조회 모바일 화면, priority: 보통, status: 미착수, md: 12}
+  - {id: L-05, category: 당첨, name: 당첨번호 앱 알림, priority: 보통, status: 미착수, md: 8}
+  - {id: L-06, category: 당첨, name: 당첨 조회 QR 스캔, priority: 높음, status: 개발 중, md: 10}
+  - {id: L-07, category: 지급, name: 고액 당첨금 지급 예약, priority: 필수, status: 미착수, md: 14}
+  - {id: L-08, category: 지급, name: 당첨금 지급 내역 조회, priority: 낮음, status: 미착수, md: 6}
+  - {id: L-09, category: 정산, name: 판매점 수수료 정산 자동화, priority: 필수, status: 완료, md: 22}
+  - {id: L-10, category: 정산, name: 정산 대사 리포트 고도화, priority: 낮음, status: 미착수, md: 9}
+  - {id: L-11, category: 회원, name: 구매 한도 사전 알림, priority: 높음, status: 미착수, md: 7}
+  - {id: L-12, category: 회원, name: 간편 로그인, priority: 보통, status: 미착수, md: 8}
+  - {id: L-13, category: 고객센터, name: 챗봇 상담, priority: 낮음, status: 미착수, md: 15}
+  - {id: L-14, category: 고객센터, name: 자주 묻는 질문 개편, priority: 낮음, status: 미착수, md: 4}
+  - {id: L-15, category: 통계, name: 판매 통계 대시보드, priority: 보통, status: 미착수, md: 11}
+  - {id: L-16, category: 통계, name: 지역별 판매 지도, priority: 낮음, status: 미착수, md: 7}
+  - {id: L-17, category: 보안, name: 이상 구매 탐지, priority: 필수, status: 미착수, md: 16}
+  - {id: L-18, category: 운영, name: 관리자 권한 세분화, priority: 보통, status: 미착수, md: 6}
+
+# 수행 중 들어온 변경요청 (가상) — 들어온 순서. 공수는 가정치(소스 없이 분석할 수 없어 범위로 둠)
+crs:
+  - {id: CR-L01, title: 판매점 단말에서 카드 결제 허용, scope: NEW, categories: [판매점, 정산], effort: [12, 20]}
+  - {id: CR-L02, title: 고액 당첨자 본인확인 2단계 추가, scope: CHANGE, categories: [지급, 보안], effort: [6, 10]}
+  - {id: CR-L03, title: 구매 한도 초과 안내 문구 변경, scope: IN_SCOPE, categories: [회원], effort: [1, 2]}
+  - {id: CR-L04, title: 모바일 웹 접근성 인증 대응, scope: NEW, categories: [운영], effort: [10, 16]}
+  - {id: CR-L05, title: 당첨 조회 결과에 지급처 안내 추가, scope: CHANGE, categories: [당첨, 지급], effort: [3, 5]}
+  - {id: CR-L06, title: 연금복권 추첨 방송 화면 연동, scope: NEW, categories: [발매, 당첨], effort: [8, 14]}

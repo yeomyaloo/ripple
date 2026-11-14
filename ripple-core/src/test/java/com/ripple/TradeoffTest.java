@@ -49,6 +49,24 @@ public class TradeoffTest {
     }
 
     @Test
+    public void 정액_사업_시나리오는_필수를_지키고_뺀_기능을_다시_쓰지_않으며_다시_돌려도_같다() {
+        java.nio.file.Path dir = TestSupport.root().resolve("scenarios/lottery-fixed");
+        JsonNode r = new com.ripple.harness.ScenarioRunner().run(dir);
+        JsonNode sum = r.path("summary");
+        assertEquals(0, sum.path("mustCut").asInt());
+        assertEquals(0, sum.path("uncovered").asInt());
+        Set<String> seen = new HashSet<>();
+        for (JsonNode st : r.path("steps")) {
+            for (JsonNode x : st.path("result").path("plan")) {
+                assertTrue("앞 요청에서 뺀 기능을 다시 뺌: " + x.path("id").asText(), seen.add(x.path("id").asText()));
+                assertEquals("미착수", x.path("status").asText());
+            }
+        }
+        assertEquals(23952982L, r.path("public").path("amountThousandWon").asLong());
+        assertEquals("다시 돌려도 같은 결과", r.toString(), new com.ripple.harness.ScenarioRunner().run(dir).toString());
+    }
+
+    @Test
     public void 범위_내_요청이면_맞교환이_필요없다() {
         TradeoffPlanner p = new TradeoffPlanner(TestSupport.engine().index());
         JsonNode t = p.plan("IN_SCOPE", List.of("REQ-NTC-001"), effort(1, 2), true, "CON-PHASE2-2026");
