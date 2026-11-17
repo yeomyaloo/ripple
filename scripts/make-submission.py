@@ -2,8 +2,8 @@
 """제출 압축 만들기 — python scripts/make-submission.py [팀명]
 
 만드는 것: submission/out/[팀명]_제출.zip
-  01_보고자료/[팀명]_보고자료.pptx   ← submission/01_보고자료/리플_보고자료.pptx
-  README.md, DEVLOG.md               ← submission/
+  01_보고자료/보고자료_리플_[팀명].pptx   ← submission/01_보고자료/ (기획실 지정 파일명)
+  README_리플_[팀명].md, DEVLOG_리플_[팀명].md   ← submission/
   02_결과물/                         ← 저장소 (README 의 경로는 모두 이 폴더 기준)
       저장소에 올린 파일 전부 + runtime/ (설치 없이 실행용 Java) + ripple-core/target/ripple.jar
       빼는 것: .git(옛 기록), work/(실행 기록), Claude outputs/(예전 캡처), node_modules, 빌드 중간 파일
@@ -29,8 +29,11 @@ def tracked():
 def main():
     jar = ROOT / "ripple-core" / "target" / "ripple.jar"
     runtime = ROOT / "runtime"
-    deck = ROOT / "submission" / "01_보고자료" / "리플_보고자료.pptx"
-    for need in (jar, runtime / "bin" / "java.exe", deck, ROOT / "submission" / "README.md", ROOT / "submission" / "DEVLOG.md"):
+    sub = ROOT / "submission"
+    deck = sub / "01_보고자료" / "보고자료_리플_CR먹히조.pptx"
+    readme = sub / "README_리플_CR먹히조.md"
+    devlog = sub / "DEVLOG_리플_CR먹히조.md"
+    for need in (jar, runtime / "bin" / "java.exe", deck, readme, devlog):
         if not need.exists():
             sys.exit(f"[오류] 없음: {need}")
 
@@ -42,9 +45,9 @@ def main():
     if OUT.exists():
         OUT.unlink()
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-        z.write(deck, f"01_보고자료/{TEAM}_보고자료.pptx")
-        z.write(ROOT / "submission" / "README.md", "README.md")
-        z.write(ROOT / "submission" / "DEVLOG.md", "DEVLOG.md")
+        z.write(deck, f"01_보고자료/보고자료_리플_{TEAM}.pptx")
+        z.write(readme, f"README_리플_{TEAM}.md")
+        z.write(devlog, f"DEVLOG_리플_{TEAM}.md")
         for p in files:
             z.write(ROOT / p, f"{RESULT}/{p}")
     size = OUT.stat().st_size / 1024 / 1024
