@@ -7,8 +7,8 @@
 - `ripple-09-실제AI-실측.md`: 실제 AI 실측 결과
 
 ## 먼저 확인할 것
-- 이 PC의 저장소: `C:\Users\Yeomyaloo\Documents\GitHub\ripple`
-- 10번 작업(문서 수집 — PDF·워드·엑셀·파워포인트·한글 파싱, `ripple ingest`)은 다른 PC(`C:\Users\jy088\Git\ripple`)에서 했다.
+- 이 PC의 저장소: `<저장소 폴더>`
+- 10번 작업(문서 수집 — PDF·워드·엑셀·파워포인트·한글 파싱, `ripple ingest`)은 다른 PC(`<저장소 폴더>`)에서 했다.
   - 그 작업이 원격에 push 됐는지 `git fetch` 후 `git log origin/main`으로 확인한다.
   - 여기 저장소에 `ripple-core/src/main/java/com/ripple/ingest/` 가 없으면 아직 이 PC에 반영되지 않은 것이다. 사용자에게 알리고 어떻게 할지 묻는다.
 - 커밋·push는 사용자가 직접 한다: `scripts\commit-and-push.bat`, 메시지는 `scripts/commit-message.txt`.

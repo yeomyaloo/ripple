@@ -1,6 +1,6 @@
 # ripple 10 — 지식 문서 수집 (PDF·워드·엑셀·파워포인트·한글·CSV)
 
-2026-11-03 · PC 폴더 C:\Users\jy088\Git\ripple 에 반영 (커밋 전, 메시지는 scripts/commit-message.txt)
+2026-11-03 · PC 폴더 <저장소 폴더> 에 반영 (커밋 전, 메시지는 scripts/commit-message.txt)
 
 ## 만든 것
 - com.ripple.ingest (외부 라이브러리 없음)
