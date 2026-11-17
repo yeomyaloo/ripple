@@ -99,12 +99,12 @@ public final class ScenarioRunner {
         StringBuilder md = new StringBuilder();
         JsonNode p = r.path("public");
         md.append("# ").append(r.path("name").asText()).append("\n\n");
-        md.append("> 사업 규모(총액·기간)만 우리 그룹 공시 수주 실적 중 비슷한 규모를 참고한 **어림값**이고, 업종·사업명·발주처는 밝히지 않습니다. 업무 영역·기능 목록·변경요청·공수는 **가상**입니다.\n\n");
+        md.append("> 사업 규모(총액·기간)는 대규모 정액 구축 사업을 참고해 **가정한 값**이고, 업종·사업명·발주처는 밝히지 않습니다. 업무 영역·기능 목록·변경요청·공수는 **가상**입니다.\n\n");
         md.append("| 항목 | 내용 |\n|---|---|\n");
         md.append("| 사업 | ").append(p.path("project").asText()).append(" |\n");
         md.append("| 수행사 · 발주처 | ").append(p.path("contractor").asText()).append(" · ").append(p.path("client").asText()).append(" |\n");
         md.append("| 기간 | ").append(p.path("period").asText()).append(" |\n");
-        md.append(String.format("| 수주총액 | 약 %.0f억 원 (어림값) — 정액 |%n", p.path("amountThousandWon").asLong() / 100000.0));
+        md.append(String.format("| 수주총액 | 약 %.0f억 원 (가정) — 정액 |%n", p.path("amountThousandWon").asLong() / 100000.0));
         md.append("| 출처 | ").append(p.path("source").asText()).append(" |\n");
         md.append("| 조정 규칙 | ").append(r.path("rule").asText()).append(" |\n\n");
         if (r.path("areas").size() > 0) {

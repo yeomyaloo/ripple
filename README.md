@@ -173,7 +173,7 @@ flowchart LR
 | 🏗️ **인프라·보안 분석** | [docs/infra.md](docs/infra.md) — 가상 운영 환경([sample-infra](sample-infra/)), 후보·게이트·서비스 중단·비용·일정 규칙 |
 | ✅ **화면 테스트 결과** | [47개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
 | 🧩 **스킬셋 2종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
-| 💼 **정액 사업 시나리오** | [scenarios/public-fixed/report.md](scenarios/public-fixed/report.md) — 그룹 공시 수주 실적 중 비슷한 규모(약 240억, 13개월 — 어림값)의 정액 사업에 가상 업무 영역·기능·요청을 넣어 범위 조정을 차례로 계산 (`ripple.jar scenario`) |
+| 💼 **정액 사업 시나리오** | [scenarios/public-fixed/report.md](scenarios/public-fixed/report.md) — 대규모 정액 구축 사업을 참고한 가상 시나리오에 업무 영역·기능·요청을 넣어 범위 조정을 차례로 계산 (`ripple.jar scenario`) |
 | 🔬 **실제 AI 실측** | [docs/experiment.md](docs/experiment.md) — 리플 없음 vs 있음 30회, CR별 결과, 드러난 약점, 다시 재는 법 |
 | ⚖️ **신규/변경 판정 보강** | [docs/experiment-scope.md](docs/experiment-scope.md) — 틀린 원인, 세 질문 규칙, 규칙 설계에 쓰지 않은 새 CR 8건으로 기존 규칙과 비교 (`scenarios/scope-heldout/`) |
 | 🙈 **블라인드 검증** | [docs/experiment-blind.md](docs/experiment-blind.md) — 리플을 고친 뒤 새로 만든 CR 5건, 정답 먼저 확정(지문), 결과 보고 안 고침. 약점·정답 오류도 기록 |
