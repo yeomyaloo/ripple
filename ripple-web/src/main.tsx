@@ -12,6 +12,8 @@ import { IntakePage } from './pages/IntakePage';
 import { GuidePage } from './pages/GuidePage';
 import { ReportPage } from './pages/ReportPage';
 import { KnowledgePage } from './pages/KnowledgePage';
+import { AiRunsPage } from './pages/AiRunsPage';
+import { ConnectionBanner } from './components/ui';
 
 /** 해시 라우팅 — 서버는 정적 파일만 내려주면 되고, 새로고침해도 화면이 유지된다. */
 function useRoute() {
@@ -44,6 +46,7 @@ const NAV = [
   { id: 'crs', label: 'CR 목록' },
   { id: 'intake', label: '새 변경 요청' },
   { id: 'knowledge', label: '지식 문서' },
+  { id: 'ai', label: '실제 AI 분석' },
 ];
 /** 개발자·관리자용 — 업무 화면에서는 접어 둔다. */
 const DEV_NAV = [
@@ -105,6 +108,7 @@ function App() {
         </div>
       </aside>
       <main className="main">
+        <ConnectionBanner />
         {page === '' && <HomePage overview={ov} />}
         {page === 'quality' && <QualityPage overview={ov} />}
         {page === 'crs' && <CrListPage />}
@@ -113,6 +117,7 @@ function App() {
         {page === 'intake' && <IntakePage apiKey={ov?.apiKey ?? false} />}
         {page === 'guide' && <GuidePage />}
         {page === 'knowledge' && <KnowledgePage docId={arg} />}
+        {page === 'ai' && <AiRunsPage />}
       </main>
     </div>
   );

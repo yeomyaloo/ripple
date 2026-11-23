@@ -559,3 +559,13 @@ table.inbox td { vertical-align: middle; padding: 10px; }
 .dv-body .doc-line { display: block; margin: 0 0 6px; padding: 0; border: 0; font-size: 14px; line-height: 1.7; max-width: 80ch; word-break: keep-all; overflow-wrap: anywhere; }
 .dv-body .doc-line.h { font-weight: 700; margin-top: 10px; }
 .hits li { padding-left: 2px; }
+
+/* 실시간 표시 — Claude 대화에서 진행 중인 분석을 자동으로 다시 읽고 있음 */
+.live-dot { margin-left: 10px; font-size: 12px; color: var(--muted, #6b7684); font-weight: 400; }
+.live-dot::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #03b26c; vertical-align: 1px; animation: live-blink 1.6s ease-in-out infinite; }
+@keyframes live-blink { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .live-dot::before { animation: none; } }
+
+/* 서버 연결 끊김 띠 — 보던 내용은 그대로 두고 위에만 알림 */
+.conn-banner { position: sticky; top: 0; z-index: 50; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #fff1f0; color: #b42318; font-size: 13.5px; border: 1px solid #fecdca; }
+[data-theme="dark"] .conn-banner { background: #3a1513; color: #ffb4ab; border-color: #5c2420; }

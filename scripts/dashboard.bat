@@ -15,10 +15,28 @@ if not exist "ripple-core\target\ripple.jar" (
   goto :fail
 )
 
-echo   [서버] 시작합니다. 준비되면 브라우저가 자동으로 열립니다: http://127.0.0.1:8787
+rem --port 값이 있으면 그 포트로 브라우저를 연다 (%* 는 shift 와 무관하게 java 에 그대로 넘어감)
+set "PORT=8787"
+:args
+if "%~1"=="" goto :argsdone
+if /i "%~1"=="--port" set "PORT=%~2"
+shift
+goto :args
+:argsdone
+
+rem 이미 그 포트를 쓰는 프로그램이 있으면 브라우저를 열지 않는다 (엉뚱한 화면이 열리지 않게)
+powershell -NoProfile -Command "try{$c=New-Object Net.Sockets.TcpClient('127.0.0.1',%PORT%);$c.Close();exit 3}catch{exit 0}" >nul 2>&1
+if "%errorlevel%"=="3" (
+  echo   [오류] 포트 %PORT% 을 이미 다른 프로그램이 쓰고 있습니다.
+  echo          리플이 이미 켜져 있다면 브라우저에서 http://127.0.0.1:%PORT% 을 여세요.
+  echo          아니면 다른 포트로 시작하세요: 대시보드_실행.bat --port 8788
+  goto :fail
+)
+
+echo   [서버] 시작합니다. 준비되면 브라우저가 자동으로 열립니다: http://127.0.0.1:%PORT%
 echo          끝내려면 이 창을 닫으세요.
 echo.
-start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for($i=0;$i -lt 90;$i++){try{$c=New-Object Net.Sockets.TcpClient('127.0.0.1',8787);$c.Close();Start-Process 'http://127.0.0.1:8787';break}catch{Start-Sleep 1}}"
+start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for($i=0;$i -lt 90;$i++){try{$c=New-Object Net.Sockets.TcpClient('127.0.0.1',%PORT%);$c.Close();Start-Process 'http://127.0.0.1:%PORT%';break}catch{Start-Sleep 1}}"
 "%JAVA%" -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -jar ripple-core\target\ripple.jar dashboard --root . %*
 
 echo.

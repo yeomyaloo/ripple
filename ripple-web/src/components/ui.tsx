@@ -9,17 +9,44 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const has = useRef(false);
   const run = useCallback(() => {
     setLoading(true);
-    setError(null);
+    if (!has.current) setError(null);
     fn()
-      .then((d) => setData(d))
-      .catch((e: Error) => setError(e.message))
+      .then((d) => { has.current = true; setError(null); setData(d); })
+      // 이미 보던 내용이 있으면(자동 갱신 중 잠깐 끊김) 화면을 오류로 바꾸지 않고 그대로 둔다 — 끊김은 위쪽 띠로 알림
+      .catch((e: Error) => { if (!has.current) setError(e.message); })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   useEffect(() => { run(); }, [run]);
   return { data, error, loading, reload: run };
+}
+
+/** 일정 간격으로 fn 을 부른다 — 채팅(Claude)에서 진행 중인 분석을 화면에 실시간으로 반영. 탭이 숨겨져 있으면 쉰다. */
+export function usePoll(fn: () => void, ms: number, enabled = true) {
+  useEffect(() => {
+    if (!enabled) return;
+    const t = window.setInterval(() => { if (!document.hidden) fn(); }, ms);
+    return () => window.clearInterval(t);
+  }, [fn, ms, enabled]);
+}
+
+/** 서버 연결 감시 — 5초마다 확인해 끊기면 화면 위쪽에 띠를 띄운다 (보던 내용은 그대로) */
+export function ConnectionBanner() {
+  const [down, setDown] = useState(false);
+  useEffect(() => {
+    const check = () => { if (!document.hidden) fetch('/api/overview', { cache: 'no-store' }).then((r) => setDown(!r.ok)).catch(() => setDown(true)); };
+    const t = window.setInterval(check, 5000);
+    return () => window.clearInterval(t);
+  }, []);
+  if (!down) return null;
+  return (
+    <div className="conn-banner" role="alert" data-testid="conn-banner">
+      <b>화면 서버와 연결이 끊겼습니다.</b> 대시보드 검은 창이 닫혔는지 확인하고, 닫혔다면 <b>대시보드_실행.bat</b>을 다시 실행하세요. 다시 켜지면 저절로 이어집니다.
+    </div>
+  );
 }
 
 export function Loading({ text = '불러오는 중' }: { text?: string }) {
@@ -31,7 +58,7 @@ export function ErrorNote({ error }: { error: string }) {
     <div className="note err">
       <b>오류</b> {error}
       {error.includes('Failed to fetch') && (
-        <div className="muted">API 서버가 꺼져 있습니다. <code>java -jar ripple-core/target/ripple.jar dashboard</code> 를 실행하세요.</div>
+        <div className="muted">화면 서버가 꺼져 있습니다. 압축을 푼 폴더의 <b>대시보드_실행.bat</b>을 다시 실행하세요 (검은 창을 닫으면 꺼집니다). 명령으로는 <code>java -jar ripple-core/target/ripple.jar dashboard</code></div>
       )}
     </div>
   );

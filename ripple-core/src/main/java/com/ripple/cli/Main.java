@@ -123,7 +123,15 @@ public final class Main {
                 String portOpt = option(args, "--port");
                 int port = portOpt == null ? 8787 : Integer.parseInt(portOpt);
                 com.ripple.web.DashboardServer server = new com.ripple.web.DashboardServer(engine);
-                int actual = server.start(port);
+                int actual;
+                try {
+                    actual = server.start(port);
+                } catch (java.net.BindException e) {
+                    System.err.println("[오류] 포트 " + port + " 을(를) 이미 다른 프로그램이 쓰고 있습니다. 리플이 이미 켜져 있다면 그 화면을 쓰고, "
+                            + "아니면 다른 포트로 시작하세요: 대시보드_실행.bat --port " + (port + 1));
+                    System.exit(2);
+                    return;
+                }
                 System.out.println("Ripple 대시보드: http://127.0.0.1:" + actual + "  (종료: Ctrl+C)");
                 Thread.currentThread().join();
             }

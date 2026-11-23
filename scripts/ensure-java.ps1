@@ -13,7 +13,8 @@ function Major([string]$exe) {
     return 0
 }
 function Use([string]$exe, [string]$why) {
-    Set-Content -Path $Out -Value $exe -Encoding ASCII
+    # 한글 경로도 그대로 — BOM 없는 UTF-8 (bat 은 chcp 65001 상태에서 읽음)
+    [IO.File]::WriteAllText($Out, $exe, (New-Object Text.UTF8Encoding $false))
     Write-Host "  [Java] $why → $exe"
     exit 0
 }

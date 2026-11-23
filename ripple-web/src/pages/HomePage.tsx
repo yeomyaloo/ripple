@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, SCHEDULE_LABEL, dateRange, type CrItem, type Level, type Overview, type Scope, type SessionSummary } from '../api';
-import { ErrorNote, LevelBadge, Loading, ScopeBadge, fmtMd, useAsync } from '../components/ui';
+import { ErrorNote, LevelBadge, Loading, ScopeBadge, fmtMd, useAsync, usePoll } from '../components/ui';
 import { phaseLabel } from '../words';
 
 type Filter = 'todo' | 'ask' | 'late' | 'all';
@@ -20,6 +20,7 @@ const SCHED_ORDER: Record<string, number> = { LATE: 0, TIGHT: 1, OK: 2, NONE: 3 
  */
 export function HomePage({ overview }: { overview: Overview | null }) {
   const list = useAsync(() => api.crs());
+  usePoll(list.reload, 3000);
   const [filter, setFilter] = useState<Filter>('todo');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);

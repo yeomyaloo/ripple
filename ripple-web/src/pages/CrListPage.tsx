@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { api, type CrItem, type Level, type Scope } from '../api';
-import { ErrorNote, LevelBadge, Loading, Range, ScopeBadge, useAsync } from '../components/ui';
+import { ErrorNote, LevelBadge, Loading, Range, ScopeBadge, useAsync, usePoll } from '../components/ui';
 import { phaseLabel } from '../words';
 
 export function CrListPage() {
   const list = useAsync(() => api.crs());
+  usePoll(list.reload, 3000);
   const [qText, setQ] = useState('');
   const [scope, setScope] = useState<'' | Scope>('');
   const [risk, setRisk] = useState<'' | Level>('');

@@ -26,6 +26,10 @@ export interface Overview {
   apiKey: boolean;
 }
 
+/** 실제 AI 분석 기록 (Claude 가 리플에 연결해 낸 원본) */
+export interface AiRun extends SessionSummary { runId: string; run: number; source: string; durationMillis: number; rejectionLog: string[] }
+export interface AiRuns { model: string; measuredAt: string; source: string; runs: AiRun[] }
+
 export interface SessionSummary {
   sessionId: string;
   crId: string;
@@ -323,6 +327,7 @@ export const api = {
   overview: () => call<Overview>('GET', '/api/overview'),
   guide: () => call<Guide>('GET', '/api/guide'),
   crs: () => call<CrItem[]>('GET', '/api/crs'),
+  aiRuns: () => call<AiRuns>('GET', '/api/ai-runs'),
   sessions: (cr?: string) => call<SessionSummary[]>('GET', `/api/sessions${cr ? `?cr=${q(cr)}` : ''}`),
   session: (id: string) => call<Session>('GET', `/api/session?id=${q(id)}`),
   report: (id: string) => call<{ markdown: string }>('GET', `/api/report?id=${q(id)}`),

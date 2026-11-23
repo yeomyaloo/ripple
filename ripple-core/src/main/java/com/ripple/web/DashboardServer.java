@@ -87,6 +87,7 @@ public final class DashboardServer {
                 case "GET /api/report" -> report(required(q, "id"));
                 case "GET /api/metrics" -> metrics();
                 case "GET /api/experiment" -> experiment();
+                case "GET /api/ai-runs" -> aiRuns();
                 case "GET /api/decisions" -> decisions(q.get("session"), parseInt(q.get("limit"), 300));
                 case "POST /api/replay" -> replay(required(q, "cr"));
                 case "POST /api/start" -> start(required(q, "cr"));
@@ -254,7 +255,7 @@ public final class DashboardServer {
         Map<String, Session> latest = latestCompletedByCr();
         Map<String, Session> running = new LinkedHashMap<>();
         for (Session s : loadSessions()) {
-            if (!s.isComplete() && !"verify".equals(s.mode)) {
+            if (!s.isComplete() && !hidden(s)) {
                 running.putIfAbsent(s.crId, s);
             }
         }
@@ -766,10 +767,61 @@ public final class DashboardServer {
         return out;
     }
 
+    /** 요청함·통계에서 빼는 세션 — 정답셋 검증용(verify), 실제 AI 분석 기록(recorded, '실제 AI 분석' 화면에서 따로 봄) */
+    private static boolean hidden(Session s) {
+        return "verify".equals(s.mode) || RECORDED.equals(s.mode);
+    }
+
+    static final String RECORDED = "recorded";
+
+    /**
+     * 실제 AI 분석 기록 — Claude(Sonnet)가 리플에 연결해 직접 분석한 원본(docs/experiment/runs/B-*.json, 11.01 실측 15건).
+     * 키·인터넷 없이도 AI 가 낸 답, 리플이 거부한 이유, 고쳐서 통과한 과정을 화면으로 볼 수 있게 작업 폴더로 가져와 보여 준다.
+     * 원본 파일은 고치지 않는다 (가져온 사본만 mode=recorded).
+     */
+    private JsonNode aiRuns() {
+        Path dir = engine.spec.root.resolve("docs").resolve("experiment").resolve("runs");
+        ObjectNode out = Json.obj();
+        out.put("model", "Claude Sonnet (Claude Code 서브 에이전트, MCP 로 리플에 연결)");
+        out.put("measuredAt", "2026-11-01");
+        out.put("source", "docs/experiment/runs/B-*.json");
+        ArrayNode runs = out.putArray("runs");
+        if (!Files.isDirectory(dir)) {
+            return out;
+        }
+        try (Stream<Path> st = Files.list(dir)) {
+            for (Path p : st.filter(x -> x.getFileName().toString().matches("B-CR-\\d{3}-\\d+\\.json")).sorted().toList()) {
+                ObjectNode raw = (ObjectNode) Json.read(p);
+                String id = Json.text(raw, "id");
+                if (id == null) {
+                    continue;
+                }
+                Path target = engine.workDir.resolve("sessions").resolve(id + ".json");
+                if (!Files.exists(target)) {
+                    raw.put("mode", RECORDED);
+                    Json.write(target, raw);
+                }
+                Session s = engine.get(id);
+                ObjectNode o = summary(s);
+                String name = p.getFileName().toString();
+                o.put("runId", name.replace(".json", ""));
+                o.put("run", Integer.parseInt(name.replaceAll(".*-(\\d+)\\.json", "$1")));
+                o.put("source", "docs/experiment/runs/" + name);
+                o.put("durationMillis", s.durationMillis);
+                ArrayNode log = o.putArray("rejectionLog");
+                s.rejectionLog.forEach(log::add);
+                runs.add(o);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return out;
+    }
+
     private Map<String, Session> latestCompletedByCr() {
         Map<String, Session> m = new LinkedHashMap<>();
         for (Session s : loadSessions()) {
-            if (s.isComplete() && !"verify".equals(s.mode)) {
+            if (s.isComplete() && !hidden(s)) {
                 m.putIfAbsent(s.crId, s);
             }
         }

@@ -52,6 +52,9 @@ public final class RippleEngine {
     private final Journal journal;
     private final Metrics metrics;
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
+    /** 세션 파일을 마지막으로 읽거나 쓴 시각 — 다른 프로세스(채팅 MCP)가 고친 파일을 대시보드가 다시 읽게 한다 */
+    private final Map<String, Long> sessionStamp = new ConcurrentHashMap<>();
+    private final Object fileLock = new Object();
 
     public RippleEngine(Spec spec, Path workDir, Clock clock) {
         this.spec = spec;
@@ -292,10 +295,18 @@ public final class RippleEngine {
     }
 
     public Session get(String id) {
-        Session s = sessions.get(id);
-        if (s == null && Files.exists(sessionFile(id))) {
-            s = Json.MAPPER.convertValue(Json.read(sessionFile(id)), Session.class);
-            sessions.put(id, s);
+        Session s;
+        // 쓰기(persist)와 같은 잠금 — 이 프로세스가 쓰는 도중의 파일을 '다른 프로세스가 고친 것'으로 잘못 읽어 들이지 않게
+        synchronized (fileLock) {
+            s = sessions.get(id);
+            Path f = sessionFile(id);
+            long stamp = stamp(f);
+            // 처음 보거나, 다른 프로세스가 파일을 더 새로 고쳤으면(채팅으로 진행 중인 분석) 다시 읽는다
+            if (stamp > 0 && (s == null || stamp > sessionStamp.getOrDefault(id, 0L))) {
+                s = Json.MAPPER.convertValue(Json.read(f), Session.class);
+                sessions.put(id, s);
+                sessionStamp.put(id, stamp);
+            }
         }
         if (s == null) {
             throw new IllegalArgumentException("없는 세션: " + id);
@@ -573,7 +584,18 @@ public final class RippleEngine {
     }
 
     private void persist(Session s) {
-        Json.write(sessionFile(s.id), s);
+        synchronized (fileLock) {
+            Json.write(sessionFile(s.id), s);
+            sessionStamp.put(s.id, stamp(sessionFile(s.id)));
+        }
+    }
+
+    private static long stamp(Path f) {
+        try {
+            return Files.exists(f) ? Files.getLastModifiedTime(f).toMillis() : 0L;
+        } catch (java.io.IOException e) {
+            return 0L;
+        }
     }
 
     public String status(Session s) {
@@ -585,7 +607,12 @@ public final class RippleEngine {
         if (!s.isComplete()) {
             throw new IllegalStateException("아직 완료되지 않은 세션입니다 (현재 " + s.phase + ")");
         }
-        return Files2.read(spec.root.resolve(s.reportPath));
+        Path f = s.reportPath == null ? null : spec.root.resolve(s.reportPath);
+        if (f == null || !Files.exists(f)) {
+            // 보고서 파일이 없는 세션(다른 PC에서 가져온 실제 AI 분석 기록 등)은 세션 내용으로 다시 만든다
+            return new ReportWriter(index()).render(s, s.completedAt == null ? now() : s.completedAt);
+        }
+        return Files2.read(f);
     }
 
     public DecisionLog decisions() {

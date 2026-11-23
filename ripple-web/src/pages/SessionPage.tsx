@@ -3,7 +3,7 @@ import {
   api, KIND_KEY, KIND_LABEL, SCHEDULE_LABEL, SCOPE_LABEL, dateRange, md, type DocContext, type Impact, type InfraInfo, type KnowledgeRef, type Level, type Precedents,
   type Schedule, type Scope, type Session, type Tradeoff,
 } from '../api';
-import { ErrorNote, LevelBadge, Loading, Markdown, ScopeBadge, fmtMd, short, useAsync } from '../components/ui';
+import { ErrorNote, LevelBadge, Loading, Markdown, ScopeBadge, fmtMd, short, useAsync, usePoll } from '../components/ui';
 import { DecisionTable } from './LogPage';
 import { downloadFile } from '../components/download';
 import { PHASE_HELP, actorLabel, phaseLabel } from '../words';
@@ -21,6 +21,8 @@ type Tab = (typeof TABS)[number];
 export function SessionPage({ id }: { id: string }) {
   const [ver, setVer] = useState(0);
   const s = useAsync(() => api.session(id), [id, ver]);
+  // 분석이 끝나기 전에는 2초마다 다시 읽는다 — Claude 대화(MCP)에서 진행되는 단계·거부·수정이 바로 보이게
+  usePoll(s.reload, 2000, !!s.data && s.data.phase !== 'DONE');
   const [tab, setTab] = useState<Tab>('요약');
   if (s.loading && !s.data) return <Loading />;
   if (s.error) return <ErrorNote error={s.error} />;
@@ -51,6 +53,11 @@ export function SessionPage({ id }: { id: string }) {
         </div>
       </div>
 
+      {d.mode === 'recorded' && (
+        <div className="note okn" data-testid="recorded-banner" style={{ marginBottom: 12 }}>
+          <b>실제 AI 분석 기록</b> — Claude가 리플에 연결해 직접 낸 원본입니다 (제출 {d.submissions}번, 리플이 거부 {d.rejectionLog?.length ?? 0}번). 거부 이유와 고친 과정은 '기록' 탭에 있습니다. <a href="#/ai">목록으로</a>
+        </div>
+      )}
       {!done && <Progress d={d} />}
       {!done && <CurrentInstruction phase={d.phase} rejections={d.rejectionLog} composed={d.prompts?.[d.phase]} sessionId={d.id} />}
       {done && <Verdict d={d} onRecord={() => go('기록')} />}
@@ -142,7 +149,7 @@ function Progress({ d }: { d: Session }) {
   const pct = Math.round((d.completedPhases.length / Math.max(1, d.phases.length)) * 100);
   return (
     <div className="progress-line">
-      <div className="pl-text"><b>분석 중</b> — {idx + 1}/{d.phases.length} '{phaseLabel(d.phase)}' 단계</div>
+      <div className="pl-text"><b>분석 중</b> — {idx + 1}/{d.phases.length} '{phaseLabel(d.phase)}' 단계 <span className="live-dot" data-testid="live">실시간 · 2초마다 자동 갱신</span></div>
       <div className="pl-track"><div style={{ width: `${pct}%` }} /></div>
     </div>
   );
