@@ -52,7 +52,7 @@ public class DashboardServerTest {
 
             JsonNode guide = call(port, "GET", "/api/guide", null);
             assertEquals(10, guide.path("phases").size());
-            assertEquals(16, guide.path("tools").size());
+            assertEquals(17, guide.path("tools").size());
             assertTrue(guide.path("systemPrompt").asText().contains("하네스"));
             for (JsonNode p : guide.path("phases")) {
                 if ("AGENT".equals(p.path("actor").asText())) {

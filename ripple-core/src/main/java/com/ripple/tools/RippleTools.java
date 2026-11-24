@@ -66,6 +66,7 @@ public final class RippleTools {
                 case "ripple_search_docs" -> searchDocs(req(args, "query"), Json.text(args, "type"), args.path("k").asInt(5));
                 case "ripple_get_infra" -> infra(Json.text(args, "id"), Json.text(args, "query"), Json.text(args, "env"));
                 case "ripple_read_infra_file" -> readInfraFile(req(args, "path"), args.path("fromLine").asInt(1), args.path("toLine").asInt(0));
+                case "ripple_open_dashboard" -> openDashboard(args.path("open").asBoolean(true));
                 default -> error("알 수 없는 도구: " + name);
             };
         } catch (RuntimeException e) {
@@ -79,6 +80,51 @@ public final class RippleTools {
             throw new IllegalArgumentException("필수 인자 누락: " + f);
         }
         return v;
+    }
+
+    /** 이 프로그램(채팅 MCP 서버) 안에서 켠 대시보드 — 같은 엔진을 쓰므로 채팅으로 진행하는 분석이 화면에 바로 보인다 */
+    private static com.ripple.web.DashboardServer dashboard;
+    private static int dashboardPort;
+
+    private JsonNode openDashboard(boolean open) {
+        synchronized (RippleTools.class) {
+            if (dashboard == null) {
+                com.ripple.web.DashboardServer d = new com.ripple.web.DashboardServer(engine);
+                IOException last = null;
+                for (int p = 8787; p < 8800 && dashboard == null; p++) {   // 8787 을 다른 프로그램이 쓰면 다음 번호
+                    try {
+                        dashboardPort = d.start(p);
+                        dashboard = d;
+                    } catch (IOException e) {
+                        last = e;
+                    }
+                }
+                if (dashboard == null) {
+                    return error("대시보드를 켜지 못했습니다 (8787~8799 포트가 모두 사용 중): " + (last == null ? "" : last.getMessage()));
+                }
+            }
+        }
+        String url = "http://127.0.0.1:" + dashboardPort + "/";
+        boolean opened = open && openBrowser(url);
+        ObjectNode o = Json.obj();
+        o.put("url", url);
+        o.put("opened", opened);
+        o.put("message", (opened ? "브라우저에서 " : "브라우저 주소창에 ") + url + (opened ? " 을 열었습니다. " : " 을 입력해 여세요. ")
+                + "분석을 진행하면 '요청함'에 '분석 중'으로 나타나고, 누르면 단계·거부·수정이 실시간으로 보입니다.");
+        return o;
+    }
+
+    private static boolean openBrowser(String url) {
+        try {
+            String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+            ProcessBuilder pb = os.contains("win") ? new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", url)
+                    : os.contains("mac") ? new ProcessBuilder("open", url) : new ProcessBuilder("xdg-open", url);
+            pb.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectInput(ProcessBuilder.Redirect.PIPE);
+            pb.start().getOutputStream().close();
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     public static ObjectNode error(String msg) {

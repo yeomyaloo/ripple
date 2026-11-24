@@ -2,7 +2,7 @@
 version: "1.0"
 endpoint: https://api.anthropic.com/v1/messages
 anthropicVersion: "2023-06-01"
-model: claude-sonnet-4-5
+model: claude-sonnet-5-5   # 바꾸려면 환경변수 RIPPLE_MODEL
 maxTokens: 4096
 maxTurns: 40
 temperature: 0

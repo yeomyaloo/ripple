@@ -1,3 +1,13 @@
-발표자료·제출 문서 숫자 맞춤 — 커밋 45회, 단위 테스트 83건(자동 테스트 130건), DEVLOG 에 11.23 실행 검증 대응 기록
+쓰는 방법 모두 넣기 — Claude Code 플러그인·데스크톱 앱 연결·API 키 자동 분석 + 채팅에서 "화면 켜 줘" 도구
+
+- MCP 도구 17번째 ripple_open_dashboard: 채팅 중 대시보드를 같은 프로그램 안에서 켜고 브라우저로 엶 (8787 이 쓰이면 다음 번호),
+  채팅이 끝나면 함께 꺼짐. MCP 안내문에 "분석 시작 때 화면 주소 알려 주기" 추가
+- Claude Code 플러그인 묶음(scripts/make-plugin.py): /plugin marketplace add → /plugin install 두 줄로 MCP·스킬 자동 등록,
+  Java 실행 묶음 포함 — 이 PC Claude Code 에 시험 설치해 연결(Connected) 확인 후 지움
+- Claude데스크톱_연결.bat: 앱 설정에 리플만 더함(기존 연결 유지, 원본 백업) — 가짜 설정 폴더로 확인
+- API분석_실행.bat: 키는 숨겨서 입력·저장 안 함, CR 번호 또는 요청 문장으로 자동 분석 (api 명령이 문장도 받음)
+  — 가짜 키로 Claude API 401 응답·안내 문구까지 확인. API 기본 모델 claude-sonnet-5-5, RIPPLE_MODEL 로 변경 가능
+- 실행 검증 압축·설치 방법·운영 절차·따라 하기 PDF 에 여섯 가지 쓰는 방법 표
+- 제출 README 는 제출 당시 내용으로 되돌림(이후 수정 안 함). 단위 83/83, verify 통과
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

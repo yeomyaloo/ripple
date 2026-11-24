@@ -41,6 +41,12 @@ public final class ApiOrchestrator {
         this.endpoint = endpoint != null ? endpoint : Yaml.str(cfg, "endpoint");
     }
 
+    /** 모델 — 환경변수 RIPPLE_MODEL 이 있으면 그것, 없으면 api.yaml */
+    private String model() {
+        String m = System.getenv("RIPPLE_MODEL");
+        return m != null && !m.isBlank() ? m.strip() : Yaml.str(cfg, "model");
+    }
+
     public JsonNode run(String crId) throws Exception {
         if (key == null || key.isBlank()) {
             throw new IllegalStateException("ANTHROPIC_API_KEY 환경변수가 없습니다. 키 없이 시험하려면 채팅 모드(ripple.jar mcp)를 쓰세요.");
@@ -56,7 +62,11 @@ public final class ApiOrchestrator {
         ArrayNode messages = Json.arr();
         ObjectNode first = messages.addObject();
         first.put("role", "user");
-        first.put("content", crId + " 의 영향도 분석을 하세요. ripple_start_session 으로 시작하고, 각 단계 instruction 을 따라 "
+        // CR 번호(또는 요청서 파일)면 그 CR 로, 아니면 사용자 문장 그대로 요청서 초안부터 시작한다
+        boolean crRef = crId.strip().matches("(?i)CR-\\d+") || crId.strip().matches("(?i).+\\.(json|xlsx)");
+        String what = crRef ? crId.strip() + " 의 영향도 분석을 하세요. ripple_start_session 으로 시작하고"
+                : "고객 변경 요청입니다: \"" + crId.strip() + "\" — 이 문장을 그대로 ripple_start_session 의 request 로 넘겨 시작하고";
+        first.put("content", what + ", 각 단계 instruction 을 따라 "
                 + "ripple_submit 으로 제출하세요. 거부되면 사유를 읽고 고쳐서 다시 제출하세요. 분석서가 완성되면 끝냅니다.");
         long t0 = System.currentTimeMillis();
         int inTok = 0;
@@ -68,7 +78,7 @@ public final class ApiOrchestrator {
         while (turns < maxTurns && !done) {
             turns++;
             ObjectNode body = Json.obj();
-            body.put("model", Yaml.str(cfg, "model"));
+            body.put("model", model());
             body.put("max_tokens", (int) Yaml.num(cfg, "maxTokens", 4096));
             body.put("temperature", Yaml.num(cfg, "temperature", 0));
             body.put("system", engine.spec.prompts.get("system"));
@@ -121,7 +131,7 @@ public final class ApiOrchestrator {
         ObjectNode run = Json.obj();
         run.put("crId", crId);
         run.put("sessionId", sessionId);
-        run.put("model", Yaml.str(cfg, "model"));
+        run.put("model", model());
         run.put("turns", turns);
         run.put("inputTokens", inTok);
         run.put("outputTokens", outTok);

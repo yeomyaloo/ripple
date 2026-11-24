@@ -132,15 +132,18 @@
 
 </div>
 <div class="page">
-  <h2>한눈에 정리</h2>
+  <h2>쓰는 방법 한눈에 — 가진 것에 맞춰 하나 고르기</h2>
   <table>
-    <tr><th style="width:24%">하고 싶은 것</th><th style="width:30%">누를 것</th><th>필요한 것</th></tr>
-    <tr><td>결과 화면 보기</td><td>대시보드_실행.bat → 시연 데이터 채우기</td><td>없음 (압축만 풀면 됨)</td></tr>
-    <tr><td>AI가 실제로 한 일 보기</td><td>왼쪽 메뉴 '실제 AI 분석'</td><td>없음</td></tr>
-    <tr><td>AI가 일하는 걸 실시간으로</td><td>AI분석_시작.bat</td><td>Claude Code (API 키는 필요 없음)</td></tr>
-    <tr><td>정상인지 확인</td><td>점검_실행.bat → '검증 통과'</td><td>없음</td></tr>
-    <tr><td>처음 상태로</td><td>검은 창 닫고 초기화.bat → Y</td><td>없음</td></tr>
+    <tr><th style="width:5%"></th><th style="width:25%">하고 싶은 것</th><th style="width:40%">누를 것</th><th>필요한 것</th></tr>
+    <tr><td>①</td><td>결과 화면 보기</td><td>대시보드_실행.bat → 시연 데이터 채우기</td><td>없음</td></tr>
+    <tr><td>②</td><td>AI가 실제로 한 일 보기</td><td>왼쪽 메뉴 '실제 AI 분석'</td><td>없음</td></tr>
+    <tr><td>③</td><td>채팅으로 분석 (Claude Code)</td><td>AI분석_시작.bat</td><td>Claude Code</td></tr>
+    <tr><td>④</td><td>채팅으로 분석 (Claude Code 플러그인)</td><td><code>/plugin marketplace add yeomyaloo/ripple-plugin</code><br><code>/plugin install ripple@ripple-plugin</code></td><td>Claude Code (압축 없이도 됨)</td></tr>
+    <tr><td>⑤</td><td>채팅으로 분석 (Claude 데스크톱 앱)</td><td>Claude데스크톱_연결.bat → 앱 다시 켜기</td><td>Claude 데스크톱 앱</td></tr>
+    <tr><td>⑥</td><td>API 키로 자동 분석</td><td>API분석_실행.bat → 키·요청 입력</td><td>Claude API 키</td></tr>
+    <tr><td></td><td>정상인지 확인 / 처음으로</td><td>점검_실행.bat / 초기화.bat</td><td>없음</td></tr>
   </table>
+  <p class="small">③④⑤는 채팅 창에 말로 시킵니다: "리플 화면 켜 줘", "리플로 CR-001 분석해 줘". ③~⑥ 어느 방법이든 분석은 리플을 거치고, 화면 '요청함'의 '분석 중' 줄에서 실시간으로 보입니다. API 키는 ⑥에만 필요합니다.</p>
   <div class="box blue" style="margin-top:14px"><b>기억할 것 세 가지</b><br>① 검은 창은 켜 두기 (닫으면 화면이 꺼짐) ② 주소는 http://127.0.0.1:8787 ③ AI는 답안을 쓰고, 리플이 채점·계산한다</div>
 
   <h2 style="margin-top:18px">막히면</h2>

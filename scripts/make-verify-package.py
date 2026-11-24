@@ -25,18 +25,22 @@ TEAM = sys.argv[2] if len(sys.argv) > 2 else "CR먹히조"
 SRC = ROOT / "submission" / "실행검증"
 OUT_DIR = ROOT / "submission" / "out"
 OUT = OUT_DIR / f"{NO}_{TEAM}_실행검증.zip"
+PLUGIN_REPO = "yeomyaloo/ripple-plugin"   # Claude Code 플러그인 공개 저장소 (scripts/make-plugin.py 로 만듦)
 SKIP_PREFIX = ("Claude outputs/", "work/", "submission/out/", "submission/실행검증/")
 
 # 운영 절차 양식의 '작성 내용'(C열) — 행 번호: 내용
 OPS = {
     5: "로컬 실행 (설치 불필요)\n"
        "압축을 모두 풀고 '대시보드_실행.bat' 더블클릭 → 내 PC 브라우저에 화면이 열림 (http://127.0.0.1:8787)\n"
-       "AI 분석을 실시간으로 볼 때: 'AI분석_시작.bat' → Claude Code(채팅)가 리플에 연결(MCP)돼 분석하고, 대시보드에 단계·거부·수정이 2초마다 반영\n"
-       "명령줄(CLI) 실행도 가능. 고객 소스를 다루는 도구라 웹 접속 주소는 따로 운영하지 않고 PC 안에서만 동작",
+       "AI로 분석하는 방법 (가진 것에 맞춰): ① 채팅 Claude Code — 'AI분석_시작.bat' ② 채팅 Claude Code 플러그인 — "
+       f"/plugin marketplace add {PLUGIN_REPO} → /plugin install ripple@{PLUGIN_REPO.split('/')[-1]} "
+       "③ 채팅 Claude 데스크톱 앱 — 'Claude데스크톱_연결.bat' ④ API 키 자동 — 'API분석_실행.bat'\n"
+       "어느 방법이든 리플(MCP)을 거쳐 분석하고, 대시보드에 단계·거부·수정이 2초마다 반영. 명령줄(CLI)도 가능\n"
+       "고객 소스를 다루는 도구라 웹 접속 주소는 따로 운영하지 않고 PC 안에서만 동작",
     6: "OS: Windows 10/11 64비트 (macOS·Linux는 Java 17 설치 후 명령으로 실행)\n"
        "런타임: Java 17 — 압축 안 ripple\\runtime 에 포함, 설치 불필요 (Node·Python·Docker 불필요)\n"
        "브라우저: Edge 또는 Chrome · 계정·키·인터넷: 필요 없음 · 관리자 권한 불필요\n"
-       "(선택) 실시간 AI 분석: Claude Code 설치·로그인 (API 키 불필요). 없으면 '실제 AI 분석' 메뉴의 기록 15건으로 확인\n"
+       "(선택) AI 분석: Claude Code 또는 Claude 데스크톱 앱 로그인(API 키 불필요), 또는 Claude API 키. 없으면 '실제 AI 분석' 메뉴의 기록 15건으로 확인\n"
        "권장 사양: 메모리 4GB 이상, 빈 디스크 200MB, 포트 8787",
     7: "해당 없음 (압축만 풀면 됨 — 압축 창 안에서 바로 실행하지 말 것)\n"
        "명령으로 실행할 때 (압축 푼 폴더에서):\n"
@@ -44,7 +48,8 @@ OPS = {
        "  runtime\\bin\\java.exe -jar ripple-core\\target\\ripple.jar dashboard --root .\n"
        "직접 빌드할 때만: cd ripple\\ripple-core → mvn package (JDK 17·Maven 3.9)",
     8: "설정할 것 없음 (.env 파일 없음). 선택 환경변수 — 값은 비움:\n"
-       "· ANTHROPIC_API_KEY: 'API 방식' 자동 분석 때만 (없으면 그 버튼만 안내)\n"
+       "· ANTHROPIC_API_KEY: 'API 방식' 자동 분석 때만 (없으면 그 버튼만 안내). API분석_실행.bat 은 숨겨서 입력받고 저장 안 함\n"
+       "· RIPPLE_MODEL: API 방식 모델 바꿀 때 (기본 claude-sonnet-5-5)\n"
        "· RIPPLE_CONTRACT: FIXED(정액, 기본) / CHANGE_ORDER(유상 협의)\n"
        "· RIPPLE_BROWSER: PDF 만들 브라우저를 못 찾을 때 경로 지정\n"
        "모의 모드(기본): 키 없이 '시연 데이터 채우기' → 사람이 만든 정답으로 20건 분석을 채움 (AI 호출 없음)",
@@ -85,8 +90,17 @@ README_TXT = f"""리플(Ripple) 실행 검증 자료 — {TEAM}
 3. 브라우저에 '요청함' 화면이 열리면 '시연 데이터 채우기'를 누릅니다.
    브라우저가 안 열리면 주소창에 http://127.0.0.1:8787 을 입력합니다.
 
-· AI가 실제로 분석한 결과: 왼쪽 메뉴 '실제 AI 분석' (Claude 원본 기록 15건, 키 불필요)
-· AI 분석을 실시간으로: 'AI분석_시작.bat' (Claude Code 필요) → 대시보드에 단계·거부·수정이 실시간으로 올라옴
+[쓰는 방법 — 가진 것에 맞춰 하나 고르세요]
+  ① 화면만 보기 ............ 대시보드_실행.bat                     필요한 것 없음
+  ② AI가 실제로 한 일 ...... 화면 왼쪽 메뉴 '실제 AI 분석'           필요한 것 없음 (Claude 원본 기록 15건)
+  ③ 채팅 - Claude Code ..... AI분석_시작.bat                       Claude Code (API 키 불필요)
+  ④ 채팅 - Claude Code 플러그인 (압축 없이도 됨)
+       Claude Code 에서:  /plugin marketplace add {PLUGIN_REPO}
+                          /plugin install ripple@{PLUGIN_REPO.split('/')[-1]}
+       → 채팅에 "리플 화면 켜 줘", "리플로 CR-001 분석해 줘"
+  ⑤ 채팅 - Claude 데스크톱 앱 ... Claude데스크톱_연결.bat → 앱 다시 켜기   Claude 데스크톱 앱
+  ⑥ API 키로 자동 분석 ...... API분석_실행.bat (키는 숨겨서 입력, 저장 안 함)   Claude API 키
+  채팅(③④⑤)·API(⑥)로 분석하면 화면 '요청함'에 '분석 중'으로 나타나고, 누르면 단계·거부·수정이 실시간으로 보입니다.
 
 · 간략 운영 절차: 01_운영절차_{TEAM}.xlsx
 · 설치 방법·환경 설정·로그인/권한·문제 해결: 02_설치방법_{TEAM}.md (메모장으로 열림)
@@ -151,7 +165,7 @@ def main():
         z.write(ops, ops.name)
         z.write(SRC / "설치방법.md", f"02_설치방법_{TEAM}.md")
         z.write(SRC / "따라하기" / "따라하기.pdf", f"03_따라하기_{TEAM}.pdf")
-        for bat in ("대시보드_실행.bat", "AI분석_시작.bat", "점검_실행.bat", "초기화.bat"):
+        for bat in ("대시보드_실행.bat", "AI분석_시작.bat", "Claude데스크톱_연결.bat", "API분석_실행.bat", "점검_실행.bat", "초기화.bat"):
             z.write(SRC / bat, bat)
         for p in files:
             z.write(ROOT / p, f"ripple/{p}")

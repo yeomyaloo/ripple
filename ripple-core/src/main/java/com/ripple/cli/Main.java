@@ -118,6 +118,8 @@ public final class Main {
                 System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8));
                 new McpServer(new RippleTools(engine, "chat"), VERSION)
                         .run(System.in, new FileOutputStream(FileDescriptor.out));
+                // 채팅이 끝나면(입력 닫힘) 채팅 중에 켠 대시보드까지 함께 끈다 — 남은 프로그램이 포트를 붙잡지 않게
+                System.exit(0);
             }
             case "dashboard" -> {
                 String portOpt = option(args, "--port");
@@ -150,9 +152,10 @@ public final class Main {
             }
             case "api" -> {
                 if (args.isEmpty()) {
-                    throw new IllegalArgumentException("사용법: ripple api CR-001");
+                    throw new IllegalArgumentException("사용법: ripple api CR-001  또는  ripple api \"요청 문장\"");
                 }
-                System.out.println(Json.pretty(new ApiOrchestrator(engine).run(args.get(0))));
+                // CR 번호 대신 문장을 주면(띄어쓰기 포함 여러 낱말) 요청서 초안부터 시작한다
+                System.out.println(Json.pretty(new ApiOrchestrator(engine).run(String.join(" ", args))));
             }
             default -> {
                 System.err.println("알 수 없는 명령: " + cmd);
