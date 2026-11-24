@@ -150,7 +150,7 @@ AI가 실제로 분석하는 모습은 '04_AI분석_시연영상_{TEAM}.mp4'(2�
   ⑦ 개발자 - 내 프로그램에서 불러 쓰기 ... ripple\examples (Java 라이브러리·명령줄 JSON·MCP 서버)
   채팅(③④⑤)·API(⑥)로 분석하면 화면 '요청함'에 '분석 중'으로 나타나고, 누르면 단계·거부·수정이 실시간으로 보입니다.
 
-· 채팅에 붙여 넣을 문장 모음 (방법 ③~⑦): ripple\PROMPTS.md
+· 채팅에 붙여 넣을 문장 모음 (방법 ③~⑦): 05_프롬프트_모음_{TEAM}.md (메모장으로 열림)
 · 간략 운영 절차: 01_운영절차_{TEAM}.xlsx
 · 설치 방법·환경 설정·로그인/권한·문제 해결: 02_설치방법_{TEAM}.md (메모장으로 열림)
 · 정상 설치 확인: 점검_실행.bat → '검증 통과'
@@ -258,6 +258,7 @@ def main():
         z.write(SRC / "설치방법.md", f"02_설치방법_{TEAM}.md")
         z.write(SRC / "실행방법" / "실행방법.pdf", f"03_실행방법_{TEAM}.pdf")
         z.write(SRC / "AI분석_시연영상.mp4", f"04_AI분석_시연영상_{TEAM}.mp4")
+        z.write(ROOT / "PROMPTS.md", f"05_프롬프트_모음_{TEAM}.md")
         for bat in ("대시보드_실행.bat", "AI분석_시작.bat", "Claude플러그인_설치.bat", "Claude데스크톱_연결.bat", "API분석_실행.bat",
                     "점검_실행.bat", "초기화.bat"):
             z.write(SRC / bat, bat)
@@ -267,7 +268,7 @@ def main():
         for name, data in plugin_manifest().items():
             z.writestr(f"ripple/.claude-plugin/{name}", json.dumps(data, ensure_ascii=False, indent=2))
     size = OUT.stat().st_size / 1024 / 1024
-    print(f"만듦: {OUT}  ({len(files) + 7}개 파일, {size:.1f}MB)")
+    print(f"만듦: {OUT}  ({len(files) + 8}개 파일, {size:.1f}MB)")
 
 
 if __name__ == "__main__":

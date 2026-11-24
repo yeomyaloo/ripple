@@ -5,7 +5,45 @@
 
 Copy-paste prompts for every way of running Ripple. Paste them into a chat that has Ripple connected (Claude Code, the Claude Code plugin, or Claude Desktop). Prompts are in Korean because the sample project and documents are Korean; they work as written.
 
-> 아직 연결 전이라면: 압축을 푼 폴더에서 `AI분석_시작.bat`(Claude Code) · `Claude플러그인_설치.bat`(플러그인) · `Claude데스크톱_연결.bat`(데스크톱 앱) 중 하나를 먼저 실행하세요. 자세한 그림 안내는 `03_실행방법` PDF.
+---
+
+## 0. 한 번에 세팅하는 프롬프트 · One-shot setup prompt
+
+**이것 하나만 붙여 넣으면 리플이 내 Claude Code에 연결됩니다.** bat 파일을 쓰지 않아도 됩니다.
+
+1. 압축을 모두 풉니다.
+2. 압축을 푼 폴더(`00_먼저_읽어주세요.txt`가 보이는 곳)에서 Claude Code를 엽니다. 주소창에 `cmd` 를 치고 Enter → `claude` 입력.
+3. 아래 상자 전체를 복사해 붙여 넣고 Enter. Claude가 명령을 실행해도 되냐고 물으면 Yes.
+
+```
+지금 열린 폴더(압축을 푼 리플 실행검증 폴더)에 있는 리플(Ripple)을 이 PC의 Claude Code에서 바로 쓸 수 있게 한 번에 세팅해 줘. 아래 순서대로 하고, 단계마다 결과를 한 줄로 알려 줘. 경로는 이 폴더 안 ripple 폴더의 실제 절대 경로를 써 줘.
+
+1. 확인: ripple\runtime\bin\java.exe 와 ripple\ripple-core\target\ripple.jar 가 있는지 본다. 없으면 멈추고 "압축을 모두 풀었는지 확인해 주세요"라고 알려 줘.
+2. 점검: ripple 폴더에서 runtime\bin\java.exe -Dfile.encoding=UTF-8 -jar ripple-core\target\ripple.jar verify --root . 를 실행하고, 마지막에 '검증 통과'가 나오는지 확인해 줘.
+3. 연결: 리플을 Claude Code 플러그인으로 설치해 줘.
+   claude plugin marketplace add "<ripple 폴더 절대 경로>"
+   claude plugin install ripple@ripple
+   이미 있다고 나오면 그대로 두면 돼. 플러그인 설치가 안 되면 대신 이렇게 등록해 줘:
+   claude mcp add --scope user ripple -- "<ripple 폴더>\runtime\bin\java.exe" -Dfile.encoding=UTF-8 -jar "<ripple 폴더>\ripple-core\target\ripple.jar" mcp --root "<ripple 폴더>"
+4. 확인: claude mcp list 를 실행해 ripple 이 Connected 로 나오는지 본다.
+5. 마무리: "Claude Code를 닫았다가 다시 열면 리플 도구가 보입니다. 다시 연 뒤 '리플 화면 켜 줘', '리플로 CR-001 분석해 줘'라고 말하세요"라고 알려 줘.
+```
+
+4. Claude Code를 닫고(`/exit`) 다시 `claude` 로 엽니다. 이제 어느 폴더에서 열어도 리플을 씁니다.
+5. 첫 문장:
+```
+리플 화면 켜 줘. 그다음 리플로 CR-001 분석해 줘. 단계가 끝날 때마다 한 줄로 알려 줘.
+```
+
+- 지우고 싶으면: `claude plugin uninstall ripple@ripple` (또는 `claude mcp remove ripple --scope user`)
+- Claude 데스크톱 앱은 명령을 실행하지 못해서 이 방법 대신 `Claude데스크톱_연결.bat` 을 씁니다.
+- bat으로 하고 싶으면: `AI분석_시작.bat`(Claude Code) · `Claude플러그인_설치.bat`(플러그인) · `Claude데스크톱_연결.bat`(데스크톱 앱). 그림 안내는 `03_실행방법` PDF.
+
+**English:** unzip, open Claude Code in the unzipped folder, paste the box above. Claude checks the bundled Java and `ripple.jar`, runs the self-check, installs the `ripple` folder as a Claude Code plugin (falls back to `claude mcp add --scope user`), and confirms it is connected. Restart Claude Code and say "리플로 CR-001 분석해 줘".
+
+---
+
+아래는 연결한 뒤 채팅에서 쓰는 문장입니다. (Below: prompts to use once Ripple is connected.)
 
 ---
 
