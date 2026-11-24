@@ -222,7 +222,7 @@ function jaccard(a: string[], b: string[]) {
   return uni === 0 ? 1 : inter / uni;
 }
 
-function summarize(runs: ExperimentRun[], cond: 'A' | 'B') {
+export function summarize(runs: ExperimentRun[], cond: 'A' | 'B') {
   const rs = runs.filter((r) => r.cond === cond);
   const byCr = new Map<string, ExperimentRun[]>();
   rs.forEach((r) => byCr.set(r.cr, [...(byCr.get(r.cr) ?? []), r]));
@@ -242,6 +242,7 @@ function summarize(runs: ExperimentRun[], cond: 'A' | 'B') {
     precision: avg(rs.map((r) => r.precision)),
     scopeFlip,
     listLen: avg(rs.map((r) => r.set.length)),
+    missed: rs.reduce((a, r) => a + r.missed.length, 0),
   };
 }
 
