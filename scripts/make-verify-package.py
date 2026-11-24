@@ -158,6 +158,18 @@ AI가 실제로 분석하는 모습은 '04_AI분석_시연영상_{TEAM}.mp4'(2�
 """
 
 
+def _rows(txt, width):
+    """칸 폭(엑셀 글자 단위)에 들어가는 줄 수 — 한글은 영문의 약 1.8배 폭 (9pt 기준)."""
+    n = 0
+    for line in txt.split("\n"):
+        w = sum(1.0 if ord(ch) < 128 else 1.8 for ch in line) * 0.9
+        n += max(1, -(-int(w) // int(width - 2)))
+    return n
+
+
+COL_W = {"A": 13, "B": 24, "C": 80, "D": 52}
+
+
 def ops_xlsx(path):
     wb = openpyxl.load_workbook(SRC / "운영절차_양식.xlsx")
     ws = wb.active
@@ -171,8 +183,9 @@ def ops_xlsx(path):
         c.border = copy(ws.cell(row=r, column=2).border)
         for col in (1, 2):
             ws.cell(row=r, column=col).alignment = Alignment(wrap_text=True, vertical="top")
-        lines = sum(max(1, -(-len(s) // 62)) for s in txt.split("\n"))
-        ws.row_dimensions[r].height = max(42, 13 * lines + 6)
+        guide = str(ws.cell(row=r, column=2).value or "")
+        lines = max(_rows(txt, COL_W["C"]), _rows(guide, COL_W["B"]))
+        ws.row_dimensions[r].height = max(30, round(13 * lines + 14))
     head = ws["C4"]
     d4 = ws.cell(row=4, column=4, value="비고 (프롬프트로 실행하는 방법)")
     d4.font, d4.fill, d4.border, d4.alignment = copy(head.font), copy(head.fill), copy(head.border), copy(head.alignment)
@@ -182,10 +195,9 @@ def ops_xlsx(path):
         d.alignment = Alignment(wrap_text=True, vertical="top")
         d.border = copy(ws.cell(row=r, column=3).border)
         if r in NOTES:
-            lines = sum(max(1, -(-len(x) // 50)) for x in NOTES[r].split("\n"))
-            ws.row_dimensions[r].height = max(ws.row_dimensions[r].height or 0, 13 * lines + 6)
-    ws.column_dimensions["C"].width = 92
-    ws.column_dimensions["D"].width = 60
+            ws.row_dimensions[r].height = max(ws.row_dimensions[r].height or 0, 12 * _rows(NOTES[r], COL_W["D"]) + 6)
+    for col, w in COL_W.items():
+        ws.column_dimensions[col].width = w
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
     ws.page_setup.orientation = "landscape"
     ws.page_setup.fitToWidth = 1
