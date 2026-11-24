@@ -6,7 +6,7 @@
   00_먼저_읽어주세요.txt
   01_운영절차_[팀명].xlsx        ← submission/실행검증/운영절차_양식.xlsx 에 내용을 채움
   02_설치방법_[팀명].md          ← submission/실행검증/설치방법.md (설치·환경 설정·로그인·권한·문제 해결)
-  03_따라하기_[팀명].pdf         ← submission/실행검증/따라하기/ (왜 MCP인가 + 그림으로 따라 하기, Edge 로 PDF 인쇄)
+  03_실행방법_[팀명].pdf         ← submission/실행검증/실행방법/ (여섯 가지 실행 방법을 그림으로, Edge 로 PDF 인쇄)
   대시보드_실행.bat · AI분석_시작.bat(실시간 AI 분석) · 점검_실행.bat · 초기화.bat
   ripple/                       ← 실행본 (저장소에 올린 파일 + runtime/ Java 실행 묶음 + 빌드된 ripple.jar)
 """
@@ -82,8 +82,8 @@ OPS = {
 }
 README_TXT = f"""리플(Ripple) 실행 검증 자료 — {TEAM}
 
-처음이면 '03_따라하기_{TEAM}.pdf'부터 보세요. 그림을 보며 5분이면 따라 할 수 있습니다.
-(왜 AI를 MCP로 연결했는지, 화면 켜기, AI가 실제로 한 일, 실시간으로 보기)
+처음이면 '03_실행방법_{TEAM}.pdf'부터 보세요. 그림을 보며 차례대로 따라 하면 됩니다.
+(어떤 방법을 쓸지 고르기, 압축 풀기, 여섯 가지 실행 방법, 막힐 때)
 
 1. 이 압축을 원하는 폴더에 모두 풉니다.
 2. '대시보드_실행.bat'를 더블클릭합니다. (설치 불필요, 로그인 없음, 인터넷·키 불필요)
@@ -181,7 +181,7 @@ def main():
         z.writestr("00_먼저_읽어주세요.txt", README_TXT.replace("\n", "\r\n").encode("utf-8-sig"))
         z.write(ops, ops.name)
         z.write(SRC / "설치방법.md", f"02_설치방법_{TEAM}.md")
-        z.write(SRC / "따라하기" / "따라하기.pdf", f"03_따라하기_{TEAM}.pdf")
+        z.write(SRC / "실행방법" / "실행방법.pdf", f"03_실행방법_{TEAM}.pdf")
         for bat in ("대시보드_실행.bat", "AI분석_시작.bat", "Claude플러그인_설치.bat", "Claude데스크톱_연결.bat", "API분석_실행.bat",
                     "점검_실행.bat", "초기화.bat"):
             z.write(SRC / bat, bat)
