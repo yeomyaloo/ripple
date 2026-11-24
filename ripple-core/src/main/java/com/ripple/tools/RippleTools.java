@@ -89,6 +89,16 @@ public final class RippleTools {
     private JsonNode openDashboard(boolean open) {
         synchronized (RippleTools.class) {
             if (dashboard == null) {
+                // 같은 폴더의 대시보드가 이미 켜져 있으면(대시보드_실행.bat 등) 그 화면을 쓴다 — 화면이 두 개 뜨지 않게
+                Integer existing = runningDashboardFor(engine.spec.root.toString());
+                if (existing != null) {
+                    String url = "http://127.0.0.1:" + existing + "/";
+                    ObjectNode o = Json.obj();
+                    o.put("url", url);
+                    o.put("opened", false);
+                    o.put("message", "리플 화면이 이미 켜져 있습니다: " + url + " — 분석을 진행하면 '요청함'에 '분석 중'으로 나타나고, 누르면 단계·거부·수정이 실시간으로 보입니다.");
+                    return o;
+                }
                 com.ripple.web.DashboardServer d = new com.ripple.web.DashboardServer(engine);
                 IOException last = null;
                 for (int p = 8787; p < 8800 && dashboard == null; p++) {   // 8787 을 다른 프로그램이 쓰면 다음 번호
@@ -112,6 +122,27 @@ public final class RippleTools {
         o.put("message", (opened ? "브라우저에서 " : "브라우저 주소창에 ") + url + (opened ? " 을 열었습니다. " : " 을 입력해 여세요. ")
                 + "분석을 진행하면 '요청함'에 '분석 중'으로 나타나고, 누르면 단계·거부·수정이 실시간으로 보입니다.");
         return o;
+    }
+
+    /** 8787~8799 에서 같은 폴더(root)를 보여 주는 리플 대시보드를 찾는다. 없으면 null */
+    private static Integer runningDashboardFor(String root) {
+        java.net.http.HttpClient http = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofMillis(300)).build();
+        for (int p = 8787; p < 8800; p++) {
+            try {
+                java.net.http.HttpResponse<String> r = http.send(
+                        java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + p + "/api/overview"))
+                                .timeout(java.time.Duration.ofMillis(800)).GET().build(),
+                        java.net.http.HttpResponse.BodyHandlers.ofString(java.nio.charset.StandardCharsets.UTF_8));
+                String other = r.statusCode() == 200 ? Json.text(Json.parse(r.body()), "root") : null;
+                // 짧은 이름(YEOMYA~1)·슬래시 차이가 있어도 같은 폴더인지 파일 시스템으로 비교
+                if (other != null && Files.isSameFile(Path.of(root), Path.of(other))) {
+                    return p;
+                }
+            } catch (Exception e) {
+                // 그 포트에는 없음
+            }
+        }
+        return null;
     }
 
     private static boolean openBrowser(String url) {

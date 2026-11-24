@@ -81,7 +81,7 @@
     <div class="q"><div class="ask">AI가 진짜 분석한 걸 보고 싶다 (AI 없이)</div><div class="ar">→</div><div class="go"><b>방법 ②</b> 화면의 '실제 AI 분석' 메뉴 (5쪽)</div></div>
     <div class="q"><div class="ask">내 PC에 Claude Code가 있다</div><div class="ar">→</div><div class="go"><b>방법 ③</b> AI분석_시작.bat — 가장 추천 (6쪽)<br><b>방법 ④</b> 플러그인으로 설치해 두고 쓰기 (7쪽)</div></div>
     <div class="q"><div class="ask">Claude 데스크톱 앱(채팅 프로그램)이 있다</div><div class="ar">→</div><div class="go"><b>방법 ⑤</b> Claude데스크톱_연결.bat (7쪽)</div></div>
-    <div class="q"><div class="ask">Claude API 키가 있다</div><div class="ar">→</div><div class="go"><b>방법 ⑥</b> API분석_실행.bat — 끝까지 자동 (8쪽)</div></div>
+    <div class="q"><div class="ask">Claude API 키가 있다</div><div class="ar">→</div><div class="go"><b>방법 ⑥</b> API분석_실행.bat — 끝까지 자동 (9쪽)</div></div>
   </div>
 
   <h3>왜 AI를 MCP로 연결했나요? (한 줄씩)</h3>
@@ -199,8 +199,10 @@
 ============================================================
   [1/3] Claude Code 연결 설정을 만들었습니다: ripple\.mcp.json
   [2/3] 대시보드를 새 창으로 켭니다. 브라우저가 곧 열립니다.
-  [3/3] Claude Code 를 엽니다. 처음이면 '이 폴더를 믿겠습니까' 질문에 Yes 를 고르세요.</div></div>
-  <div class="step"><div class="num">2</div><div><b class="t">Claude Code 창에서 'Yes'를 고르고 기다리기</b> — 미리 적힌 요청으로 분석이 시작됩니다. 도구를 써도 되냐고 물으면 Yes.</div></div>
+  [3/3] Claude Code 를 새 창으로 엽니다: C:\Users\(사용자)\.local\bin\claude.exe
+        처음이면 '이 폴더를 믿겠습니까' 질문에 Yes 를 고르세요. 로그인이 안 돼 있으면 로그인 화면이 먼저 나옵니다.
+        분석이 시작되면 대시보드 요청함의 '분석 중' 줄을 누르면 실시간으로 보입니다.</div></div>
+  <div class="step"><div class="num">2</div><div><b class="t">Claude Code 창에서 'Yes'를 고르고 기다리기</b> — 미리 적힌 요청으로 분석이 시작됩니다. 도구를 써도 되냐고 물으면 Yes. <b>로그인 화면이 먼저 나오면 8쪽 '로그인' 순서대로</b> 하세요.</div></div>
   <div class="win"><div class="bar"><i></i><i></i><i></i> Claude Code</div><div class="chat"><span class="me">&gt; 리플로 CR-001 변경요청의 영향도를 분석해 줘 …</span>
 <span class="tool">● ripple_open_dashboard</span>  <span class="ok">→ 화면: http://127.0.0.1:8787</span>
 <span class="tool">● ripple_start_session (CR-001)</span>
@@ -227,10 +229,10 @@
   [2/2] 리플 플러그인을 설치합니다
 <span class="g">√ Successfully installed plugin: ripple@ripple</span>
 
-  [완료] 설치했습니다. 다음 순서:
-   1) 열려 있는 Claude Code 를 모두 닫고 다시 엽니다
-   2) 채팅에 "리플 화면 켜 줘" → 브라우저에 리플 화면이 열립니다</div></div>
-  <div class="step"><div class="num">2</div><div><b class="t">Claude Code를 다시 열고 채팅에 말하기</b></div></div>
+  [완료] 설치했습니다. Claude Code 를 새 창으로 엽니다
+   - 처음이면 '이 폴더를 믿겠습니까' 질문에 Yes, 도구를 써도 되냐고 물으면 Yes
+   - 미리 적힌 요청으로 리플 화면이 열리고 CR-001 분석이 시작됩니다</div></div>
+  <div class="step"><div class="num">2</div><div><b class="t">저절로 열린 Claude Code 창에서 기다리기</b> — 로그인 화면이 나오면 8쪽 '로그인' 순서대로. 다음부터는 아무 폴더에서 Claude Code를 열고 말하면 됩니다</div></div>
   <div class="win"><div class="bar"><i></i><i></i><i></i> Claude Code</div><div class="chat"><span class="me">&gt; 리플 화면 켜 줘</span>
 <span class="tool">● ripple_open_dashboard</span>  <span class="ok">→ 브라우저에서 http://127.0.0.1:8787 을 열었습니다</span>
 <span class="me">&gt; 리플로 CR-001 영향도 분석해 줘</span>
@@ -244,7 +246,51 @@
          (원래 설정은 같은 폴더에 .backup-날짜 로 남겼습니다)
    1) Claude 데스크톱 앱을 완전히 껐다가 다시 켭니다 (작업 표시줄 트레이에서도 종료)
    2) 채팅 창에 "리플 화면 켜 줘" → 브라우저에 리플 화면이 열립니다</div></div>
-  <div class="step"><div class="num">2</div><div><b class="t">앱을 트레이까지 완전히 끄고 다시 켠 뒤, 채팅에 "리플 화면 켜 줘" → "리플로 CR-001 분석해 줘"</b></div></div>
+  <div class="step"><div class="num">2</div><div><b class="t">앱을 트레이까지 완전히 끄고 다시 켠 뒤, 채팅에 "리플 화면 켜 줘" → "리플로 CR-001 분석해 줘"</b> — 무엇이라고 말하면 되는지는 8쪽</div></div>
+</div>
+
+<!-- 채팅으로 쓰는 법 -->
+<div class="page">
+  <h2><span class="tag">채팅</span>채팅으로 쓰는 법 (방법 ③④⑤ 공통)</h2>
+  <p>연결해 두면 <b>그냥 말로 시키면 됩니다.</b> 명령어를 외울 필요가 없습니다. "리플로"라는 말을 넣으면 Claude가 리플을 확실히 씁니다.</p>
+
+  <h3>처음 한 번 — Claude Code 로그인 (로그인 화면이 나올 때만)</h3>
+  <div class="two">
+    <div>
+      <div class="win"><div class="bar"><i></i><i></i><i></i> Claude Code</div><div class="chat">Select login method:
+
+<span class="ok">❯ 1. Claude account with subscription</span>
+  2. Anthropic Console account
+  3. 3rd-party platform</div></div>
+      <p class="ex">예시 그림 — 화면 문구는 판에 따라 조금 다를 수 있습니다</p>
+    </div>
+    <div>
+      <div class="step"><div class="num">1</div><div>↑↓ 화살표로 <b>1번 Claude 계정</b>을 고르고 Enter (평소 쓰는 Claude와 같은 계정)</div></div>
+      <div class="step"><div class="num">2</div><div>저절로 열린 브라우저에서 로그인 → <b>승인(Authorize)</b></div></div>
+      <div class="step"><div class="num">3</div><div>브라우저에 코드가 보이면 복사해 검은 창에 붙여 넣고 Enter</div></div>
+      <div class="step"><div class="num">4</div><div>"이 폴더를 믿겠습니까?" → <b>Yes</b></div></div>
+    </div>
+  </div>
+  <p class="small"><b>주의:</b> Claude 데스크톱 앱에 로그인돼 있어도, 명령 창에서 쓰는 Claude Code는 로그인을 <b>따로</b> 한 번 해야 합니다. 창이 꼬이면 아무 명령 창에서 <b>claude</b> 를 치고, 안에서 <b>/login</b> 을 입력해도 같은 화면이 나옵니다. API 키는 필요 없습니다.</p>
+
+  <h3>이렇게 말하면 됩니다</h3>
+  <table>
+    <tr><th style="width:28%">하고 싶은 것</th><th>채팅에 이렇게</th></tr>
+    <tr><td>화면 켜기</td><td>"리플 화면 켜 줘"</td></tr>
+    <tr><td>요청 목록 보기</td><td>"리플에 있는 변경요청 목록 보여 줘"</td></tr>
+    <tr><td>준비된 요청 분석</td><td>"리플로 CR-005 영향도 분석해 줘"</td></tr>
+    <tr><td>새 요청 분석</td><td>"고객이 '장바구니 가격이 내려가면 알림 메일 보내 달래'. 리플로 분석해 줘"</td></tr>
+    <tr><td>결과 물어보기</td><td>"그래서 돈 더 받아야 해? 며칠 걸려?" / "고칠 곳 목록만 보여 줘"</td></tr>
+    <tr><td>근거 찾기</td><td>"결제 관련 과거 장애 있었는지 리플 문서에서 찾아 줘"</td></tr>
+    <tr><td>보고서</td><td>"분석서 요약해 줘"</td></tr>
+  </table>
+
+  <h3>말하면 벌어지는 일</h3>
+  <div class="step"><div class="num">1</div><div>Claude가 리플 도구를 써도 되냐고 물으면 <b>Yes</b> (bat·플러그인으로 연결했으면 대부분 미리 허용됨)</div></div>
+  <div class="step"><div class="num">2</div><div>Claude가 단계마다 리플에 답을 냅니다. 틀리면 리플이 이유를 붙여 돌려보내고, Claude가 스스로 고쳐 다시 냅니다</div></div>
+  <div class="step"><div class="num">3</div><div>2~3분 뒤 채팅에 결론: 예) "변경(유상), 공수 6.1~18.1 MD, 반영 10/25~11/01, 위험도 상"</div></div>
+  <div class="step"><div class="num">4</div><div>같은 내용이 <b>화면 '요청함'</b>에도 실시간으로 뜹니다. <b>검토·승인과 고객 보고서 PDF는 화면에서</b> 합니다</div></div>
+  <div class="box blue"><b>채팅은 시키는 곳, 화면은 확인하고 결정하는 곳</b>입니다. 결과는 둘 다에 남습니다.</div>
 </div>
 
 <!-- 8 -->

@@ -146,6 +146,7 @@ public final class DashboardServer {
     private JsonNode overview() {
         ObjectNode o = Json.obj();
         o.put("specHash", engine.spec.specHash);
+        o.put("root", engine.spec.root.toString());   // 채팅(MCP)이 같은 폴더의 대시보드가 이미 켜져 있는지 알아보는 데 씀
         o.put("protocolVersion", Yaml.str(engine.spec.manifest, "protocolVersion"));
         o.put("project", Yaml.str(engine.spec.project, "name"));
         String ctype = System.getProperty("ripple.contract", System.getenv().getOrDefault("RIPPLE_CONTRACT",

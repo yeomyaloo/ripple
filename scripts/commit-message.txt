@@ -1,5 +1,11 @@
-숫자 모두 맞춤 — 발표자료 커밋 48회, 도구 17종(DEVLOG·README·인계 문서·PetClinic 규칙 사본), DEVLOG 에 11.24 쓰는 방법 모두 넣기 기록
+③·④ bat 이 Claude Code 를 찾아 켜고 리플에 바로 연결 + 실행 방법 PDF 에 채팅 쓰는 법·로그인 쪽, 화면 중복 방지
 
-- 제출 README 는 제출본 그대로 둠 (도구 16종 표기 포함)
+- scripts/find-claude.bat: PATH 에 없어도 설치된 곳(사용자 폴더·npm 등)에서 Claude Code 를 찾음
+- AI분석_시작.bat: 연결 설정을 --mcp-config 로 직접 넘기고 리플 도구만 미리 허용 (폴더의 .mcp.json 은 한 번 더 승인을 물어 멈췄음)
+- Claude플러그인_설치.bat: 설치 후 Claude Code 를 바로 열어 "화면 켜 줘 → CR-001 분석" 시작, 리플 도구 미리 허용
+- 고침: bat 수정 중 경로의 \f 가 특수 문자로 바뀌어 Claude Code 를 못 찾던 문제 (bat 15개 바이트 검사)
+- ripple_open_dashboard: 같은 폴더의 대시보드가 이미 켜져 있으면 그 화면을 씀 (화면이 두 개 뜨지 않게)
+- 실행 방법 PDF 9쪽: 채팅으로 쓰는 법(하는 말 표·벌어지는 일)·로그인 순서, 데스크톱 앱과 명령 창 로그인은 따로
+- 확인: ③ Claude Code 창이 요청과 함께 열림, ④ 설치 → 연결(Connected) → 삭제 (창 없이). 단위 83/83
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
