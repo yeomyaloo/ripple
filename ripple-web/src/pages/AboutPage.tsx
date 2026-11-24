@@ -176,7 +176,7 @@ export function AboutPage() {
 
       <section>
         <h2>실행 방법</h2>
-        <p className="lead">입구는 네 개지만 안쪽은 하나입니다. 어디로 들어와도 같은 엔진, 같은 도구 16개, 같은 규칙을 씁니다.</p>
+        <p className="lead">입구는 네 개지만 안쪽은 하나입니다. 어디로 들어와도 같은 엔진, 같은 도구 17개, 같은 규칙을 씁니다.</p>
         <div className="about-modes">
           <div className="panel pad"><h3>채팅</h3><code className="muted">ripple.jar mcp</code><p className="ink2">Claude 데스크톱에서 대화로 분석. API 키 없이</p></div>
           <div className="panel pad"><h3>API</h3><code className="muted">ripple.jar api CR-001</code><p className="ink2">AI 호출까지 자동. API 키 필요</p></div>

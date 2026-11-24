@@ -14,7 +14,7 @@
 - 커밋·push는 사용자가 직접 한다: `scripts\commit-and-push.bat`, 메시지는 `scripts/commit-message.txt`.
 
 ## 지금까지 된 것
-- 하네스 10단계, 게이트 9종, MCP 도구 16종. 앱 CR 15건과 인프라·보안 CR 5건(정답셋 포함)
+- 하네스 10단계, 게이트 9종, MCP 도구 17종. 앱 CR 15건과 인프라·보안 CR 5건(정답셋 포함)
 - 인프라·보안 영향도: 서버·구성요소·방화벽, 서비스 중단, 일정 (docs/infra.md)
 - 현장 문서 연결: 인터페이스·배치·장애·보안 공지·절차·단가·타임시트 (docs/documents.md)
 - 실제 AI 30회 실측 (docs/experiment.md, scripts/experiment/, CLI `ripple tool`)

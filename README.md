@@ -94,7 +94,7 @@ flowchart LR
     U["담당자<br/>한두 문장 · CR 양식"]
     AI["AI (Claude)<br/>판단만 한다"]
   end
-  subgraph ENTRY["실행 모드 — 같은 도구 16종"]
+  subgraph ENTRY["실행 모드 — 같은 도구 17종"]
     MCP["채팅 모드<br/>MCP 서버"]
     API["API 모드"]
     WEB["대시보드<br/>React 화면"]

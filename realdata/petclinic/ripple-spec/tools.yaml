@@ -1,4 +1,4 @@
-# MCP 도구 16종 — 채팅 모드(MCP)와 API 모드가 같은 정의·같은 구현(RippleTools)을 쓴다.
+# MCP 도구 17종 — 채팅 모드(MCP)와 API 모드가 같은 정의·같은 구현(RippleTools)을 쓴다.
 version: "1.0"
 tools:
   - name: ripple_list_crs
@@ -124,3 +124,9 @@ tools:
         fromLine: {type: integer}
         toLine: {type: integer}
       required: [path]
+  - name: ripple_open_dashboard
+    description: 리플 대시보드(화면)를 켜고 브라우저로 연다. 사용자가 "화면 켜 줘", "대시보드 보여 줘"라고 하거나 분석을 시작할 때 부른다. 같은 프로그램 안에서 켜지므로 채팅으로 진행하는 분석의 단계·거부·수정이 화면 '요청함'에 실시간으로 나타난다. 이미 켜져 있으면 그 주소를 돌려준다. 결과의 url 을 사용자에게 알려 준다.
+    input:
+      type: object
+      properties:
+        open: {type: boolean, description: "브라우저를 바로 열지 (기본 true)"}

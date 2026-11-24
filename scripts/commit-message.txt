@@ -1,8 +1,5 @@
-플러그인을 공개 저장소 없이 — 압축 안 ripple 폴더를 Claude Code 플러그인으로 설치하는 bat
+숫자 모두 맞춤 — 발표자료 커밋 48회, 도구 17종(DEVLOG·README·인계 문서·PetClinic 규칙 사본), DEVLOG 에 11.24 쓰는 방법 모두 넣기 기록
 
-- 실행 검증 압축의 ripple 폴더에 .claude-plugin(marketplace·plugin) 을 넣어, 그 폴더에서 바로 /plugin install ripple@ripple
-- Claude플러그인_설치.bat: claude plugin marketplace add + install 을 한 번에, remove 로 지움
-  — 새 폴더(한글·빈칸 경로)에 풀어 설치 → 연결(Connected) 확인 → 지우기까지 확인
-- 안내(설치 방법·운영 절차·따라 하기 PDF·먼저 읽어 주세요)의 공개 저장소 주소를 설치 bat 으로 바꿈
+- 제출 README 는 제출본 그대로 둠 (도구 16종 표기 포함)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
