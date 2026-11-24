@@ -1,11 +1,8 @@
-③·④ bat 이 Claude Code 를 찾아 켜고 리플에 바로 연결 + 실행 방법 PDF 에 채팅 쓰는 법·로그인 쪽, 화면 중복 방지
+개발자용 — 리플을 라이브러리·명령줄·MCP 서버로 불러 쓰는 방법(방법 ⑦)과 예제
 
-- scripts/find-claude.bat: PATH 에 없어도 설치된 곳(사용자 폴더·npm 등)에서 Claude Code 를 찾음
-- AI분석_시작.bat: 연결 설정을 --mcp-config 로 직접 넘기고 리플 도구만 미리 허용 (폴더의 .mcp.json 은 한 번 더 승인을 물어 멈췄음)
-- Claude플러그인_설치.bat: 설치 후 Claude Code 를 바로 열어 "화면 켜 줘 → CR-001 분석" 시작, 리플 도구 미리 허용
-- 고침: bat 수정 중 경로의 \f 가 특수 문자로 바뀌어 Claude Code 를 못 찾던 문제 (bat 15개 바이트 검사)
-- ripple_open_dashboard: 같은 폴더의 대시보드가 이미 켜져 있으면 그 화면을 씀 (화면이 두 개 뜨지 않게)
-- 실행 방법 PDF 9쪽: 채팅으로 쓰는 법(하는 말 표·벌어지는 일)·로그인 순서, 데스크톱 앱과 명령 창 로그인은 따로
-- 확인: ③ Claude Code 창이 요청과 함께 열림, ④ 설치 → 연결(Connected) → 삭제 (창 없이). 단위 83/83
+- examples/java/RippleLibraryExample.java: ripple.jar 하나를 클래스패스에 넣고 RippleTools.call 로 도구 17개 사용
+  (컴파일·실행 확인, Maven install:install-file 후 별도 프로젝트에서 의존성으로 컴파일 확인)
+- examples/python/ripple_cli_example.py: 어떤 언어든 ripple.jar tool 로 부르고 JSON 으로 받음 (실행 확인)
+- 실행 방법 PDF 10쪽(방법 ⑦)·첫 쪽 고르기 표·설치 안내·먼저 읽어 주세요에 추가
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

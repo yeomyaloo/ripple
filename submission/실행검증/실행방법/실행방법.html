@@ -54,6 +54,11 @@
   .smart .btn.hl { outline:2px solid #ffde59; outline-offset:2px; font-weight:700; }
   .chat { background:#1e1e1e; color:#e6e6e6; font-family:Consolas,"Malgun Gothic",monospace; font-size:8.8pt; padding:10px 12px; line-height:1.5; white-space:pre-wrap; }
   .chat .me { color:#9cdcfe; } .chat .ai { color:#e6e6e6; } .chat .tool { color:#c586c0; } .chat .ok { color:#6a9955; }
+  .tight { font-size:10pt; line-height:1.45; }
+  .tight h3 { margin:8px 0 3px; }
+  .tight .cmd, .tight .chat { font-size:7.8pt; padding:6px 10px; line-height:1.4; }
+  .tight table { font-size:9.5pt; } .tight td, .tight th { padding:4px 6px; }
+  .tight p { margin:2px 0 5px; } .tight .win { margin:4px 0 2px; }
   .flow { display:flex; flex-direction:column; gap:5px; }
   .q { display:flex; align-items:center; gap:8px; }
   .q .ask { flex:1.2; background:#fff; border:2px solid var(--blue); border-radius:10px; padding:6px 10px; font-weight:700; font-size:10.5pt; }
@@ -82,6 +87,7 @@
     <div class="q"><div class="ask">내 PC에 Claude Code가 있다</div><div class="ar">→</div><div class="go"><b>방법 ③</b> AI분석_시작.bat — 가장 추천 (6쪽)<br><b>방법 ④</b> 플러그인으로 설치해 두고 쓰기 (7쪽)</div></div>
     <div class="q"><div class="ask">Claude 데스크톱 앱(채팅 프로그램)이 있다</div><div class="ar">→</div><div class="go"><b>방법 ⑤</b> Claude데스크톱_연결.bat (7쪽)</div></div>
     <div class="q"><div class="ask">Claude API 키가 있다</div><div class="ar">→</div><div class="go"><b>방법 ⑥</b> API분석_실행.bat — 끝까지 자동 (9쪽)</div></div>
+    <div class="q"><div class="ask">내 프로그램에서 리플을 쓰고 싶다 (개발자)</div><div class="ar">→</div><div class="go"><b>방법 ⑦</b> 라이브러리·명령줄·MCP 서버로 불러 쓰기 (10쪽)</div></div>
   </div>
 
   <h3>왜 AI를 MCP로 연결했나요? (한 줄씩)</h3>
@@ -330,6 +336,47 @@
     <tr><td>.bat 실행이 회사 정책으로 막힘</td><td>02_설치방법 문서의 '명령으로 실행' 두 줄을 명령 창에 입력</td></tr>
   </table>
   <div class="box blue" style="margin-top:10px"><b>기억할 것 세 가지</b> — ① 검은 창은 켜 두기 ② 주소는 http://127.0.0.1:8787 ③ AI는 답안을 쓰고, 리플이 채점·계산한다</div>
+</div>
+
+<!-- 10 개발자 -->
+<div class="page tight">
+  <h2><span class="tag">방법 ⑦</span>개발자용 — 내 프로그램에서 리플 불러 쓰기</h2>
+  <span class="need some">필요한 것: Java 17 (압축 안 runtime 에 포함) · 개발 도구는 쓰는 것 그대로</span>
+  <p>리플은 화면·채팅 말고도 <b>라이브러리처럼 불러 쓸 수 있습니다.</b> 도구 이름과 인자는 채팅(MCP)·API와 똑같은 17개입니다 (<b>ripple\ripple-spec\tools.yaml</b>). 예제는 <b>ripple\examples</b> 폴더에 있고, 모두 실제로 돌려서 확인했습니다.</p>
+  <table>
+    <tr><th style="width:20%">방법</th><th style="width:34%">언제</th><th>어떻게</th></tr>
+    <tr><td><b>Java 라이브러리</b></td><td>Java·Spring 프로그램 안에 넣을 때</td><td><b>ripple.jar</b> 하나를 클래스패스에 (Jackson 등 포함) · Maven 이면 한 번 등록 후 의존성 추가</td></tr>
+    <tr><td><b>명령줄 (JSON)</b></td><td>파이썬·노드·셸 등 어떤 언어든</td><td><b>ripple.jar tool 도구이름 "{인자}"</b> → 결과가 JSON 으로</td></tr>
+    <tr><td><b>MCP 서버</b></td><td>Claude 말고 다른 AI 도구·에이전트 프레임워크</td><td><b>ripple.jar mcp --root ripple폴더</b> 를 MCP 서버로 등록</td></tr>
+  </table>
+
+  <h3>① Java 라이브러리</h3>
+  <div class="win"><div class="bar"><i></i><i></i><i></i> RippleLibraryExample.java (핵심만)</div><div class="chat"><span class="tool">RippleEngine</span> engine = new RippleEngine(new Spec(Path.of("ripple 폴더")), Path.of("기록 폴더"), Clock.systemDefaultZone());
+<span class="tool">RippleTools</span> ripple = new RippleTools(engine, "lib");
+JsonNode s = ripple.call(<span class="ok">"ripple_start_session"</span>, Json.obj().put("request", "회원 목록에 전화번호도 보여 주세요"));
+<span class="me">// AI 판단 4단계는 ripple.call("ripple_submit", ...) 로 내고, 리플이 검사·계산합니다</span></div></div>
+  <div class="win"><div class="bar"><i></i><i></i><i></i> 명령 창 — ripple 폴더에서 (실제 실행 결과)</div><div class="cmd">&gt; runtime\bin\javac.exe -cp ripple-core\target\ripple.jar -d examples\out examples\java\RippleLibraryExample.java
+&gt; runtime\bin\java.exe -Dsun.stdout.encoding=UTF-8 -cp "ripple-core\target\ripple.jar;examples\out" RippleLibraryExample .
+<span class="g">변경요청 20건, 첫 번째: VIP 등급 만들어 주세요
+세션 CR-901-… → 다음 단계 INTENT
+지식 검색: knowledge/glossary/GLS-020.md:15 — 업무에서 부르는 말: 전화번호, 휴대폰 번호
+제출 결과: accepted=false, 사유 2개</span></div></div>
+  <p class="small">Maven 프로젝트: <b>mvn install:install-file -Dfile=ripple-core\target\ripple.jar -DgroupId=com.ripple -DartifactId=ripple-core -Dversion=0.2.0 -Dpackaging=jar</b> 후 pom.xml 에 <b>com.ripple : ripple-core : 0.2.0</b> 의존성 추가 (별도 프로젝트에서 컴파일 확인)</p>
+
+  <h3>② 명령줄 — 어떤 언어든 (파이썬 예)</h3>
+  <div class="win"><div class="bar"><i></i><i></i><i></i> ripple_cli_example.py (핵심만)</div><div class="chat">def ripple(tool, **args):
+    out = subprocess.run([JAVA, "-jar", JAR, "tool", tool, json.dumps(args), "--root", ROOT, "--work", WORK], ...)
+    return json.loads(out.stdout)
+
+crs = ripple(<span class="ok">"ripple_list_crs"</span>)                     <span class="me"># 변경요청 20건</span>
+s   = ripple(<span class="ok">"ripple_start_session"</span>, crId="CR-005")   <span class="me"># 세션 시작 → INTENT</span>
+c   = ripple(<span class="ok">"ripple_impact_candidates"</span>, sessionId=s["sessionId"])   <span class="me"># 고칠 곳 후보</span></div></div>
+  <p class="small">실행: <b>python examples\python\ripple_cli_example.py</b> · 세션은 --work 폴더에 저장되어 다음 호출로 이어집니다.</p>
+
+  <h3>③ 다른 AI 도구에 MCP 서버로</h3>
+  <p class="small">MCP를 지원하는 도구(다른 AI 코딩 도구, 사내 승인 AI, 에이전트 프레임워크)라면 아래 명령을 서버로 등록하면 같은 도구 17개를 씁니다. 검사·계산은 리플이 하므로 AI를 바꿔도 결과 기준은 같습니다.</p>
+  <div class="win"><div class="bar"><i></i><i></i><i></i> MCP 서버 등록 값</div><div class="cmd">명령:  ripple폴더\runtime\bin\java.exe
+인자:  -Dfile.encoding=UTF-8 -jar ripple폴더\ripple-core\target\ripple.jar mcp --root ripple폴더</div></div>
 </div>
 
 </body>
