@@ -105,7 +105,9 @@ def main():
     for path, rules in [
         (DEVLOG, [(r"\| 단위 테스트 전체 \(JUnit\) \| 전부 통과 \| \d+/\d+ \|", f"| 단위 테스트 전체 (JUnit) | 전부 통과 | {unit}/{unit} |"),
                   (r"\(단위 \d+건\)", f"(단위 {unit}건)"), (r"MCP 서버\(도구 \d+종\)", f"MCP 서버(도구 {tools}종)")]),
-        (ROOT / "README.md", [(r"unit%20tests-\d+%20passed", f"unit%20tests-{unit}%20passed"), (r"같은 도구 \d+종", f"같은 도구 {tools}종")]),
+        (ROOT / "README.md", [(r"unit%20tests-\d+%20passed", f"unit%20tests-{unit}%20passed"), (r"같은 도구 \d+종", f"같은 도구 {tools}종"),
+                              (r"UI%20tests-\d+%2F\d+", f"UI%20tests-{ui}%2F{ui}"), (r"MCP-\d+%20tools", f"MCP-{tools}%20tools"),
+                              (r"through MCP \(\d+ tools\)", f"through MCP ({tools} tools)")]),
         (ROOT / "docs" / "harness.md", [(r"\| 테스트 \| 단위 \d+건 통과", f"| 테스트 | 단위 {unit}건 통과")]),
         (ROOT / "docs" / "dev-flow.md", [(r"맞교환 \(\d+건\)", f"맞교환 ({unit}건)")]),
         (ROOT / "docs" / "handoff" / "README.md", rules_tools),

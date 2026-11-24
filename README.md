@@ -4,6 +4,7 @@
 
 # 리플 (Ripple)
 
+**Change-request impact analysis where the AI judges and the harness verifies — same request, same result.**<br/>
 **변경요청(CR) 한 장을 넣으면, 영향 범위·계약 범위·위험도·추가 소요·작업 일정이 담긴 영향도 분석서가 나온다.**
 **앱 수정뿐 아니라 보안 취약점·인증서·방화벽·버전 업그레이드·서버 증설 같은 인프라 변경도 같은 흐름으로.**
 **총액이 정해진 정액 사업이면, 돈 대신 빼서 맞출 기능까지.**
@@ -14,20 +15,98 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
 ![Unit tests](https://img.shields.io/badge/unit%20tests-83%20passed-1f8a4c)
-![UI tests](https://img.shields.io/badge/UI%20tests-46%2F46-1f8a4c?logo=playwright&logoColor=white)
-![MCP](https://img.shields.io/badge/MCP-16%20tools-6b5bd2)
+![UI tests](https://img.shields.io/badge/UI%20tests-47%2F47-1f8a4c?logo=playwright&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-17%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
 ![Data](https://img.shields.io/badge/data-100%25%20synthetic-555)
 
-<sub>사내 AI 업무혁신 콘테스트 출품작 · 모든 데이터는 가상</sub>
+<sub>사내 AI 업무혁신 콘테스트 출품작 · 모든 데이터는 가상 · Internal AI contest entry · all data synthetic</sub>
+
+**[English](#english) · [한국어](#한국어)**
 
 </div>
 
 <br/>
 
-![리플 대시보드 — 개요](docs/screenshots/00-hero-overview.png)
+![Ripple dashboard / 리플 대시보드 — 개요](docs/screenshots/00-hero-overview.png)
 
-## 한눈에
+## English
+
+### What Ripple does
+
+When a customer asks "please change this", someone has to work out **what code and screens to touch, whether the work is inside the contract or billable, how risky it is, how many man-days it takes, and when it can go live**. Ripple produces that impact analysis from a change request (CR) — even a one- or two-sentence one. It covers application changes and infrastructure/security work (patches, certificates, firewall rules, version upgrades, scale-out), and for fixed-price projects it proposes which not-yet-started features could be traded off instead of charging more.
+
+**The goal is consistency, not speed.** Whoever runs it, however many times, the same request should give the same conclusion with the same evidence, and nothing should be missed.
+
+### Why not just ask an AI chat?
+
+| AI chat alone | With Ripple |
+|---|---|
+| Answers change every time you ask | Ripple asks in a fixed order and format. Requests whose in-scope/billable decision changed between runs: **1 → 0**. Overlap of the "files to change" list across 3 runs: **0.74 → 0.89** |
+| Makes up plausible evidence | Every answer is checked against the real source and documents; wrong ones are sent back with the reason. Evidence pointing to non-existent `file:line`: **5 → 0** |
+| Guesses effort and dates | Risk, effort and release date are computed by Ripple's rules, not by the AI. Same targets, same numbers |
+| Doesn't know your company | Searches ~100 internal documents (contracts, requirements, meeting notes, standards, past CRs, incidents) and quotes them verbatim with location. Only approved documents are used |
+
+<sub>Measured with the same AI (Claude Sonnet) and the same documents: 5 CRs × 3 runs without Ripple vs. with Ripple, 30 runs total. Raw data in [docs/experiment/](docs/experiment/).</sub>
+
+### How it works
+
+The AI only **judges** — 4 of the 10 steps (intent, impact tracing, contract scope, improvement notes). Ripple runs the other 6: it enforces step order, checks every submission with 10 gates (format, target exists, `file:line` is real, required candidates covered, requirement quotes match the original word for word, NEW/CHANGE consistency), and computes risk (13 factors), effort, schedule and cross-checks. The AI reaches Ripple through MCP (17 tools), so the only way to submit an answer is through Ripple's checks. Swap the AI and the checks and numbers stay the same.
+
+Unknowns are never invented — they stay as `[확인 필요]` (to be confirmed) and become questions for the customer. A person reviews, confirms effort, approves, and exports a customer report as PDF or Excel.
+
+### Measured results — real AI, 30 runs
+
+| Metric | Without Ripple | With Ripple |
+|---|---|---|
+| Missed files to change | 1 (recall 99.4%) | **0** (100%) |
+| Precision of the list | 0.57 | **0.85** |
+| List length | 15.3 | **9.3** (40% less to review) |
+| Invalid `file:line` evidence | 5 | **0** |
+| Same CR, 3 runs — list overlap | 0.74 | **0.89** |
+| Contract-scope decision matched answer key | **13/15** | 9/15 ⚠️ → fixed: 6/6 on the missed CRs, 8/8 on 8 unseen CRs |
+| Time per analysis | **44 s** | 99 s |
+
+We report the weaknesses too. Ripple initially judged some NEW features as CHANGE; we found the cause (the AI contradicted its own earlier step), added a three-question boundary check, and re-measured on CRs not used to design the rule ([docs/experiment-scope.md](docs/experiment-scope.md)). It is about twice as slow because every step is checked. Also measured on real open-source code (Spring PetClinic, [docs/experiment-petclinic.md](docs/experiment-petclinic.md)) and in a blind test with new CRs ([docs/experiment-blind.md](docs/experiment-blind.md)).
+
+### Seven ways to run it
+
+| | Way | What you need |
+|---|---|---|
+| ① | Dashboard only — `scripts\dashboard.bat` (or the bundled `대시보드_실행.bat`), then "시연 데이터 채우기" (load demo data) | Nothing (Java is bundled in the package) |
+| ② | Recorded real AI runs — "실제 AI 분석" menu: 17 runs incl. 2 live chat sessions, plus the with/without comparison | Nothing |
+| ③ | Claude Code chat — `AI분석_시작.bat` opens the dashboard and Claude Code, already connected | Claude account (no API key) |
+| ④ | Claude Code plugin — `Claude플러그인_설치.bat` installs the `ripple` folder as a plugin; then just say "리플로 CR-001 분석해 줘" | Claude account |
+| ⑤ | Claude Desktop — `Claude데스크톱_연결.bat` adds Ripple to the app's MCP config (backup kept) | Claude Desktop |
+| ⑥ | Fully automatic via API — `API분석_실행.bat` (key typed hidden, never stored) | Anthropic API key |
+| ⑦ | As a library / CLI / MCP server from your own program — [examples/](examples/) | Java 17 |
+
+In ③–⑥ the analysis shows up live on the dashboard (refreshes every 2 s): each step, each rejection, each fix.
+
+**Copy-paste prompts for all of these: [PROMPTS.md](PROMPTS.md).** A 2-minute recording of a real analysis: [submission/실행검증/AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
+
+### Quick start
+
+```bash
+cd ripple-core && mvn package && cd ..                       # JDK 17 + Maven; the UI is bundled into the jar
+java -jar ripple-core/target/ripple.jar verify --root .       # full self-check -> "검증 통과" (passed)
+java -jar ripple-core/target/ripple.jar dashboard             # http://127.0.0.1:8787
+java -jar ripple-core/target/ripple.jar mcp --root .          # MCP server for Claude Code / Claude Desktop
+java -jar ripple-core/target/ripple.jar api "Show phone numbers in the member list"   # needs ANTHROPIC_API_KEY
+```
+
+Runs entirely on one PC — no server, no database, no login. The dashboard listens on 127.0.0.1 only. Text sent to the AI has resident numbers, e-mails, phone numbers and configured names masked.
+
+**All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
+
+<br/>
+
+---
+
+<br/>
+## 한국어
+
+### 한눈에
 
 | 지금은 | 리플을 쓰면 |
 |---|---|
@@ -44,7 +123,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 | 고객에게 줄 보고서를 따로 만든다 | 담당자가 검토·승인하면 **KPI 화면이 들어간 PDF·엑셀**이 버튼 한 번에 나온다 |
 | 판단 과정이 남지 않는다 | 모든 제출·거부·계산을 **결정 기록·분석 저널**로 남기고, 화면에서 다시 본다 |
 
-## 숫자로 보면
+### 숫자로 보면
 
 <table>
 <tr>
@@ -57,7 +136,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 <sub>앞의 두 숫자는 실제 AI 실측(아래), 뒤의 두 숫자는 가상 "회원·주문 관리" 시스템과 가상 CR 20건(앱 15 + 인프라·보안 5)·정답셋 기준 (`ripple verify`). 품질 지표 화면에서 실측 원본으로 다시 계산해 보여 준다. 상세: [docs/harness.md](docs/harness.md#지표-ripple-verify-결과)</sub>
 
-## AI 혼자 vs 리플 — 실제 AI 30회 실측
+### AI 혼자 vs 리플 — 실제 AI 30회 실측
 
 같은 AI(Claude Sonnet)에게 같은 문서와 같은 CR 을 주고, **리플 없이** 문서를 직접 뒤지게 한 경우와 **리플 도구로** 분석하게 한 경우를 비교했다. CR 5건 × 3회씩, AI 는 정답을 보지 않았다.
 
@@ -80,13 +159,13 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 <sub>방법·CR별 결과·한계·다시 재는 법: [docs/experiment.md](docs/experiment.md) · 원본 결과 30건: [docs/experiment/runs/](docs/experiment/runs/)</sub>
 
-## 어떻게 동작하나
+### 어떻게 동작하나
 
 ![리플 동작 흐름 — 10단계 하네스](docs/assets/ripple-flow.png)
 
 <sub>AI 가 순서를 건너뛰거나 규칙을 어기면 리플이 이유와 함께 돌려보내고, AI 가 고쳐서 다시 냅니다.</sub>
 
-## 구조
+### 구조
 
 ```mermaid
 flowchart LR
@@ -144,7 +223,7 @@ flowchart LR
 
 <sub>AI 가 하는 일은 네 단계(의도 해석·영향 추적·범위 판정·개선 의견)의 **판단**뿐이다. 나머지 여섯 단계는 리플이 계산한다. 단계별 상세: [docs/harness.md](docs/harness.md) · [docs/design.md](docs/design.md)</sub>
 
-## 화면
+### 화면
 
 | | |
 |---|---|
@@ -161,7 +240,7 @@ flowchart LR
 
 <sub>스크린샷은 화면 테스트가 자동으로 찍는다 → [화면 테스트 결과](docs/ui-test/ui-test-report.md) · [전체 스크린샷](docs/screenshots/)</sub>
 
-## 산출물
+### 산출물
 
 | 산출물 | 보기 |
 |---|---|
@@ -181,7 +260,21 @@ flowchart LR
 | 🛠️ **개발 흐름** | [docs/dev-flow.md](docs/dev-flow.md) — 사람이 요청·결정하고 Claude가 설계·구현·검증하는 실제 흐름, 검증 방법, 실제 사례, 지켜 온 규칙 · 그림 [dev-flow.png](docs/assets/dev-flow.png) |
 | 📐 **설계·하네스 상세** | [인프라·보안](docs/infra.md) · [설계 요약](docs/design.md) · [하네스·게이트·지표](docs/harness.md) · [지식 검색(RAG)](docs/knowledge-rag.md) · [채팅 모드](docs/chat-mode.md) |
 
-## 빠른 시작
+### 쓰는 방법 7가지
+
+| | 방법 | 필요한 것 |
+|---|---|---|
+| ① | 화면만 보기 — `scripts\dashboard.bat` (실행검증 압축에서는 `대시보드_실행.bat`) → '시연 데이터 채우기' | 없음 |
+| ② | AI가 실제로 한 일 — 화면 '실제 AI 분석': 기록 17건(채팅 실시간 2건 포함)과 리플 있고 없고 비교 | 없음 |
+| ③ | Claude Code 채팅 — `AI분석_시작.bat` | Claude 계정 (API 키 불필요) |
+| ④ | Claude Code 플러그인 — `Claude플러그인_설치.bat` | Claude 계정 |
+| ⑤ | Claude 데스크톱 앱 — `Claude데스크톱_연결.bat` | Claude 데스크톱 앱 |
+| ⑥ | API 자동 분석 — `API분석_실행.bat` | Claude API 키 |
+| ⑦ | 내 프로그램에서 — 라이브러리·명령줄·MCP 서버 ([examples/](examples/)) | Java 17 |
+
+bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
+
+### 빠른 시작
 
 ```bash
 # 1) 빌드 (JDK 17+, Maven) — 화면까지 jar 하나에 들어간다 (Node 불필요)
@@ -191,7 +284,7 @@ cd ripple-core && mvn package && cd ..
 java -jar ripple-core/target/ripple.jar verify --root .
 
 # 3) 대시보드 — http://localhost:8787 (Windows: scripts\dashboard.bat 더블클릭)
-#    Java 설치 없이: scriptsuild-runtime.bat 로 runtime\(필요한 Java만 53MB)을 만들어 함께 넘기면 받는 사람은 설치 없이 실행
+#    Java 설치 없이: scripts\build-runtime.bat 로 runtime\(필요한 Java만 53MB)을 만들어 함께 넘기면 받는 사람은 설치 없이 실행
 java -jar ripple-core/target/ripple.jar dashboard
 
 # 4) 정답셋 재생 → work/reports/ 에 영향도 분석서
@@ -216,7 +309,7 @@ java -jar ripple-core/target/ripple.jar knowledge approve DOC-…     # 또는 �
 
 모든 모드가 같은 정의 원본(`ripple-spec/`)·같은 엔진·같은 도구 구현을 쓰고, 세션마다 **스펙 지문(specHash)** 을 남겨 같은 스펙으로 동작했음을 증명한다.
 
-## 설계 원칙
+### 설계 원칙
 
 - **LLM 은 판단만** — 변경 의도 해석, 영향 대상 선택, 범위 판정, 개선 의견
 - **사용자는 프롬프트를 쓰지 않는다** — 자유 문장 → 요청서 초안, 단계 지시문은 하네스가 이번 CR 맥락으로 조립(결정론, 세션에 기록)
