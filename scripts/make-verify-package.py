@@ -10,6 +10,7 @@
   대시보드_실행.bat · AI분석_시작.bat(실시간 AI 분석) · 점검_실행.bat · 초기화.bat
   ripple/                       ← 실행본 (저장소에 올린 파일 + runtime/ Java 실행 묶음 + 빌드된 ripple.jar)
 """
+import json
 import subprocess
 import sys
 import zipfile
@@ -25,7 +26,6 @@ TEAM = sys.argv[2] if len(sys.argv) > 2 else "CR먹히조"
 SRC = ROOT / "submission" / "실행검증"
 OUT_DIR = ROOT / "submission" / "out"
 OUT = OUT_DIR / f"{NO}_{TEAM}_실행검증.zip"
-PLUGIN_REPO = "yeomyaloo/ripple-plugin"   # Claude Code 플러그인 공개 저장소 (scripts/make-plugin.py 로 만듦)
 SKIP_PREFIX = ("Claude outputs/", "work/", "submission/out/", "submission/실행검증/")
 
 # 운영 절차 양식의 '작성 내용'(C열) — 행 번호: 내용
@@ -33,7 +33,7 @@ OPS = {
     5: "로컬 실행 (설치 불필요)\n"
        "압축을 모두 풀고 '대시보드_실행.bat' 더블클릭 → 내 PC 브라우저에 화면이 열림 (http://127.0.0.1:8787)\n"
        "AI로 분석하는 방법 (가진 것에 맞춰): ① 채팅 Claude Code — 'AI분석_시작.bat' ② 채팅 Claude Code 플러그인 — "
-       f"/plugin marketplace add {PLUGIN_REPO} → /plugin install ripple@{PLUGIN_REPO.split('/')[-1]} "
+       "'Claude플러그인_설치.bat'(압축 안 ripple 폴더를 플러그인으로 설치, 공개 저장소 불필요) "
        "③ 채팅 Claude 데스크톱 앱 — 'Claude데스크톱_연결.bat' ④ API 키 자동 — 'API분석_실행.bat'\n"
        "어느 방법이든 리플(MCP)을 거쳐 분석하고, 대시보드에 단계·거부·수정이 2초마다 반영. 명령줄(CLI)도 가능\n"
        "고객 소스를 다루는 도구라 웹 접속 주소는 따로 운영하지 않고 PC 안에서만 동작",
@@ -94,10 +94,8 @@ README_TXT = f"""리플(Ripple) 실행 검증 자료 — {TEAM}
   ① 화면만 보기 ............ 대시보드_실행.bat                     필요한 것 없음
   ② AI가 실제로 한 일 ...... 화면 왼쪽 메뉴 '실제 AI 분석'           필요한 것 없음 (Claude 원본 기록 15건)
   ③ 채팅 - Claude Code ..... AI분석_시작.bat                       Claude Code (API 키 불필요)
-  ④ 채팅 - Claude Code 플러그인 (압축 없이도 됨)
-       Claude Code 에서:  /plugin marketplace add {PLUGIN_REPO}
-                          /plugin install ripple@{PLUGIN_REPO.split('/')[-1]}
-       → 채팅에 "리플 화면 켜 줘", "리플로 CR-001 분석해 줘"
+  ④ 채팅 - Claude Code 플러그인 .. Claude플러그인_설치.bat → Claude Code 다시 시작   Claude Code
+       (설치하면 어느 폴더에서 Claude Code 를 열어도 리플을 씀. 채팅에 "리플 화면 켜 줘", "리플로 CR-001 분석해 줘")
   ⑤ 채팅 - Claude 데스크톱 앱 ... Claude데스크톱_연결.bat → 앱 다시 켜기   Claude 데스크톱 앱
   ⑥ API 키로 자동 분석 ...... API분석_실행.bat (키는 숨겨서 입력, 저장 안 함)   Claude API 키
   채팅(③④⑤)·API(⑥)로 분석하면 화면 '요청함'에 '분석 중'으로 나타나고, 누르면 단계·거부·수정이 실시간으로 보입니다.
@@ -139,6 +137,25 @@ def ops_xlsx(path):
     wb.save(path)
 
 
+def plugin_manifest():
+    """압축 안 ripple 폴더를 Claude Code 플러그인 마켓으로 — /plugin marketplace add <폴더> → /plugin install ripple@ripple"""
+    root = "${CLAUDE_PLUGIN_ROOT}"
+    desc = ("변경요청(CR) 영향도 분석 — 채팅에서 분석하고 대시보드 화면에서 실시간으로 봅니다. "
+            "AI 답은 리플이 매번 같은 기준으로 검사하고, 공수·위험도·일정은 규칙이 계산합니다. (가상 샘플, Windows)")
+    plugin = {
+        "name": "ripple", "displayName": "Ripple: 변경요청 영향도 분석", "version": "1.0.0", "description": desc,
+        "author": {"name": TEAM},
+        "keywords": ["impact-analysis", "change-request", "mcp", "harness"],
+        "mcpServers": {"ripple": {
+            "command": f"{root}/runtime/bin/java.exe",
+            "args": ["-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-jar", f"{root}/ripple-core/target/ripple.jar",
+                     "mcp", "--root", root]}},
+    }
+    market = {"name": "ripple", "owner": {"name": TEAM}, "description": "Ripple — 변경요청 영향도 분석 (MCP 서버 + 스킬 + 대시보드)",
+              "plugins": [{"name": "ripple", "source": "./", "description": desc}]}
+    return {"plugin.json": plugin, "marketplace.json": market}
+
+
 def tracked():
     out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, check=True).stdout
     return [p.decode("utf-8") for p in out.split(b"\0") if p]
@@ -165,10 +182,14 @@ def main():
         z.write(ops, ops.name)
         z.write(SRC / "설치방법.md", f"02_설치방법_{TEAM}.md")
         z.write(SRC / "따라하기" / "따라하기.pdf", f"03_따라하기_{TEAM}.pdf")
-        for bat in ("대시보드_실행.bat", "AI분석_시작.bat", "Claude데스크톱_연결.bat", "API분석_실행.bat", "점검_실행.bat", "초기화.bat"):
+        for bat in ("대시보드_실행.bat", "AI분석_시작.bat", "Claude플러그인_설치.bat", "Claude데스크톱_연결.bat", "API분석_실행.bat",
+                    "점검_실행.bat", "초기화.bat"):
             z.write(SRC / bat, bat)
         for p in files:
             z.write(ROOT / p, f"ripple/{p}")
+        # ripple 폴더 자체가 Claude Code 플러그인(+마켓)이 되게 — 공개 저장소 없이 이 폴더에서 바로 설치
+        for name, data in plugin_manifest().items():
+            z.writestr(f"ripple/.claude-plugin/{name}", json.dumps(data, ensure_ascii=False, indent=2))
     size = OUT.stat().st_size / 1024 / 1024
     print(f"만듦: {OUT}  ({len(files) + 6}개 파일, {size:.1f}MB)")
 
