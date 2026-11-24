@@ -27,7 +27,7 @@ export interface Overview {
 }
 
 /** 실제 AI 분석 기록 (Claude 가 리플에 연결해 낸 원본) */
-export interface AiRun extends SessionSummary { runId: string; run: number; source: string; durationMillis: number; rejectionLog: string[] }
+export interface AiRun extends SessionSummary { runId: string; run: number; source: string; durationMillis: number; rejectionLog: string[]; live?: boolean }
 export interface AiRuns { model: string; measuredAt: string; source: string; runs: AiRun[] }
 
 export interface SessionSummary {

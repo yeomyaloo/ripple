@@ -2,7 +2,7 @@ import { api } from '../api';
 import { ErrorNote, LevelBadge, Loading, ScopeBadge, useAsync } from '../components/ui';
 
 /**
- * 실제 AI 분석 — Claude 가 리플에 연결해 직접 분석한 원본 기록(11.01 실측 15건)과, 지금 직접 해 보는 방법.
+ * 실제 AI 분석 — Claude 가 리플에 연결해 직접 분석한 원본 기록(11.23 채팅 실시간 + 11.01 실측 15건)과, 지금 직접 해 보는 방법.
  * 시연 데이터(사람이 만든 정답 재생)와 달리 여기는 AI 가 실제로 낸 답이다. 키·인터넷 없이 볼 수 있다.
  */
 export function AiRunsPage() {
@@ -11,7 +11,9 @@ export function AiRunsPage() {
   if (r.error) return <ErrorNote error={r.error} />;
   const d = r.data!;
   const runs = d.runs;
-  const rejected = runs.filter((x) => x.rejections > 0);
+  const live = runs.filter((x) => x.live);
+  const measured = runs.filter((x) => !x.live);
+  const rejected = measured.filter((x) => x.rejections > 0);
   const story = rejected[0];
 
   return (
@@ -19,7 +21,7 @@ export function AiRunsPage() {
       <div className="head">
         <div>
           <h1>실제 AI 분석</h1>
-          <p>Claude가 리플에 연결해 직접 분석한 원본 기록 {runs.length}건입니다 ({d.measuredAt} 실측). 시연 데이터는 사람이 만든 정답을 다시 돌린 것이고, 여기는 <b>AI가 실제로 낸 답</b>입니다.</p>
+          <p>Claude가 리플에 연결해 직접 분석한 원본 기록 {runs.length}건입니다 (채팅으로 실시간 분석 {live.length}건 + {d.measuredAt} 실측 {measured.length}건). 시연 데이터는 사람이 만든 정답을 다시 돌린 것이고, 여기는 <b>AI가 실제로 낸 답</b>입니다.</p>
         </div>
       </div>
 
@@ -53,9 +55,9 @@ export function AiRunsPage() {
             <tbody>
               {runs.map((x) => (
                 <tr key={x.runId} className="click" onClick={() => { window.location.hash = `#/session/${encodeURIComponent(x.sessionId)}`; }}>
-                  <td className="mono">{x.crId}</td>
+                  <td><span className="mono">{x.crId}</span>{x.live && <div style={{ marginTop: 4 }}><span className="badge" title="11.23 Claude Code 채팅으로 실시간 분석한 기록"><span className="dot" style={{ background: 'var(--good)' }} />채팅 실시간</span></div>}</td>
                   <td><a href={`#/session/${encodeURIComponent(x.sessionId)}`}>{x.title}</a></td>
-                  <td className="num">{x.run}</td>
+                  <td className="num">{x.live ? '—' : x.run}</td>
                   <td><ScopeBadge scope={x.scope} /></td>
                   <td><LevelBadge level={x.risk} /></td>
                   <td className="num">{x.impacts ?? '—'}</td>
@@ -68,7 +70,7 @@ export function AiRunsPage() {
           </table>
         </div>
       </div>
-      <p className="muted small" style={{ marginTop: 10 }}>원본: <code>{d.source}</code> · 모델: {d.model} · 같은 요청을 3번씩 돌린 기록이라 회차끼리 비교하면 흔들림이 얼마나 줄었는지 볼 수 있습니다 (개발자 → 품질 지표).</p>
+      <p className="muted small" style={{ marginTop: 10 }}>원본: <code>{d.source}</code> · 모델: {d.model} · '채팅 실시간'은 11.23 Claude Code 채팅으로 분석하며 화면에 실시간으로 올라온 기록이고, 나머지는 같은 요청을 3번씩 돌린 기록이라 회차끼리 비교하면 흔들림이 얼마나 줄었는지 볼 수 있습니다 (개발자 → 품질 지표).</p>
     </>
   );
 }

@@ -776,22 +776,29 @@ public final class DashboardServer {
     static final String RECORDED = "recorded";
 
     /**
-     * 실제 AI 분석 기록 — Claude(Sonnet)가 리플에 연결해 직접 분석한 원본(docs/experiment/runs/B-*.json, 11.01 실측 15건).
+     * 실제 AI 분석 기록 — Claude(Sonnet)가 리플에 연결해 직접 분석한 원본(docs/experiment/live/LIVE-*.json 11.23 채팅 실시간 + docs/experiment/runs/B-*.json 11.01 실측 15건).
      * 키·인터넷 없이도 AI 가 낸 답, 리플이 거부한 이유, 고쳐서 통과한 과정을 화면으로 볼 수 있게 작업 폴더로 가져와 보여 준다.
      * 원본 파일은 고치지 않는다 (가져온 사본만 mode=recorded).
      */
     private JsonNode aiRuns() {
-        Path dir = engine.spec.root.resolve("docs").resolve("experiment").resolve("runs");
+        Path exp = engine.spec.root.resolve("docs").resolve("experiment");
         ObjectNode out = Json.obj();
         out.put("model", "Claude Sonnet (Claude Code 서브 에이전트, MCP 로 리플에 연결)");
         out.put("measuredAt", "2026-11-01");
-        out.put("source", "docs/experiment/runs/B-*.json");
+        out.put("source", "docs/experiment/runs/B-*.json, docs/experiment/live/LIVE-*.json");
         ArrayNode runs = out.putArray("runs");
+        // 11.23 채팅으로 실시간 분석한 기록을 먼저, 11.01 실측 15건을 그다음에 보인다
+        addRuns(runs, exp.resolve("live"), "LIVE-CR-\\d{3}-\\d+\\.json", "docs/experiment/live/", true);
+        addRuns(runs, exp.resolve("runs"), "B-CR-\\d{3}-\\d+\\.json", "docs/experiment/runs/", false);
+        return out;
+    }
+
+    private void addRuns(ArrayNode runs, Path dir, String pattern, String prefix, boolean live) {
         if (!Files.isDirectory(dir)) {
-            return out;
+            return;
         }
         try (Stream<Path> st = Files.list(dir)) {
-            for (Path p : st.filter(x -> x.getFileName().toString().matches("B-CR-\\d{3}-\\d+\\.json")).sorted().toList()) {
+            for (Path p : st.filter(x -> x.getFileName().toString().matches(pattern)).sorted().toList()) {
                 ObjectNode raw = (ObjectNode) Json.read(p);
                 String id = Json.text(raw, "id");
                 if (id == null) {
@@ -807,7 +814,8 @@ public final class DashboardServer {
                 String name = p.getFileName().toString();
                 o.put("runId", name.replace(".json", ""));
                 o.put("run", Integer.parseInt(name.replaceAll(".*-(\\d+)\\.json", "$1")));
-                o.put("source", "docs/experiment/runs/" + name);
+                o.put("source", prefix + name);
+                o.put("live", live);
                 o.put("durationMillis", s.durationMillis);
                 ArrayNode log = o.putArray("rejectionLog");
                 s.rejectionLog.forEach(log::add);
@@ -816,7 +824,6 @@ public final class DashboardServer {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return out;
     }
 
     private Map<String, Session> latestCompletedByCr() {

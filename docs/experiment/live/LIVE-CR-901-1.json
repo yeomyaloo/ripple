@@ -1,0 +1,883 @@
+{
+  "id" : "CR-901-20261123-231432-468",
+  "crId" : "CR-901",
+  "mode" : "chat",
+  "specHash" : "8501982afe3ce556",
+  "createdAt" : "2026-11-23 23:14:32",
+  "completedAt" : "2026-11-23 23:15:50",
+  "startedMillis" : 1795443272485,
+  "durationMillis" : 78175,
+  "phase" : "DONE",
+  "completedPhases" : [ "INTAKE", "INTENT", "TRACE", "SCOPE", "ARTIFACT_MAP", "RISK", "EFFORT_BASIS", "IMPROVE", "COHERENCE", "REPORT" ],
+  "cr" : {
+    "crId" : "CR-901",
+    "title" : "장바구니에 담아 둔 상품 가격이 내려가면 회원에게 알림 메일을 보내 주…",
+    "requestDate" : "2026-11-23",
+    "department" : "[확인 필요]",
+    "requester" : "[확인 필요]",
+    "content" : "장바구니에 담아 둔 상품 가격이 내려가면 회원에게 알림 메일을 보내 주세요",
+    "reason" : "",
+    "desiredDate" : "",
+    "urgency" : "중",
+    "attachments" : "",
+    "draft" : true,
+    "source" : "자유 문장 접수 — 하네스가 요청서 초안으로 변환",
+    "missingFields" : [ "요청 부서", "요청자", "희망 완료일", "긴급도(기본값 '중'으로 둠)" ]
+  },
+  "intent" : {
+    "changeTypes" : [ "NEW_FEATURE", "EXTERNAL_INTEGRATION" ],
+    "keywords" : [ "장바구니", "cart", "가격", "price", "Product", "알림", "메일", "email", "Member", "배치" ],
+    "externalSystems" : [ "메일 발송 서버(SMTP)" ],
+    "questions" : [ "장바구니 기능이 현재 시스템에 없는데 신설 범위에 포함인가", "알림 대상 조건(인하 폭·1회/반복 발송)과 발송 시점(실시간/일 배치)", "수신 동의·마케팅 수신 거부 처리", "요청 부서·요청자·희망 완료일" ]
+  },
+  "trace" : {
+    "impacts" : [ {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/product/ProductService.java",
+      "change" : "가격 저장 시 기존 가격과 비교해 인하 여부를 감지하는 훅 추가",
+      "evidence" : "src/main/java/com/example/shop/product/ProductService.java:26",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/product/Product.java",
+      "change" : "가격 필드(price) 변경 비교 기준",
+      "evidence" : "src/main/java/com/example/shop/product/Product.java:7",
+      "newItem" : false
+    }, {
+      "kind" : "SQL",
+      "target" : "ProductMapper.updateProduct",
+      "change" : "가격 갱신 쿼리 - 인하 감지 전후값 비교 필요",
+      "evidence" : "src/main/resources/mapper/ProductMapper.xml:25",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/member/Member.java",
+      "change" : "알림 수신 대상 회원의 이메일 필드 사용(수신 동의 항목은 신설 필요)",
+      "evidence" : "src/main/java/com/example/shop/member/Member.java:9",
+      "newItem" : false
+    }, {
+      "kind" : "SOURCE",
+      "target" : "pom.xml",
+      "change" : "메일 발송 의존성(spring-boot-starter-mail) 추가",
+      "evidence" : "pom.xml:20",
+      "newItem" : false
+    }, {
+      "kind" : "TABLE",
+      "target" : "TB_CART",
+      "change" : "장바구니 테이블 신설(회원·상품 담기 정보) - 현재 시스템에 장바구니 없음",
+      "evidence" : null,
+      "newItem" : true
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/cart/CartService.java",
+      "change" : "장바구니 담기·조회 및 가격 인하 대상 회원 조회 신설",
+      "evidence" : null,
+      "newItem" : true
+    }, {
+      "kind" : "SOURCE",
+      "target" : "src/main/java/com/example/shop/notify/PriceDropMailService.java",
+      "change" : "가격 인하 알림 메일 발송 서비스 신설",
+      "evidence" : null,
+      "newItem" : true
+    }, {
+      "kind" : "TABLE",
+      "target" : "TB_PRICE_ALERT_LOG",
+      "change" : "알림 발송 이력(중복 발송 방지) 신설",
+      "evidence" : null,
+      "newItem" : true
+    } ],
+    "excluded" : [ {
+      "target" : "src/main/java/com/example/shop/member/MemberController.java",
+      "reason" : "회원 화면 컨트롤러이며 이번 알림 발송과 무관(후보는 이름 일치뿐)"
+    }, {
+      "target" : "src/main/java/com/example/shop/member/MemberGrade.java",
+      "reason" : "등급 값과 무관"
+    }, {
+      "target" : "src/main/java/com/example/shop/member/MemberStatus.java",
+      "reason" : "상태 값과 무관"
+    }, {
+      "target" : "src/main/java/com/example/shop/member/MemberSearchDto.java",
+      "reason" : "회원 검색 조건과 무관"
+    } ]
+  },
+  "scope" : {
+    "decision" : "NEW",
+    "boundary" : {
+      "withinBaseline" : false,
+      "newCapability" : "장바구니에 담긴 상품의 가격 인하를 감지해 회원 이메일로 알림 메일을 자동 발송하는 신규 기능(장바구니 자체와 메일 발송 연계가 현재 시스템에 없음)",
+      "rewrite" : null
+    },
+    "requirementIds" : [ "REQ-PRD-002", "REQ-MBR-003" ],
+    "quotes" : [ ],
+    "rationale" : "기준선에는 장바구니·가격 인하 감지·메일 발송 요구사항이 없다. 코드 검색에서도 cart·장바구니·batch·Scheduled 는 0건이고, 메일 관련은 회원 이메일 저장·표시 항목뿐이며 발송 기능은 없다. 상품 가격 수정(REQ-PRD-002)과 회원 이메일 관리(REQ-MBR-003)는 관련은 있으나 값·항목을 바꿔 설명할 수 없고, 장바구니 테이블, 인하 감지, 메일 발송이라는 새 업무 흐름과 새 외부 연계(메일 서버)를 더하는 것이므로 NEW 이다.",
+    "knowledgeRefs" : [ {
+      "docId" : "PCR-2025-031",
+      "evidence" : "knowledge/past-crs/PCR-2025-031.md:19",
+      "quote" : "주문 완료·배송 출발 시 카카오 알림톡을 보내 주세요.",
+      "use" : "새 알림 발송 연계는 NEW_FEATURE+EXTERNAL_INTEGRATION 이었고 7.5MD 가 들었던 선례"
+    } ]
+  },
+  "improve" : {
+    "suggestions" : [ {
+      "title" : "발송 방식은 일 배치로 시작하고 중복 발송을 막는다",
+      "detail" : "가격 저장 시점마다 즉시 발송하면 수정 때마다 메일이 나갈 수 있다. 유사 선례 PCR-2025-033 은 배치를 신설했다. 가격 변경 이력과 발송 이력을 남겨 같은 인하에 한 번만 보내도록 한다."
+    }, {
+      "title" : "수신 동의와 개인정보 점검을 먼저 확인한다",
+      "detail" : "회원 이메일은 있으나 수신 동의 항목이 없다. 알림 메일 수신 여부 항목을 둘지, 데이터 표준 사전의 이메일 취급 기준에 맞는지 먼저 확인한다."
+    }, {
+      "title" : "외부 메일 발송 구간은 발송 실패와 심사 일정을 따로 본다",
+      "detail" : "유사 선례 PCR-2025-031 에서 발송 대행사 심사 대기로 일정이 늘었다. 메일 서버 연계 사전 확인과 실패 시 재시도·기록을 범위에 넣는다."
+    } ],
+    "knowledgeRefs" : [ {
+      "docId" : "PCR-2025-033",
+      "evidence" : "knowledge/past-crs/PCR-2025-033.md:27",
+      "quote" : "배치 신설, 등급 조회 재사용",
+      "use" : "배치 방식 선례"
+    }, {
+      "docId" : "PCR-2025-031",
+      "evidence" : "knowledge/past-crs/PCR-2025-031.md:27",
+      "quote" : "발송 대행사 템플릿 심사 대기 4일",
+      "use" : "외부 발송 연계 일정 위험"
+    } ]
+  },
+  "candidates" : [ {
+    "key" : "sources:src/main/java/com/example/shop/member/Member.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/Member.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/Member.java:5",
+    "reasons" : [ "필드명 일치(email)", "클래스명 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/MemberController.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/MemberController.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/MemberController.java:11",
+    "reasons" : [ "클래스명 일치(member)", "호출 역추적(src/main/java/com/example/shop/member/Member.java)", "호출 역추적(src/main/java/com/example/shop/member/MemberMapper.java)", "호출 역추적(src/main/java/com/example/shop/member/MemberService.java)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/MemberGrade.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/MemberGrade.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/MemberGrade.java:3",
+    "reasons" : [ "클래스명 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/MemberMapper.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/MemberMapper.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/MemberMapper.java:7",
+    "reasons" : [ "클래스명 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/MemberSearchDto.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/MemberSearchDto.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/MemberSearchDto.java:5",
+    "reasons" : [ "클래스명 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/MemberService.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/MemberService.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/MemberService.java:7",
+    "reasons" : [ "클래스명 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/member/MemberStatus.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/member/MemberStatus.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/member/MemberStatus.java:3",
+    "reasons" : [ "클래스명 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/product/Product.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/product/Product.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/product/Product.java:3",
+    "reasons" : [ "클래스명 일치(product)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/product/ProductController.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/product/ProductController.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/product/ProductController.java:11",
+    "reasons" : [ "클래스명 일치(product)", "호출 역추적(src/main/java/com/example/shop/product/Product.java)", "호출 역추적(src/main/java/com/example/shop/product/ProductMapper.java)", "호출 역추적(src/main/java/com/example/shop/product/ProductService.java)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/product/ProductMapper.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/product/ProductMapper.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/product/ProductMapper.java:7",
+    "reasons" : [ "클래스명 일치(product)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/product/ProductService.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/product/ProductService.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/product/ProductService.java:6",
+    "reasons" : [ "클래스명 일치(product)" ]
+  }, {
+    "key" : "sql:MemberMapper.memberColumns",
+    "kind" : "SQL",
+    "target" : "MemberMapper.memberColumns",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:5",
+    "reasons" : [ "SQL 구문·컬럼 일치(member)" ]
+  }, {
+    "key" : "sql:MemberMapper.selectMembers",
+    "kind" : "SQL",
+    "target" : "MemberMapper.selectMembers",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:23",
+    "reasons" : [ "SQL 구문·컬럼 일치(email)", "SQL 구문·컬럼 일치(member)" ]
+  }, {
+    "key" : "sql:MemberMapper.countMembers",
+    "kind" : "SQL",
+    "target" : "MemberMapper.countMembers",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:31",
+    "reasons" : [ "SQL 구문·컬럼 일치(member)" ]
+  }, {
+    "key" : "sql:MemberMapper.selectMember",
+    "kind" : "SQL",
+    "target" : "MemberMapper.selectMember",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:36",
+    "reasons" : [ "SQL 구문·컬럼 일치(email)", "SQL 구문·컬럼 일치(member)" ]
+  }, {
+    "key" : "sql:MemberMapper.selectAllActive",
+    "kind" : "SQL",
+    "target" : "MemberMapper.selectAllActive",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:42",
+    "reasons" : [ "SQL 구문·컬럼 일치(email)" ]
+  }, {
+    "key" : "sql:MemberMapper.insertMember",
+    "kind" : "SQL",
+    "target" : "MemberMapper.insertMember",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:48",
+    "reasons" : [ "SQL 구문·컬럼 일치(email)", "SQL 구문·컬럼 일치(member)" ]
+  }, {
+    "key" : "sql:MemberMapper.updateMember",
+    "kind" : "SQL",
+    "target" : "MemberMapper.updateMember",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/MemberMapper.xml:53",
+    "reasons" : [ "SQL 구문·컬럼 일치(email)", "SQL 구문·컬럼 일치(member)" ]
+  }, {
+    "key" : "sql:ProductMapper.selectProducts",
+    "kind" : "SQL",
+    "target" : "ProductMapper.selectProducts",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/ProductMapper.xml:5",
+    "reasons" : [ "SQL 구문·컬럼 일치(price)", "SQL 구문·컬럼 일치(product)" ]
+  }, {
+    "key" : "sql:ProductMapper.selectProduct",
+    "kind" : "SQL",
+    "target" : "ProductMapper.selectProduct",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/ProductMapper.xml:14",
+    "reasons" : [ "SQL 구문·컬럼 일치(price)", "SQL 구문·컬럼 일치(product)" ]
+  }, {
+    "key" : "sql:ProductMapper.insertProduct",
+    "kind" : "SQL",
+    "target" : "ProductMapper.insertProduct",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/ProductMapper.xml:20",
+    "reasons" : [ "SQL 구문·컬럼 일치(price)", "SQL 구문·컬럼 일치(product)" ]
+  }, {
+    "key" : "sql:ProductMapper.updateProduct",
+    "kind" : "SQL",
+    "target" : "ProductMapper.updateProduct",
+    "enforced" : false,
+    "evidence" : "src/main/resources/mapper/ProductMapper.xml:25",
+    "reasons" : [ "SQL 구문·컬럼 일치(price)", "SQL 구문·컬럼 일치(product)" ]
+  }, {
+    "key" : "screens:SCR-MBR-002",
+    "kind" : "SCREEN",
+    "target" : "SCR-MBR-002",
+    "enforced" : false,
+    "evidence" : "src/main/resources/templates/member/detail.html:1",
+    "reasons" : [ "템플릿 일치(email)", "템플릿 일치(member)", "호출 역추적 MemberController#detail → member/detail.html" ]
+  }, {
+    "key" : "screens:SCR-MBR-003",
+    "kind" : "SCREEN",
+    "target" : "SCR-MBR-003",
+    "enforced" : false,
+    "evidence" : "src/main/resources/templates/member/form.html:1",
+    "reasons" : [ "템플릿 일치(email)", "템플릿 일치(member)" ]
+  }, {
+    "key" : "screens:SCR-MBR-001",
+    "kind" : "SCREEN",
+    "target" : "SCR-MBR-001",
+    "enforced" : false,
+    "evidence" : "src/main/resources/templates/member/list.html:1",
+    "reasons" : [ "템플릿 일치(email)", "템플릿 일치(member)", "호출 역추적 MemberController#list → member/list.html" ]
+  }, {
+    "key" : "screens:SCR-PRD-002",
+    "kind" : "SCREEN",
+    "target" : "SCR-PRD-002",
+    "enforced" : false,
+    "evidence" : "src/main/resources/templates/product/form.html:1",
+    "reasons" : [ "템플릿 일치(price)", "템플릿 일치(product)" ]
+  }, {
+    "key" : "screens:SCR-PRD-001",
+    "kind" : "SCREEN",
+    "target" : "SCR-PRD-001",
+    "enforced" : false,
+    "evidence" : "src/main/resources/templates/product/list.html:1",
+    "reasons" : [ "템플릿 일치(product)", "호출 역추적 ProductController#list → product/list.html" ]
+  }, {
+    "key" : "tables:TB_MEMBER",
+    "kind" : "TABLE",
+    "target" : "TB_MEMBER",
+    "enforced" : false,
+    "evidence" : "src/main/resources/db/schema.sql:3",
+    "reasons" : [ "테이블·컬럼 일치(email)", "테이블·컬럼 일치(member)" ]
+  }, {
+    "key" : "tables:TB_PRODUCT",
+    "kind" : "TABLE",
+    "target" : "TB_PRODUCT",
+    "enforced" : false,
+    "evidence" : "src/main/resources/db/schema.sql:18",
+    "reasons" : [ "테이블·컬럼 일치(price)", "테이블·컬럼 일치(product)" ]
+  }, {
+    "key" : "codes:MEMBER_GRADE",
+    "kind" : "CODE",
+    "target" : "MEMBER_GRADE",
+    "enforced" : false,
+    "evidence" : "src/main/resources/db/data.sql:3",
+    "reasons" : [ "공통코드 그룹 일치(member)" ]
+  }, {
+    "key" : "codes:MEMBER_STATUS",
+    "kind" : "CODE",
+    "target" : "MEMBER_STATUS",
+    "enforced" : false,
+    "evidence" : "src/main/resources/db/data.sql:6",
+    "reasons" : [ "공통코드 그룹 일치(member)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/admin/AdminController.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/admin/AdminController.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/admin/AdminController.java:24",
+    "reasons" : [ "호출 역추적(src/main/java/com/example/shop/member/Member.java)", "호출 역추적(src/main/java/com/example/shop/member/MemberMapper.java)", "호출 역추적(MemberMapper.selectAllActive)" ]
+  }, {
+    "key" : "sources:src/main/java/com/example/shop/order/OrderController.java",
+    "kind" : "SOURCE",
+    "target" : "src/main/java/com/example/shop/order/OrderController.java",
+    "enforced" : false,
+    "evidence" : "src/main/java/com/example/shop/order/OrderController.java:46",
+    "reasons" : [ "호출 역추적(src/main/java/com/example/shop/member/Member.java)", "호출 역추적(src/main/java/com/example/shop/member/MemberMapper.java)", "호출 역추적(src/main/java/com/example/shop/member/MemberService.java)", "호출 역추적(src/main/java/com/example/shop/product/Product.java)" ]
+  } ],
+  "evidenceLevels" : {
+    "sources:src/main/java/com/example/shop/product/ProductService.java" : "L3",
+    "sources:src/main/java/com/example/shop/product/Product.java" : "L3",
+    "sql:ProductMapper.updateProduct" : "L3",
+    "sources:src/main/java/com/example/shop/member/Member.java" : "L3",
+    "sources:pom.xml" : "L2",
+    "tables:TB_CART" : "NEW",
+    "sources:src/main/java/com/example/shop/cart/CartService.java" : "NEW",
+    "sources:src/main/java/com/example/shop/notify/PriceDropMailService.java" : "NEW",
+    "tables:TB_PRICE_ALERT_LOG" : "NEW"
+  },
+  "artifacts" : {
+    "rule" : "rule-v1",
+    "requirements" : [ "REQ-MBR-003", "REQ-PRD-002" ],
+    "screens" : [ ],
+    "tcs" : [ "TC-MBR-005", "TC-MBR-006", "TC-PRD-002" ],
+    "regressionTcs" : [ "TC-ORD-003", "TC-ORD-004", "TC-PRD-001" ],
+    "programs" : [ "PGM-028", "PGM-056", "PGM-059", "PGM-073" ],
+    "interfaces" : [ ],
+    "batchJobs" : [ ]
+  },
+  "risk" : {
+    "level" : "HIGH",
+    "score" : 10,
+    "factors" : [ {
+      "id" : "IMPACT_BREADTH",
+      "name" : "영향 범위",
+      "score" : 2,
+      "basis" : "영향 항목 9개 (기존 5 + 신규 4)"
+    }, {
+      "id" : "MONEY_LOGIC",
+      "name" : "금액·결제 로직",
+      "score" : 0,
+      "basis" : "금액 관련 대상 없음"
+    }, {
+      "id" : "DB_STRUCTURE",
+      "name" : "DB 구조 변경",
+      "score" : 3,
+      "basis" : "테이블 신설 2 / 변경 0"
+    }, {
+      "id" : "DATA_MIGRATION",
+      "name" : "데이터 이관",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "CODE_SYNC",
+      "name" : "코드값 동기화",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "NEW_COMPONENT",
+      "name" : "신규 구성요소",
+      "score" : 2,
+      "basis" : "신규 구성요소 4개"
+    }, {
+      "id" : "EXTERNAL",
+      "name" : "외부 연계",
+      "score" : 3,
+      "basis" : "외부 연계 [메일 발송 서버(SMTP)]"
+    }, {
+      "id" : "ARTIFACT_BURDEN",
+      "name" : "산출물 수정 부담",
+      "score" : 0,
+      "basis" : "수정 산출물 5건"
+    }, {
+      "id" : "SECURITY_SEVERITY",
+      "name" : "보안 심각도",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "SERVICE_DOWNTIME",
+      "name" : "서비스 중단",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "PROD_FOOTPRINT",
+      "name" : "운영 서버 작업",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "ROLLBACK_DIFFICULTY",
+      "name" : "되돌리기 난이도",
+      "score" : 0,
+      "basis" : "해당 없음"
+    }, {
+      "id" : "APP_COUPLING",
+      "name" : "앱 결합 변경",
+      "score" : 0,
+      "basis" : "해당 없음"
+    } ]
+  },
+  "effort" : {
+    "lines" : [ {
+      "item" : "SOURCE src/main/java/com/example/shop/product/ProductService.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/product/Product.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SQL ProductMapper.updateProduct",
+      "type" : "수정",
+      "min" : 0.2,
+      "max" : 0.5
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/member/Member.java",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "SOURCE pom.xml",
+      "type" : "수정",
+      "min" : 0.25,
+      "max" : 0.75
+    }, {
+      "item" : "TABLE TB_CART",
+      "type" : "신규",
+      "min" : 0.5,
+      "max" : 1.5
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/cart/CartService.java",
+      "type" : "신규",
+      "min" : 0.5,
+      "max" : 1.5
+    }, {
+      "item" : "SOURCE src/main/java/com/example/shop/notify/PriceDropMailService.java",
+      "type" : "신규",
+      "min" : 0.5,
+      "max" : 1.5
+    }, {
+      "item" : "TABLE TB_PRICE_ALERT_LOG",
+      "type" : "신규",
+      "min" : 0.5,
+      "max" : 1.5
+    }, {
+      "item" : "요구사항 정의서 수정 2건",
+      "type" : "산출물",
+      "min" : 0.1,
+      "max" : 0.3
+    }, {
+      "item" : "화면설계서 수정 0건",
+      "type" : "산출물",
+      "min" : 0.0,
+      "max" : 0.0
+    }, {
+      "item" : "테스트케이스 수정·수행 3건",
+      "type" : "산출물",
+      "min" : 0.15,
+      "max" : 0.3
+    }, {
+      "item" : "회귀 테스트 3건",
+      "type" : "산출물",
+      "min" : 0.15,
+      "max" : 0.3
+    } ],
+    "subtotalMin" : 3.6,
+    "subtotalMax" : 10.4,
+    "bufferMin" : 0.1,
+    "bufferMax" : 0.2,
+    "min" : 3.96,
+    "max" : 12.48,
+    "roles" : [ {
+      "id" : "DEV",
+      "name" : "개발",
+      "share" : 0.65,
+      "min" : 2.57,
+      "max" : 8.11,
+      "unitPricePerMd" : null
+    }, {
+      "id" : "QA",
+      "name" : "테스트",
+      "share" : 0.2,
+      "min" : 0.79,
+      "max" : 2.5,
+      "unitPricePerMd" : null
+    }, {
+      "id" : "PM",
+      "name" : "PM·산출물",
+      "share" : 0.15,
+      "min" : 0.59,
+      "max" : 1.87,
+      "unitPricePerMd" : null
+    } ],
+    "external" : true,
+    "externalNote" : "외부 연계 작업은 상대 기관 일정·규격에 따라 달라 범위 밖 '별도 협의'로 표기",
+    "basis" : [ "영향 항목 9건을 종류별 단위 MD(가정치)로 합산", "산출물 수정(요구사항 2, 화면설계 0, TC 3)과 회귀 TC 3건 포함", "관리·버퍼 10~20% 가산 → 참고 범위 3.96~12.48 MD", "외부 연계 작업은 범위 밖 — 별도 협의", "단위값은 가정치이며 팀 경험치로 보정 필요. 금액은 담당자가 계약 단가로 확정", "유사 과거 CR(PRECEDENT): 유사 실적 3건 0.7~7.5 MD (중앙 3.5) — 참고 범위와 같은 수준", "유사 과거 CR 실제 투입 비율(타임시트 11.7 MD): DEV 66% · QA 22% · PM 12%" ],
+    "precedents" : {
+      "items" : [ {
+        "docId" : "PCR-2025-033",
+        "title" : "정기 할인 쿠폰 자동 발급",
+        "score" : 20.68,
+        "level" : "PRECEDENT",
+        "changeTypes" : [ "NEW_FEATURE" ],
+        "actualMd" : 3.5,
+        "risk" : "MEDIUM",
+        "defectsAfter" : 0,
+        "evidence" : "knowledge/past-crs/PCR-2025-033.md:22",
+        "lessonEvidence" : "knowledge/past-crs/PCR-2025-033.md:27",
+        "lesson" : "배치 신설, 등급 조회 재사용"
+      }, {
+        "docId" : "PCR-2025-031",
+        "title" : "알림톡 발송 연동",
+        "score" : 19.908,
+        "level" : "PRECEDENT",
+        "changeTypes" : [ "NEW_FEATURE", "EXTERNAL_INTEGRATION" ],
+        "actualMd" : 7.5,
+        "risk" : "HIGH",
+        "defectsAfter" : 1,
+        "evidence" : "knowledge/past-crs/PCR-2025-031.md:22",
+        "lessonEvidence" : "knowledge/past-crs/PCR-2025-031.md:27",
+        "lesson" : "발송 대행사 템플릿 심사 대기 4일"
+      }, {
+        "docId" : "PCR-2025-023",
+        "title" : "회원 목록 이메일 마스킹",
+        "score" : 14.577,
+        "level" : "PRECEDENT",
+        "changeTypes" : [ "SCREEN_CHANGE" ],
+        "actualMd" : 0.7,
+        "risk" : "LOW",
+        "defectsAfter" : 0,
+        "evidence" : "knowledge/past-crs/PCR-2025-023.md:22",
+        "lessonEvidence" : "knowledge/past-crs/PCR-2025-023.md:27",
+        "lesson" : "마스킹 유틸 추가"
+      } ],
+      "n" : 3,
+      "min" : 0.7,
+      "max" : 7.5,
+      "median" : 3.5,
+      "gap" : "WITHIN",
+      "note" : "유사 실적 3건 0.7~7.5 MD (중앙 3.5) — 참고 범위와 같은 수준",
+      "roleSplit" : {
+        "totalMd" : 11.7,
+        "shares" : {
+          "DEV" : 0.66,
+          "QA" : 0.22,
+          "PM" : 0.12
+        },
+        "crIds" : [ "PCR-2025-033", "PCR-2025-031", "PCR-2025-023" ]
+      }
+    },
+    "tradeoff" : {
+      "rule" : "tradeoff-v2",
+      "primary" : true,
+      "contractDoc" : "CON-PHASE2-2026",
+      "applicable" : true,
+      "needMin" : 3.96,
+      "needMax" : 12.48,
+      "need" : 8.2,
+      "excluded" : [ {
+        "id" : "P2-001",
+        "category" : "상품",
+        "name" : "상품 리뷰·별점",
+        "priority" : "보통",
+        "status" : "미착수",
+        "md" : 6.0,
+        "requirements" : [ "REQ-PRD-001" ],
+        "note" : "구매 회원만 작성",
+        "reason" : "이번 요청과 같은 업무 영역(상품)"
+      }, {
+        "id" : "P2-002",
+        "category" : "상품",
+        "name" : "재입고 알림 신청",
+        "priority" : "낮음",
+        "status" : "미착수",
+        "md" : 4.0,
+        "requirements" : [ "REQ-PRD-002" ],
+        "note" : "알림은 이메일",
+        "reason" : "이번 요청과 같은 요구사항(REQ-PRD-002)"
+      }, {
+        "id" : "P2-005",
+        "category" : "회원",
+        "name" : "회원 탈퇴 사유 통계",
+        "priority" : "낮음",
+        "status" : "미착수",
+        "md" : 2.5,
+        "requirements" : [ "REQ-MBR-001" ],
+        "note" : "",
+        "reason" : "이번 요청과 같은 업무 영역(회원)"
+      }, {
+        "id" : "P2-007",
+        "category" : "쿠폰",
+        "name" : "쿠폰 자동 발급 규칙",
+        "priority" : "높음",
+        "status" : "개발 중",
+        "md" : 6.0,
+        "requirements" : [ "REQ-CPN-001" ],
+        "note" : "진행률 40%",
+        "reason" : "이미 개발 중"
+      }, {
+        "id" : "P2-008",
+        "category" : "인증",
+        "name" : "간편 로그인(소셜)",
+        "priority" : "필수",
+        "status" : "미착수",
+        "md" : 7.0,
+        "requirements" : [ "REQ-LGN-001" ],
+        "note" : "계약 핵심 과업",
+        "reason" : "필수 기능 — 계약 핵심 과업"
+      }, {
+        "id" : "P2-009",
+        "category" : "배송",
+        "name" : "배송 추적 화면",
+        "priority" : "필수",
+        "status" : "완료",
+        "md" : 4.0,
+        "requirements" : [ "REQ-DLV-001" ],
+        "note" : "",
+        "reason" : "필수 기능 — 계약 핵심 과업"
+      }, {
+        "id" : "P2-011",
+        "category" : "상품",
+        "name" : "상품 비교하기",
+        "priority" : "낮음",
+        "status" : "미착수",
+        "md" : 3.0,
+        "requirements" : [ "REQ-PRD-001" ],
+        "note" : "비교 표에 별점 표시",
+        "reason" : "이번 요청과 같은 업무 영역(상품)"
+      } ],
+      "candidates" : [ {
+        "id" : "P2-003",
+        "category" : "통계",
+        "name" : "관리자 첫 화면 위젯 맞춤",
+        "priority" : "낮음",
+        "status" : "미착수",
+        "md" : 3.5,
+        "requirements" : [ "REQ-STA-002" ],
+        "note" : ""
+      }, {
+        "id" : "P2-010",
+        "category" : "공지",
+        "name" : "공지 첨부파일",
+        "priority" : "낮음",
+        "status" : "미착수",
+        "md" : 2.0,
+        "requirements" : [ "REQ-NTC-002" ],
+        "note" : ""
+      }, {
+        "id" : "P2-004",
+        "category" : "주문",
+        "name" : "주문 엑셀 일괄 등록",
+        "priority" : "보통",
+        "status" : "미착수",
+        "md" : 5.0,
+        "requirements" : [ "REQ-ORD-003" ],
+        "note" : "B2B 고객 요청"
+      }, {
+        "id" : "P2-012",
+        "category" : "포인트",
+        "name" : "포인트 소멸 예정 안내",
+        "priority" : "보통",
+        "status" : "미착수",
+        "md" : 3.0,
+        "requirements" : [ "REQ-PNT-001" ],
+        "note" : "소멸 30일 전 앱 푸시로 안내"
+      }, {
+        "id" : "P2-006",
+        "category" : "공통",
+        "name" : "모바일 앱 푸시 연동",
+        "priority" : "높음",
+        "status" : "미착수",
+        "md" : 8.0,
+        "requirements" : [ ],
+        "note" : "외부 푸시 서비스 연계"
+      } ],
+      "plan" : [ {
+        "id" : "P2-003",
+        "category" : "통계",
+        "name" : "관리자 첫 화면 위젯 맞춤",
+        "priority" : "낮음",
+        "status" : "미착수",
+        "md" : 3.5,
+        "requirements" : [ "REQ-STA-002" ],
+        "note" : ""
+      }, {
+        "id" : "P2-004",
+        "category" : "주문",
+        "name" : "주문 엑셀 일괄 등록",
+        "priority" : "보통",
+        "status" : "미착수",
+        "md" : 5.0,
+        "requirements" : [ "REQ-ORD-003" ],
+        "note" : "B2B 고객 요청"
+      } ],
+      "planMd" : 8.5,
+      "covers" : true,
+      "coversMax" : false,
+      "shortfall" : 0.0,
+      "headline" : "미착수 기능 2개(8.5 MD)를 빼면 이번 요청 8.2 MD를 맞춥니다",
+      "basis" : [ "필요 공수: 참고 범위 3.96~12.48 MD 의 가운데 8.2 MD", "대상: 우선순위 '필수' 아님 + 진행 상태 '미착수' + 이번 요청과 다른 업무 영역 (CON-PHASE2-2026 제9조)", "순서: 우선순위 낮은 것부터, 같으면 공수 큰 것부터 — 빼는 기능 수를 줄이고, 다 담은 뒤 빼도 되는 것은 도로 뺌", "최대치 12.5 MD 까지는 4.0 MD 모자람 — 공수가 늘면 다음 후보로 조정", "선행 관계: 뺄 수 없는 기능(필수·진행 중·완료·같은 영역)이 기대는 기능은 빼지 않고, 선행 기능을 빼면 그 기능에 기대는 기능도 함께 뺌", "같은 입력이면 같은 결과 (규칙 계산). 리플은 제안만 하고, 확정은 아래 승인 절차를 거침" ],
+      "approval" : [ "① 리플 조정안 (제안 — 이 단계에서는 아무것도 확정되지 않음)", "② 발주처 업무 담당 검토 — 빼는 기능이 업무에 주는 영향 확인", "③ 양측 PM 합의 — 빼기·다음 사업으로 미루기·범위 축소 중 결정", "④ 과업 변경 확인서 서명 — 계약 변경 승인 절차에 따라 남김" ],
+      "approvalRequired" : true
+    }
+  },
+  "infra" : {
+    "isInfra" : false,
+    "category" : "APP",
+    "categoryLabel" : "앱",
+    "withApp" : true
+  },
+  "schedule" : {
+    "start" : "2026-11-23",
+    "emergency" : false,
+    "mode" : "정기 변경 — 위원회 승인 후 정기 점검 시간",
+    "steps" : [ {
+      "name" : "분석·작업 계획",
+      "fromMin" : "2026-11-23",
+      "toMin" : "2026-11-23",
+      "fromMax" : "2026-11-23",
+      "toMax" : "2026-11-24",
+      "note" : "영향 분석·작업 계획·되돌리기 계획"
+    }, {
+      "name" : "개발",
+      "fromMin" : "2026-11-24",
+      "toMin" : "2026-11-25",
+      "fromMax" : "2026-11-25",
+      "toMax" : "2026-12-01",
+      "note" : "개발 8.11 MD ÷ 2명"
+    }, {
+      "name" : "시험",
+      "fromMin" : "2026-11-26",
+      "toMin" : "2026-11-26",
+      "fromMax" : "2026-12-02",
+      "toMax" : "2026-12-04",
+      "note" : "테스트 2.50 MD ÷ 1명"
+    }, {
+      "name" : "변경관리위원회 승인",
+      "fromMin" : "2026-12-03",
+      "toMin" : "2026-12-03",
+      "fromMax" : "2026-12-10",
+      "toMax" : "2026-12-10",
+      "note" : "정기 위원회 (목요일)"
+    }, {
+      "name" : "운영 반영",
+      "fromMin" : "2026-12-13",
+      "toMin" : "2026-12-13",
+      "fromMax" : "2026-12-20",
+      "toMax" : "2026-12-20",
+      "note" : "정기 점검 일 02:00~05:00"
+    }, {
+      "name" : "운영 반영 후 안정화 관찰",
+      "fromMin" : "2026-12-14",
+      "toMin" : "2026-12-18",
+      "fromMax" : "2026-12-21",
+      "toMax" : "2026-12-25",
+      "note" : "위험도 HIGH → 5영업일"
+    } ],
+    "windows" : [ "2026-12-13" ],
+    "windowsMax" : [ "2026-12-20" ],
+    "windowLabel" : "일 02:00~05:00",
+    "releaseMin" : "2026-12-13",
+    "releaseMax" : "2026-12-20",
+    "completionMin" : "2026-12-18",
+    "completionMax" : "2026-12-25",
+    "calendarDaysMin" : 26,
+    "calendarDaysMax" : 33,
+    "freezeMoved" : false,
+    "status" : "NONE",
+    "note" : "희망 완료일 없음 — 운영 반영 2026-12-13 ~ 2026-12-20",
+    "basis" : [ "시작 = 요청일(2026-11-23), 영업일(월~금)만 계산 · 공휴일 미반영(가정)", "단계 기간 = 역할 공수 ÷ 투입 인원 {DEV=2, QA=1, INFRA=1, PM=1} (올림)", "운영 반영 = 변경관리위원회(목요일) 승인 → 사전 공지 3영업일 → 정기 점검 시간 일 02:00~05:00" ]
+  },
+  "context" : {
+    "interfaces" : [ ],
+    "batches" : [ ],
+    "incidentTotal" : 1,
+    "incidents" : [ {
+      "docId" : "INC-2026-007",
+      "title" : "동시 주문 시 재고 음수",
+      "occurred" : "2026-01-15",
+      "severity" : 3,
+      "durationMinutes" : 0,
+      "overlap" : [ "ProductMapper" ],
+      "lesson" : "조건부 차감(재고 >= 수량)으로 변경.",
+      "evidence" : "knowledge/incidents/INC-2026-007.md:26"
+    } ],
+    "advisories" : [ ],
+    "procedures" : [ {
+      "docId" : "PRC-001",
+      "title" : "운영 배포 절차서 (발췌, 가상)",
+      "use" : "운영 반영 순서·확인·되돌리기",
+      "evidence" : "knowledge/procedures/PRC-001.md:10"
+    }, {
+      "docId" : "STD-001",
+      "title" : "개발 표준 (발췌, 가상)",
+      "use" : "개발 표준 (코드값·정책값·연계·개인정보)",
+      "evidence" : "knowledge/procedures/STD-001.md:10"
+    } ]
+  },
+  "coherence" : {
+    "warnings" : [ ],
+    "blanks" : 5
+  },
+  "accuracy" : null,
+  "reportPath" : "work/reports/CR-901-20261123-231432-468.md",
+  "journalPath" : "work/journal/CR-901-20261123-231432-468.md",
+  "submissions" : 4,
+  "rejections" : { },
+  "rejectionLog" : [ ],
+  "prompts" : {
+    "IMPROVE" : "# IMPROVE — 개선 방향 (참고 의견)\r\n\r\n이번 변경을 하면서 함께 고려할 구조 개선·위험 완화를 1~3개 제안합니다.\r\n제출 형식: `{suggestions: [{title, detail}], knowledgeRefs?}` — 사실(분석 결과)에 근거하고, 비용·일정은 쓰지 않습니다.\r\n- `ripple_similar_crs` 로 유사 과거 CR 의 **회고**(반영 후 결함 원인)를 확인하고, 같은 실수를 막는 제안을 우선합니다. 인용하면 `knowledgeRefs` 에 `evidence`·`quote` 를 그대로 넣습니다.\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-901)\n\n### 하네스 계산 결과\n- 위험도 HIGH (10점) — 점수 높은 요인: 영향 범위 2, DB 구조 변경 3, 신규 구성요소 2, 외부 연계 3\n- 참고 소요 3.96~12.48 MD · 유사 실적 3건 0.7~7.5 MD (중앙 3.5) — 참고 범위와 같은 수준\n\n### 같은 곳에서 난 과거 장애 (재발 방지 — 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n- INC-2026-007 동시 주문 시 재고 음수 (3등급) — `knowledge/incidents/INC-2026-007.md:26` \"조건부 차감(재고 >= 수량)으로 변경.\"\n\n### 비슷한 과거 CR 회고 (개선 제안에 반영하고, 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n- PCR-2025-033 정기 할인 쿠폰 자동 발급 — `knowledge/past-crs/PCR-2025-033.md:27` \"배치 신설, 등급 조회 재사용\"\n- PCR-2025-031 알림톡 발송 연동 — `knowledge/past-crs/PCR-2025-031.md:27` \"발송 대행사 템플릿 심사 대기 4일\"\n- PCR-2025-023 회원 목록 이메일 마스킹 — `knowledge/past-crs/PCR-2025-023.md:27` \"마스킹 유틸 추가\"\n",
+    "INTENT" : "# INTENT — 의도 해석\n\nCR 요청서(일상어)를 읽고 무엇을 바꾸려는지 정리합니다.\n\n제출 형식\n- `changeTypes`: taxonomy 의 허용 코드값만 (예: CODE_VALUE_ADD, POLICY_VALUE_CHANGE, FIELD_ADD, SCREEN_CHANGE, QUERY_CHANGE, NEW_FEATURE, DEFECT_FIX, EXTERNAL_INTEGRATION, DATA_MIGRATION, TEXT_CHANGE)\n- `keywords`: 업무 용어 + 코드 토큰 (예: \"등급\", \"grade\", \"VIP\")\n- `valueSet`: 코드값 추가면 값 집합 이름 (enum 이름, 예: MemberGrade)\n- `newValues`: 추가할 값\n- `policyConstant` / `newPolicyValue`: 정책값 변경이면 상수 이름과 새 값 (`ripple_find_references` 로 상수 이름 확인)\n- `externalSystems`: 외부 연계 대상\n- `questions`: 요청서만으로 알 수 없어 확인이 필요한 것\n\n인프라·보안 요청(보안 취약점·인증서·TLS·방화벽·버전 업그레이드·서버 증설)이면 추가로\n- `changeTypes` 에 SECURITY_PATCH / INFRA_UPGRADE / INFRA_CONFIG / NETWORK_POLICY / INFRA_CAPACITY 중 해당하는 것\n- `infraComponents`: 바꿀 구성요소 ID — `ripple_get_infra` 로 확인한 ID 만 (없는 ID 는 거부됩니다. 서버 증설처럼 구성요소가 아니면 비워 둠)\n- `environments`: 작업할 환경(DEV·STG·PRD) — 비우면 설치된 모든 환경\n- `severity`: 보안 심각도(CRITICAL·HIGH·MEDIUM·LOW) — 요청서·취약점 공지에 있는 값만. 모르면 null 로 두고 `questions` 에\n- `cves`, `targetVersion`: 요청서에 있으면\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-901)\n\n### 요청서\n- 제목: 장바구니에 담아 둔 상품 가격이 내려가면 회원에게 알림 메일을 보내 주…\n- 내용: 장바구니에 담아 둔 상품 가격이 내려가면 회원에게 알림 메일을 보내 주세요\n- 이 요청서는 사용자의 자유 문장으로 하네스가 만든 **초안**입니다. 비어 있는 칸: 요청 부서, 요청자, 희망 완료일, 긴급도(기본값 '중'으로 둠) → 분석에 필요하면 `questions` 에 확인 사항으로 남기세요 (지어내지 말 것)\n\n### 업무 용어 → 코드 용어 (용어집 검색 결과 — `keywords` 에 코드 용어도 넣으세요)\n- **공지**: Notice, TB_NOTICE, NoticeService · 화면 SCR-NTC-001, SCR-NTC-002, SCR-NTC-003 (`knowledge/glossary/GLS-013.md`)\n- **엑셀 다운로드**: poi, pom.xml, ExcelWriter (`knowledge/glossary/GLS-017.md`)\n- **회원 상태**: MemberStatus, STATUS, CK_MEMBER_STATUS · 화면 SCR-MBR-001 (`knowledge/glossary/GLS-002.md`)\n- **등급 할인**: DiscountPolicy, gradeDiscountRate · 화면 SCR-ORD-003 (`knowledge/glossary/GLS-009.md`)\n- **회원 등급**: MemberGrade, GRADE, CK_MEMBER_GRADE, MEMBER_GRADE · 화면 SCR-MBR-001, SCR-MBR-002, SCR-MBR-003 (`knowledge/glossary/GLS-001.md`)\n\n### 허용 변경유형 (`changeTypes` 는 이 중에서만)\n- `CODE_VALUE_ADD` 코드값 추가 (등급·결제수단 등 값 집합에 값 추가)\n- `POLICY_VALUE_CHANGE` 정책값 변경 (기간·금액·횟수 등 상수)\n- `FIELD_ADD` 항목(컬럼·필드) 추가\n- `SCREEN_CHANGE` 화면 표시·입력 변경\n- `QUERY_CHANGE` 조회 조건·정렬 변경\n- `NEW_FEATURE` 신규 기능\n- `DEFECT_FIX` 결함 수정\n- `EXTERNAL_INTEGRATION` 외부 연계\n- `DATA_MIGRATION` 데이터 이관·재산정\n- `TEXT_CHANGE` 문구 변경\n- `SECURITY_PATCH` 보안 취약점 조치 (같은 메이저 버전 안의 패치·설정 강화)\n- `INFRA_UPGRADE` 인프라 구성요소 메이저 업그레이드·교체 (OS·DB·미들웨어·런타임)\n- `INFRA_CONFIG` 인프라 설정 변경 (TLS·인증서·접속 설정 등)\n- `NETWORK_POLICY` 방화벽·접근 정책 변경\n- `INFRA_CAPACITY` 서버 증설·축소\n\n### 비슷한 과거 CR 의 변경유형 (참고)\n- PCR-2025-023 회원 목록 이메일 마스킹 → [SCREEN_CHANGE]\n- PCR-2025-033 정기 할인 쿠폰 자동 발급 → [NEW_FEATURE]\n",
+    "SCOPE" : "# SCOPE — 계약 범위 판정\n\n요구사항 기준선과 비교해 판정합니다. 먼저 아래 **세 질문**에 차례로 답하고(`boundary`), 그 답대로 판정합니다.\n리플은 판정이 세 질문의 답과 맞는지, 앞 단계(의도 해석)와 어긋나지 않는지 확인합니다 (SCOPE_BOUNDARY).\n\n1. **기준선이 이미 요구하는 일인가?** (`withinBaseline`)\n   기준선대로 동작하지 않는 결함을 고치거나, 기준선에 정해진 운영 작업(보안 조치·인증서 갱신·접속 허용 등)이면 `true` → **IN_SCOPE**\n2. **기존 기능이 하지 않던 새 동작이 필요한가?** (`newCapability`)\n   새 업무 흐름, 새 조작 기능, 기존 연계에 없는 새 외부 연계(새 기관·새 수단)가 필요하면 그 내용을 한 문장으로 → **NEW**\n   관련 요구사항이 있어도, 그 요구사항이 정한 기능이 하지 않던 동작을 더하는 것이면 NEW 입니다.\n3. **기준선 문장 하나의 값·항목만 바꿔 쓰면 요청을 다 설명할 수 있는가?** (`rewrite`)\n   된다면 그 문장을 원문 그대로(`before`)와 바꾼 문장(`after`)으로 적습니다 → **CHANGE**\n   값(기간·금액·횟수·버전·대수), 목록의 항목(표시 항목·검색 조건·코드값), 정렬·건수처럼 이미 있는 기능의 설정이 바뀌는 경우입니다.\n\n판단이 어려운 예 (이 프로젝트의 CR 이 아닌 일반 예시)\n- 비밀번호 최소 길이를 8자에서 10자로 → 값만 바뀜 → CHANGE\n- 게시판 목록에 '첨부 여부' 열 추가 → 표시 항목이 늘어남 → CHANGE\n- 알림을 문자로도 보내기 (문자 발송 업체와 새로 연동) → 새 외부 연계 → NEW\n- 게시글을 '임시 저장'했다가 나중에 올리기 → 기존 등록 기능이 하지 않던 동작 → NEW\n- 기준선에 '30분 뒤 자동 로그아웃'인데 로그아웃이 안 됨 → 결함 → IN_SCOPE\n\n규칙과 다르게 판정해야 할 특별한 사정(계약 조항·회의록 합의 등)이 있으면 `boundary.override` 에 사유를 적습니다. 이 경우 담당자 확인 대상이 됩니다.\n\n제출 형식: `{decision, boundary: {withinBaseline, newCapability, rewrite, override?}, requirementIds, quotes: [{requirementId, text}], rationale, knowledgeRefs?}`\n- IN_SCOPE/CHANGE 는 근거 요구사항 원문 인용이 1건 이상 필요합니다. 인용은 원문의 일부를 **그대로** 복사합니다.\n- NEW 는 관련 요구사항이 없거나, 있어도 새 동작이 필요한 이유를 rationale 에 적습니다.\n- 계약 조항(무상 하자보수 범위 등)이나 회의록 합의가 판정에 영향을 주면 `ripple_search_docs` 로 찾아 `knowledgeRefs: [{docId, evidence, quote, use}]` 로 덧붙입니다. `quote` 는 그 줄의 원문 그대로여야 합니다(KNOWLEDGE_QUOTE).\n- 비슷한 과거 CR 의 판정은 `ripple_similar_crs` 로 참고할 수 있습니다. 단, 판정의 주 근거는 기준선 원문입니다.\n- 인프라·보안 요청은 비기능 요구사항(REQ-INF·REQ-SEC·REQ-OPR)과 계약 제8조(보안·인프라 작업)로 판정합니다.\n  보안 패치·설정 강화(같은 메이저 버전)와 기준선 미충족 보안 설정은 IN_SCOPE(질문 1), 메이저 업그레이드·증설처럼 기준선 구성의 값을 바꾸면 CHANGE(질문 3) 입니다.\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-901)\n\n### 관련 요구사항 기준선 (원문 — 인용은 여기서 **그대로** 복사)\n- **REQ-PRD-002** [상품] 관리자는 상품명, 분류, 가격, 재고, 판매 여부를 등록하고 수정할 수 있다.\n- **REQ-PRD-001** [상품] 관리자는 상품 목록을 분류별로 조회하고 가격, 재고, 판매 여부를 확인할 수 있다.\n- **REQ-MBR-003** [회원] 관리자는 회원의 아이디, 이름, 이메일, 연락처를 등록하고 수정할 수 있다.\n목록에 없으면 `ripple_get_requirements` 로 더 찾으세요. 관련 요구사항이 없으면 NEW 입니다.\n\n### 계약 조항 (판정 기준 — 인용하면 `knowledgeRefs` 에 evidence·quote 그대로)\n- CON-MAINT-2025 `knowledge/contracts/CON-MAINT-2025.md:17` \"① 기준선 요구사항의 내용을 바꾸는 요청은 변경으로 보고, 소요 공수를 산정하여 별도 협의한다.\"\n- CON-RATE-2025 `knowledge/contracts/CON-RATE-2025.md:22` \"긴급 변경(접수 후 3영업일 안 반영): 단가의 20% 가산\"\n- CON-SLA-2025 `knowledge/contracts/CON-SLA-2025.md:13` \"| 등급 | 기준 | 최초 대응 | 복구 목표 |\"\n",
+    "TRACE" : "# TRACE — 영향 추적\n\n1. `ripple_impact_candidates` 로 후보를 받습니다. `enforced: true` 인 **필수 후보**는 반드시 `impacts` 에 넣거나 `excluded` 에 사유를 적습니다.\n2. `ripple_find_references`, `ripple_get_screen`, `ripple_search_code`, `ripple_read_file` 로 후보를 확인하고 빠진 곳을 찾습니다.\n3. 항목 형식: `{kind, target, change, evidence, newItem}`\n   - kind: SOURCE(파일 경로) / SQL(`Mapper.구문id`) / SCREEN(화면ID) / TABLE(테이블명) / CODE(공통코드 그룹)\n   - evidence: `sample-project 기준 경로:줄번호` — 실제 존재하는 줄이어야 합니다.\n   - 새로 만드는 것은 `newItem: true`, evidence 는 null.\n4. 확인 결과 영향이 없으면 `excluded: [{target, reason}]` 로 남깁니다 (찾은 게 없음도 답입니다).\n\n인프라 영향 (운영 환경 `sample-infra`)\n- kind: SERVER(서버 ID, 예 PRD-WAS-01) / COMPONENT(구성요소 ID, 예 TOMCAT_EMBED) / NETWORK(방화벽 정책 ID, 예 FW-005)\n- evidence: **sample-infra 기준** `경로:줄` — `ripple_get_infra` 결과의 evidence 나 `ripple_read_infra_file` 로 확인한 설정 줄\n- 작업할 서버는 환경별로 모두 적습니다(운영·검증·개발). 이중화·중단 시간·일정은 하네스가 계산합니다.\n- 새 서버·새 정책은 `newItem: true`, evidence 는 null.\n- 앱과 묶인 구성요소(JDK·내장 Tomcat·JDBC·DB)는 앱 쪽 수정 위치(예: `pom.xml`)도 SOURCE 로 함께 적습니다.\n\n---\n## 이번 CR 맥락 (하네스가 자동 조립 · CR-901)\n\n### 정적 분석 그래프 후보 33건 (필수 0건)\n필수 후보는 `impacts` 에 넣거나 `excluded` 에 사유를 적어야 통과합니다. 근거는 아래 `파일:줄` 을 그대로 써도 됩니다.\n\n- `sources:src/main/java/com/example/shop/member/Member.java` — 근거 `src/main/java/com/example/shop/member/Member.java:5` · 필드명 일치(email)\n- `sources:src/main/java/com/example/shop/member/MemberController.java` — 근거 `src/main/java/com/example/shop/member/MemberController.java:11` · 클래스명 일치(member)\n- `sources:src/main/java/com/example/shop/member/MemberGrade.java` — 근거 `src/main/java/com/example/shop/member/MemberGrade.java:3` · 클래스명 일치(member)\n- `sources:src/main/java/com/example/shop/member/MemberMapper.java` — 근거 `src/main/java/com/example/shop/member/MemberMapper.java:7` · 클래스명 일치(member)\n- `sources:src/main/java/com/example/shop/member/MemberSearchDto.java` — 근거 `src/main/java/com/example/shop/member/MemberSearchDto.java:5` · 클래스명 일치(member)\n- `sources:src/main/java/com/example/shop/member/MemberService.java` — 근거 `src/main/java/com/example/shop/member/MemberService.java:7` · 클래스명 일치(member)\n- `sources:src/main/java/com/example/shop/member/MemberStatus.java` — 근거 `src/main/java/com/example/shop/member/MemberStatus.java:3` · 클래스명 일치(member)\n- `sources:src/main/java/com/example/shop/product/Product.java` — 근거 `src/main/java/com/example/shop/product/Product.java:3` · 클래스명 일치(product)\n\n### 비슷한 과거 CR 회고 (같은 실수를 막으세요)\n- PCR-2025-033 정기 할인 쿠폰 자동 발급 — `knowledge/past-crs/PCR-2025-033.md:27` \"배치 신설, 등급 조회 재사용\"\n- PCR-2025-031 알림톡 발송 연동 — `knowledge/past-crs/PCR-2025-031.md:27` \"발송 대행사 템플릿 심사 대기 4일\"\n- PCR-2025-023 회원 목록 이메일 마스킹 — `knowledge/past-crs/PCR-2025-023.md:27` \"마스킹 유틸 추가\"\n"
+  },
+  "review" : null
+}

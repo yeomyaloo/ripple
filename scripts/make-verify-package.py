@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""실행 검증용 압축 만들기 — python scripts/make-verify-package.py [팀번호] [팀명]
+"""실행 검증용 압축 만들기 — python scripts/make-verify-package.py [팀번호(없으면 생략)] [팀명]
 
 기획팀 추가 요청(실행 가능한 결과물·설치 방법·간략 운영 절차·로그인 정보)을 한 압축으로 만든다.
-만드는 것: submission/out/[팀번호]_[팀명]_실행검증.zip
+만드는 것: submission/out/[팀명]_실행검증.zip (팀번호가 있으면 앞에 붙음)
   00_먼저_읽어주세요.txt
   01_운영절차_[팀명].xlsx        ← submission/실행검증/운영절차_양식.xlsx 에 내용을 채움
   02_설치방법_[팀명].md          ← submission/실행검증/설치방법.md (설치·환경 설정·로그인·권한·문제 해결)
@@ -21,11 +21,11 @@ import openpyxl
 from openpyxl.styles import Alignment, Font
 
 ROOT = Path(__file__).resolve().parent.parent
-NO = sys.argv[1] if len(sys.argv) > 1 else "팀번호"
+NO = sys.argv[1] if len(sys.argv) > 1 else ""
 TEAM = sys.argv[2] if len(sys.argv) > 2 else "CR먹히조"
 SRC = ROOT / "submission" / "실행검증"
 OUT_DIR = ROOT / "submission" / "out"
-OUT = OUT_DIR / f"{NO}_{TEAM}_실행검증.zip"
+OUT = OUT_DIR / f"{NO + '_' if NO else ''}{TEAM}_실행검증.zip"
 SKIP_PREFIX = ("Claude outputs/", "work/", "submission/out/", "submission/실행검증/")
 
 # 운영 절차 양식의 '작성 내용'(C열) — 행 번호: 내용
@@ -40,7 +40,7 @@ OPS = {
     6: "OS: Windows 10/11 64비트 (macOS·Linux는 Java 17 설치 후 명령으로 실행)\n"
        "런타임: Java 17 — 압축 안 ripple\\runtime 에 포함, 설치 불필요 (Node·Python·Docker 불필요)\n"
        "브라우저: Edge 또는 Chrome · 계정·키·인터넷: 필요 없음 · 관리자 권한 불필요\n"
-       "(선택) AI 분석: Claude Code 또는 Claude 데스크톱 앱 로그인(API 키 불필요), 또는 Claude API 키. 없으면 '실제 AI 분석' 메뉴의 기록 15건으로 확인\n"
+       "(선택) AI 분석: Claude Code 또는 Claude 데스크톱 앱 로그인(API 키 불필요), 또는 Claude API 키. 없으면 '실제 AI 분석' 메뉴의 기록 17건으로 확인\n"
        "권장 사양: 메모리 4GB 이상, 빈 디스크 200MB, 포트 8787",
     7: "해당 없음 (압축만 풀면 됨 — 압축 창 안에서 바로 실행하지 말 것)\n"
        "명령으로 실행할 때 (압축 푼 폴더에서):\n"
@@ -67,7 +67,7 @@ OPS = {
         "② 'VIP 등급 만들어 주세요'(CR-001) 클릭 → 맨 위 결론(변경·공수 5.4~15.8 MD·반영 10/25~11/01·위험 상)\n"
         "③ '고칠 곳' 탭 → 11곳, 모두 소스 파일·줄 번호까지 확인됨(초록 점) / '비용·일정' 탭 → 위험 요인 점수, 항목별 공수 근거, 정액이면 '빼서 맞출 기능'\n"
         "④ '검토·승인' 탭 → 확정 공수 입력 → '승인' → '고객 보고서' → PDF·엑셀 내려받기\n"
-        "⑤ AI 확인: 왼쪽 '실제 AI 분석' → Claude가 실제로 낸 답 15건. CR-019는 리플이 거부한 이유와 고쳐서 통과한 과정까지\n"
+        "⑤ AI 확인: 왼쪽 '실제 AI 분석' → Claude가 실제로 낸 답 17건(채팅 실시간 2건 포함). CR-019는 리플이 거부한 이유와 고쳐서 통과한 과정까지\n"
         "   실시간: 'AI분석_시작.bat' → Claude Code가 CR-001 분석 → 요청함의 '분석 중' 줄을 누르면 단계·거부·수정이 2초마다 갱신",
     12: "① 대시보드 검은 창 닫기 → ② '초기화.bat' 더블클릭 → Y (ripple\\work 폴더만 지움: 분석 결과·승인 기록·올린 문서)\n"
         "③ 다시 '대시보드_실행.bat' → '시연 데이터 채우기'\n"
@@ -92,7 +92,7 @@ README_TXT = f"""리플(Ripple) 실행 검증 자료 — {TEAM}
 
 [쓰는 방법 — 가진 것에 맞춰 하나 고르세요]
   ① 화면만 보기 ............ 대시보드_실행.bat                     필요한 것 없음
-  ② AI가 실제로 한 일 ...... 화면 왼쪽 메뉴 '실제 AI 분석'           필요한 것 없음 (Claude 원본 기록 15건)
+  ② AI가 실제로 한 일 ...... 화면 왼쪽 메뉴 '실제 AI 분석'           필요한 것 없음 (Claude 원본 기록 17건)
   ③ 채팅 - Claude Code ..... AI분석_시작.bat                       Claude Code (API 키 불필요)
   ④ 채팅 - Claude Code 플러그인 .. Claude플러그인_설치.bat → Claude Code 다시 시작   Claude Code
        (설치하면 어느 폴더에서 Claude Code 를 열어도 리플을 씀. 채팅에 "리플 화면 켜 줘", "리플로 CR-001 분석해 줘")
@@ -112,7 +112,7 @@ README_TXT = f"""리플(Ripple) 실행 검증 자료 — {TEAM}
 def ops_xlsx(path):
     wb = openpyxl.load_workbook(SRC / "운영절차_양식.xlsx")
     ws = wb.active
-    ws["A1"] = f"{NO}. {TEAM} — 간략 운영 절차 (A4 1~2쪽)"
+    ws["A1"] = f"{NO + '. ' if NO else ''}{TEAM} — 간략 운영 절차 (A4 1~2쪽)"
     ws["A2"] = "리플(Ripple) · 변경요청 영향도 분석 · 로컬 실행(설치 불필요) · 로그인 없음 · 자세한 내용은 02_설치방법 문서"
     base = ws["B5"]
     for r, txt in OPS.items():

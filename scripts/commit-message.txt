@@ -1,8 +1,9 @@
-개발자용 — 리플을 라이브러리·명령줄·MCP 서버로 불러 쓰는 방법(방법 ⑦)과 예제
+실제 AI 분석에 채팅 실시간 분석 2건 추가 + 회사 양식 결과물(CR-901 엑셀·PDF) 예시
 
-- examples/java/RippleLibraryExample.java: ripple.jar 하나를 클래스패스에 넣고 RippleTools.call 로 도구 17개 사용
-  (컴파일·실행 확인, Maven install:install-file 후 별도 프로젝트에서 의존성으로 컴파일 확인)
-- examples/python/ripple_cli_example.py: 어떤 언어든 ripple.jar tool 로 부르고 JSON 으로 받음 (실행 확인)
-- 실행 방법 PDF 10쪽(방법 ⑦)·첫 쪽 고르기 표·설치 안내·먼저 읽어 주세요에 추가
+- '실제 AI 분석' 메뉴: 11.23 Claude Code 채팅으로 분석한 CR-001·CR-901 을 '채팅 실시간' 표시와 함께 맨 위에 (총 17건)
+- docs/experiment/live/ 원본 2건, docs/samples/CR-901_영향도분석_초안.xlsx·.pdf (회사 양식 9개 시트)
+- 실행방법 PDF ②쪽·설치방법·압축 안내 글을 17건으로, 그림 다시 찍음
+- 팀번호 없음 → 압축 이름 CR먹히조_실행검증.zip, 운영절차 제목도 팀명만
+- 단위 83·화면 47 통과, 숫자 맞춤, 실행검증 압축 다시 만듦
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
