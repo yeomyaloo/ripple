@@ -6,6 +6,7 @@
   00_먼저_읽어주세요.txt
   01_운영절차_[팀명].xlsx        ← submission/실행검증/운영절차_양식.xlsx 에 내용을 채움
   02_설치방법_[팀명].md          ← submission/실행검증/설치방법.md (설치·환경 설정·로그인·권한·문제 해결)
+  04_AI분석_시연영상_[팀명].mp4  ← submission/실행검증/AI분석_시연영상.mp4 (AI가 실제로 분석하는 2분 영상)
   03_실행방법_[팀명].pdf         ← submission/실행검증/실행방법/ (여섯 가지 실행 방법을 그림으로, Edge 로 PDF 인쇄)
   대시보드_실행.bat · AI분석_시작.bat(실시간 AI 분석) · 점검_실행.bat · 초기화.bat
   ripple/                       ← 실행본 (저장소에 올린 파일 + runtime/ Java 실행 묶음 + 빌드된 ripple.jar)
@@ -78,6 +79,7 @@ OPS = {
         "(그림: PDF 3~5쪽)\n"
         "⑤ AI 확인: 왼쪽 '실제 AI 분석' → Claude가 실제로 낸 답 17건(채팅 실시간 2건 포함). CR-019는 리플이 거부한 이유와 고쳐서 통과한 과정까지\n"
         "   실시간: 'AI분석_시작.bat' → Claude Code가 CR-001 분석 → 요청함의 '분석 중' 줄을 누르면 단계·거부·수정이 2초마다 갱신\n"
+        "   영상으로 보기: 압축 안 '04_AI분석_시연영상' (2분, Claude 계정 없이 AI 실제 분석 과정 확인)\n"
         "⑥ 사내 문서 검색(RAG) — 기밀 유출은 막고 새 사내 정보는 쌓기\n"
         "   · 찾기: 왼쪽 '지식 문서' → 계약서·요구사항·회의록·절차서 등 약 100건 → '검색해 보기'에 '개인정보 전화번호' → 원문 문장과 위치(파일·줄)가 그대로 나옴\n"
         "   · 새 정보 획득: '지식 문서'에 PDF·워드·엑셀·한글 파일 올리기 (예시: ripple\\sample-docs\\requirements.docx) → '확인 기다림' → 원본과 맞는지 보고 '승인' → 그때부터 분석 근거로 쓰임\n"
@@ -119,6 +121,7 @@ NOTES = {
 README_TXT = f"""리플(Ripple) 실행 검증 자료 — {TEAM}
 
 처음이면 '03_실행방법_{TEAM}.pdf'부터 보세요. 그림을 보며 차례대로 따라 하면 됩니다.
+AI가 실제로 분석하는 모습은 '04_AI분석_시연영상_{TEAM}.mp4'(2분)로 바로 볼 수 있습니다. (Claude 계정 없이)
 (어떤 방법을 쓸지 고르기, 압축 풀기, 여섯 가지 실행 방법, 막힐 때)
 
 1. 이 압축을 원하는 폴더에 모두 풉니다.
@@ -231,6 +234,7 @@ def main():
         z.write(ops, ops.name)
         z.write(SRC / "설치방법.md", f"02_설치방법_{TEAM}.md")
         z.write(SRC / "실행방법" / "실행방법.pdf", f"03_실행방법_{TEAM}.pdf")
+        z.write(SRC / "AI분석_시연영상.mp4", f"04_AI분석_시연영상_{TEAM}.mp4")
         for bat in ("대시보드_실행.bat", "AI분석_시작.bat", "Claude플러그인_설치.bat", "Claude데스크톱_연결.bat", "API분석_실행.bat",
                     "점검_실행.bat", "초기화.bat"):
             z.write(SRC / bat, bat)
@@ -240,7 +244,7 @@ def main():
         for name, data in plugin_manifest().items():
             z.writestr(f"ripple/.claude-plugin/{name}", json.dumps(data, ensure_ascii=False, indent=2))
     size = OUT.stat().st_size / 1024 / 1024
-    print(f"만듦: {OUT}  ({len(files) + 6}개 파일, {size:.1f}MB)")
+    print(f"만듦: {OUT}  ({len(files) + 7}개 파일, {size:.1f}MB)")
 
 
 if __name__ == "__main__":
