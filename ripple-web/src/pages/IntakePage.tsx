@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { api, type DraftResult, type UploadResult } from '../api';
+import { useEffect, useRef, useState } from 'react';
+import { api, type DraftResult, type TemplateAdd, type TemplateList, type UploadResult } from '../api';
 import { ErrorNote, Markdown } from '../components/ui';
 import { CopyBox } from './SessionPage';
 
@@ -72,6 +72,111 @@ const FIELDS: [string, string][] = [
   ['desiredDate', '희망 완료일'], ['urgency', '긴급도'], ['content', '요청 내용'], ['reason', '요청 사유'],
 ];
 
+/** 산출물 템플릿 올리기 — 워드·엑셀. 한 번 올리면 이 프로젝트의 그 산출물은 이 템플릿을 따른다. */
+function TemplateBox() {
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [res, setRes] = useState<TemplateAdd | null>(null);
+  const [list, setList] = useState<TemplateList | null>(null);
+  const [pick, setPick] = useState('');
+
+  const reload = () => { api.templates().then(setList).catch(() => undefined); };
+  useEffect(reload, []);
+
+  const send = async (f?: File | null, type?: string) => {
+    if (!f) return;
+    setBusy(true);
+    setErr(null);
+    setFile(f);
+    if (!type) setRes(null);
+    try {
+      const r = await api.templateAdd(f, type);
+      setRes(r);
+      setPick(r.candidates[0]?.type ?? '');
+      if (r.registered) reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid g2">
+      <div>
+        <div
+          className={`drop${over ? ' over' : ''}`}
+          role="button"
+          tabIndex={0}
+          data-testid="template-drop"
+          onClick={() => input.current?.click()}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') input.current?.click(); }}
+          onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => { e.preventDefault(); setOver(false); send(e.dataTransfer.files[0]); }}
+        >
+          <b>{busy ? '읽는 중…' : '산출물 템플릿을 끌어다 놓거나 눌러서 선택'}</b>
+          <span className="muted">워드(.docx) · 엑셀(.xlsx) · 최대 5MB</span>
+          <input ref={input} type="file" accept=".docx,.xlsx" hidden data-testid="template-file"
+            onChange={(e) => { send(e.target.files?.[0]); e.target.value = ''; }} />
+        </div>
+        <div className="card" style={{ marginTop: 16 }}>
+          <h2>등록된 템플릿</h2>
+          {!list?.templates.length && <div className="empty">아직 없습니다 — 없으면 리플 기본 양식으로 만듭니다</div>}
+          {!!list?.templates.length && (
+            <dl className="kv">
+              {list.templates.map((t) => (
+                <div key={t.type} style={{ display: 'contents' }}>
+                  <dt>{t.typeName}</dt><dd>{t.file.replace(/^templates\//, '')}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>템플릿 확인 결과</h2>
+        {err && <ErrorNote error={err} />}
+        {!res && !err && <div className="empty">템플릿을 올리면 어느 산출물 것인지 맞춰 보고 여기에 표시합니다</div>}
+        {res && (
+          <>
+            <div className={`note ${res.registered ? 'okn' : 'warn'}`} style={{ margin: '8px 0 12px' }}>
+              {res.registered ? `✓ ${res.typeName} 템플릿으로 등록했습니다 — ${res.name}` : res.note}
+            </div>
+            {res.registered && <p className="small ink2" style={{ margin: '0 0 10px' }}>{res.note}{res.capture ? ' · 캡처 칸이 있어 이 프로젝트는 화면 캡처를 요구합니다' : ''}</p>}
+            {!res.registered && (
+              <div className="row" style={{ gap: 8 }}>
+                <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="산출물 종류">
+                  {res.candidates.map((c) => (
+                    <option key={c.type} value={c.type}>{c.typeName} (구역 {c.sections} · 표 {c.tables})</option>
+                  ))}
+                </select>
+                <button className="btn primary" disabled={busy || !pick} onClick={() => send(file, pick)}>이 산출물로 등록</button>
+              </div>
+            )}
+            {!!res.fills?.length && (
+              <>
+                <h3 style={{ fontSize: 13, margin: '12px 0 4px' }}>리플이 채울 곳</h3>
+                <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{res.fills.map((x) => <li key={x}>{x}</li>)}</ul>
+              </>
+            )}
+            {!!res.untouched?.length && (
+              <>
+                <h3 style={{ fontSize: 13, margin: '12px 0 4px' }}>채우지 못하는 곳 (사람이 채움)</h3>
+                <ul className="small ink2" style={{ margin: 0, paddingLeft: 18 }}>{res.untouched.map((x) => <li key={x}>{x}</li>)}</ul>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function IntakePage({ apiKey }: { apiKey: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -122,13 +227,16 @@ export function IntakePage({ apiKey }: { apiKey: boolean }) {
       <div className="head">
         <div>
           <h1>CR 접수</h1>
-          <p>그냥 문장으로 적거나, 요청서 파일(엑셀 양식)을 올리면 형식을 확인하고 분석을 시작합니다.</p>
+          <p>그냥 문장으로 적거나 요청서 파일을 올리면 분석을 시작합니다. 산출물 템플릿(워드·엑셀)을 올려 두면 산출물이 그 템플릿으로 나옵니다.</p>
         </div>
       </div>
 
       <FreeText />
 
-      <h2 style={{ fontSize: 15, margin: '22px 0 10px' }}>요청서 파일이 있으면</h2>
+      <h2 style={{ fontSize: 15, margin: '22px 0 10px' }}>산출물 템플릿</h2>
+      <TemplateBox />
+
+      <h2 style={{ fontSize: 15, margin: '22px 0 10px' }}>요청서 파일로 접수</h2>
       <div className="grid g2">
         <div>
           <div

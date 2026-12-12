@@ -103,13 +103,27 @@ public class TemplateRegistryTest {
         Path a2 = write("전환계획서_v2.docx", cutoverTemplate());
         assertTrue(TemplateRegistry.register(root, Deliverables.CUTOVER, a2, false).fileFor(Deliverables.CUTOVER).getFileName().toString().contains("v2"));
         assertEquals(2, TemplateRegistry.load(root).entries().size());
-        // 워드가 아닌 파일, 모르는 종류는 받지 않는다
+        // 워드·엑셀이 아닌 파일, 모르는 종류는 받지 않는다
         try {
-            TemplateRegistry.register(root, Deliverables.CUTOVER, Files.createTempFile("x", ".xlsx"), false);
+            TemplateRegistry.register(root, Deliverables.CUTOVER, Files.createTempFile("x", ".pdf"), false);
             org.junit.Assert.fail();
         } catch (IllegalArgumentException ex) {
-            assertTrue(ex.getMessage().contains("워드 양식"));
+            assertTrue(ex.getMessage().contains("워드(.docx)·엑셀(.xlsx)"));
         }
+        // 엑셀 양식은 파일에 직접 채우지 않는다 — 구역·열 구성과 함께 등록하고, 그 구성으로 문서를 만든다
+        Path xl = Files.createTempFile("x", ".xlsx");
+        try {
+            TemplateRegistry.register(root, Deliverables.TEST, xl, false);
+            org.junit.Assert.fail();
+        } catch (IllegalArgumentException ex) {
+            assertTrue(ex.getMessage().contains("구역·열 구성"));
+        }
+        TemplateRegistry xr = TemplateRegistry.register(root, Deliverables.TEST, xl, "시험시나리오.xlsx", false, "test:\n  title: \"우리 회사 시험 시나리오\"\n");
+        assertEquals(null, xr.fileFor(Deliverables.TEST));
+        assertNotNull(xr.layoutFor(Deliverables.TEST));
+        com.ripple.deliverable.Doc td = new com.ripple.deliverable.Doc(Deliverables.TEST, "테스트 시나리오");
+        com.ripple.deliverable.Layout.load(root).apply(td);
+        assertEquals("우리 회사 시험 시나리오", td.title);
         try {
             TemplateRegistry.register(root, "report", a, false);
             org.junit.Assert.fail();

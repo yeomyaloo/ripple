@@ -23,7 +23,7 @@ import java.util.List;
 
 /** Ripple CLI 진입점. */
 public final class Main {
-    public static final String VERSION = "0.2.0";
+    public static final String VERSION = "0.4.0";
 
     private Main() {
     }
@@ -130,6 +130,61 @@ public final class Main {
                 Files2.write(f, com.ripple.deliverable.TestScript.generate(s, engine.index(), baseUrl));
                 System.out.printf("화면 시험 %d건 (전체 시험 항목 %d건 중 화면 주소가 있는 것) → %s%n",
                         com.ripple.deliverable.TestScript.cases(s, engine.index()).size(), com.ripple.deliverable.TestScript.ids(s).size(), f);
+            }
+            case "test-kit" -> {
+                // 화면 시험 도구 묶음 — 테스트케이스 → STEP → 캡처 3종 기록을 남기는 Playwright 폴더
+                String baseUrl = option(args, "--base-url");
+                String out = option(args, "--out");
+                if (args.isEmpty()) {
+                    throw new IllegalArgumentException("사용법: ripple test-kit <분석 번호> [--base-url http://시험서버] [--out 폴더]");
+                }
+                Session s = engine.get(args.get(0));
+                if (!s.isComplete()) {
+                    throw new IllegalStateException("분석이 끝난 세션만 시험 도구를 만들 수 있습니다 (현재 " + s.phase + ")");
+                }
+                Path dir = out == null ? engine.workDir.resolve("screen-test").resolve(s.id) : Path.of(out);
+                List<String> made = com.ripple.deliverable.TestKit.write(dir, s, engine.index(), baseUrl);
+                System.out.println("화면 시험 도구 → " + dir);
+                made.forEach(m -> System.out.println("  " + m));
+                System.out.println("이 분석의 시험 항목 " + com.ripple.deliverable.TestScript.ids(s).size() + "건:");
+                com.ripple.deliverable.TestKit.items(s, engine.index()).forEach((id, d) -> System.out.println("  " + id + "  " + d));
+                System.out.println("다음: " + com.ripple.deliverable.TestKit.SPEC + " 에 테스트케이스를 적고 → npx playwright test → ripple fill " + s.id + " <양식.docx> --run " + dir.resolve("run"));
+            }
+            case "relink" -> {
+                // 연계 갱신 — 다시 분석한 변경요청의 산출물을 새 분석에 맞춘다. --apply 없이는 계획만 보여 준다
+                String scopeOpt = option(args, "--scope");
+                boolean apply = args.remove("--apply");
+                if (args.isEmpty()) {
+                    throw new IllegalArgumentException("사용법: ripple relink <새 분석 번호> [--scope docs,design,tests] [--apply]  (--apply 없이는 계획만)");
+                }
+                Session s = engine.get(args.get(0));
+                com.fasterxml.jackson.databind.node.ObjectNode plan = com.ripple.deliverable.Linkage.plan(engine, s);
+                if (!plan.path("hasPrevious").asBoolean()) {
+                    System.out.println(plan.path("note").asText());
+                    break;
+                }
+                System.out.println("이전 분석 " + plan.path("previousId").asText() + " → 새 분석 " + s.id);
+                com.fasterxml.jackson.databind.JsonNode ch = plan.path("changes");
+                System.out.println("달라진 것: 요청 " + (ch.path("request").isEmpty() ? "같음" : ch.path("request")) + " · 고칠 곳 추가 " + ch.path("added").size()
+                        + " · 빠짐 " + ch.path("removed").size() + " · 내용 바뀜 " + ch.path("changed").size());
+                for (com.fasterxml.jackson.databind.JsonNode sc : plan.path("scopes")) {
+                    System.out.println("[" + sc.path("key").asText() + "] " + sc.path("name").asText() + " — " + sc.path("will").asText());
+                    sc.path("items").forEach(it -> System.out.println("    " + it.path("state").asText() + "  " + it.path("name").asText() + " — " + it.path("note").asText()));
+                }
+                plan.path("baseline").forEach(b -> System.out.println("(담당자가 고칠 기준 산출물) " + b.path("name").asText() + ": " + b.path("ids").asText()));
+                if (!apply) {
+                    System.out.println("계획만 보여 드렸습니다. 갱신하려면 범위를 골라 --apply 를 붙이세요 (예: --scope docs,design --apply)");
+                    break;
+                }
+                java.util.Set<String> scope = new java.util.LinkedHashSet<>(scopeOpt == null ? com.ripple.deliverable.Linkage.SCOPES : List.of(scopeOpt.split("\\s*,\\s*")));
+                com.fasterxml.jackson.databind.node.ObjectNode res = com.ripple.deliverable.Linkage.apply(engine, s, scope,
+                        java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' '));
+                System.out.println("갱신 결과");
+                for (com.fasterxml.jackson.databind.JsonNode d : res.path("done")) {
+                    System.out.println("  [" + d.path("scope").asText() + "] " + d.path("summary").asText());
+                    d.path("errors").forEach(e -> System.out.println("      " + e.asText()));
+                    d.path("skipped").forEach(e -> System.out.println("      이어받지 않음: " + e.asText()));
+                }
             }
             case "evidence" -> {
                 // 시험 결과·캡처 올리기 — 검사에 걸리면 하나도 받지 않고 이유를 알려 준다
@@ -530,6 +585,8 @@ public final class Main {
                   ingest <파일|폴더>   PDF·워드·엑셀·파워포인트·한글(hwpx)·CSV 를 지식 문서로 [--type doc] [--approve]
                   usage <분석 번호>    AI 와 주고받은 양 (단계별 글자 수, API 방식은 실제 토큰 수)
                   test-script <분석 번호>  화면 시험 스크립트 뼈대(Playwright) [--base-url URL] [--out 폴더]
+                  relink <새 분석 번호>    다시 분석한 변경요청의 산출물 연계 갱신 — 계획 보기 · [--scope docs,design,tests] [--apply]
+                  test-kit <분석 번호>     화면 시험 도구 묶음 — STEP 별 캡처 3종 기록용 [--base-url URL] [--out 폴더]
                   evidence <분석 번호> <결과 폴더>  시험 결과·화면 캡처 올리기 (검사 후 보관) → 테스트 결과서
                   design <분석 번호> <설계 파일.json>  설계 내용 올리기 (검사 후 보관) → 분석설계서의 설계 칸
                   template add <양식.docx> [--type …]  이 프로젝트에 산출물 양식 등록 (어느 산출물 것인지 먼저 맞춰 봄) · template list

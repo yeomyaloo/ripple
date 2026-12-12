@@ -1,9 +1,10 @@
 # 스킬셋
 
-리플은 스킬 두 개를 산출물로 함께 낸다. 하나는 리플이 **만들어 내는** 스킬, 하나는 리플 화면을 **검증하는 데 쓰는** 스킬이다.
+리플은 스킬 세 개를 함께 낸다. 분석을 하는 스킬, 분석으로 **산출물을 만드는** 스킬, 리플 화면을 검증하는 데 쓰는 스킬이다.
 
 | 스킬 | 위치 | 출처 | 하는 일 |
 |---|---|---|---|
+| **ripple-deliverables** | [`skills/ripple-deliverables/SKILL.md`](../skills/ripple-deliverables/SKILL.md) | 손으로 씀 | "요구사항 정의서 만들어줘", "단위 테스트 해줘", "이 양식에 채워줘" 같은 요청을 받아 리플 명령으로 끝까지 잇는다. 산출물마다 무엇이 더 필요한지(설계 내용, 떠 있는 앱)와 절차가 적혀 있다. 단위·통합 테스트는 `test-kit` 으로 도구를 받고 → 화면을 읽어 테스트케이스를 적고 → Playwright 로 돌리고 → `fill --run` 으로 결과서 양식에 채운다. 설명: [산출물 만들기](deliverables.md) |
 | **ripple-cr-analysis** | [`skills/ripple-cr-analysis/SKILL.md`](../skills/ripple-cr-analysis/SKILL.md) | 리플이 생성 (`export-skill`) | Claude(데스크톱·Code)가 리플 MCP 서버로 CR 영향도 분석을 하도록 안내. 10단계 순서·게이트·도구 사용법이 `ripple-spec/` 에서 자동으로 만들어져 스펙과 어긋나지 않는다 |
 | **webapp-testing** | [`skills/webapp-testing/`](../skills/webapp-testing/SKILL.md) | [Anthropic 공개 스킬](https://github.com/anthropics/skills/tree/main/skills/webapp-testing) (Apache-2.0, 원본 그대로) | Playwright 로 로컬 웹앱 화면 테스트·스크린샷. 리플은 이 스킬의 `with_server.py` 로 대시보드를 띄우고 [`ripple-web/ui-test/`](../ripple-web/ui-test/) 시나리오를 돌린다 |
 

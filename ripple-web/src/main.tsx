@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import './toss.css';
-import { api, type Overview } from './api';
+import { api, type Overview, type ProjectList } from './api';
 import { HomePage } from './pages/HomePage';
 import { QualityPage } from './pages/QualityPage';
 import { CrListPage } from './pages/CrListPage';
@@ -76,6 +76,61 @@ function DevNav({ active, ov }: { active: string; ov: Overview | null }) {
   );
 }
 
+/** 프로젝트 고르기 — 분석·산출물·템플릿은 모두 프로젝트 폴더마다 따로다. */
+function ProjectBox() {
+  const [list, setList] = useState<ProjectList | null>(null);
+  const [open, setOpen] = useState(false);
+  const [path, setPath] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { api.projects().then(setList).catch(() => setList(null)); }, []);
+  const go = async (root: string) => {
+    if (!root.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await api.projectSwitch(root);
+      // 화면 전체가 프로젝트에 달려 있으므로 처음 화면으로 다시 연다
+      window.location.hash = '#/';
+      window.location.reload();
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
+  };
+  const forget = async (root: string) => {
+    try { setList(await api.projectForget(root)); } catch (e) { setErr((e as Error).message); }
+  };
+  if (!list) return null;
+  return (
+    <div className="project-box" data-testid="project-box">
+      <button className="project-cur" onClick={() => setOpen(!open)} aria-expanded={open} title={list.current}>
+        <small>프로젝트</small>
+        <b>{list.currentName || '(이름 없음)'}</b>
+        <span aria-hidden>{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <div className="project-menu">
+          {list.projects.map((p) => (
+            <div key={p.root} className={`project-item${p.current ? ' on' : ''}`}>
+              <button disabled={busy || p.current || !p.ok} onClick={() => go(p.root)} title={p.root}>
+                <b>{p.name}</b>
+                <small>{p.ok ? p.root : `${p.root} — 폴더나 설정이 없습니다`}</small>
+              </button>
+              {!p.current && <button className="x" onClick={() => forget(p.root)} title="목록에서 빼기 (폴더는 그대로)" aria-label="목록에서 빼기">×</button>}
+            </div>
+          ))}
+          <form onSubmit={(e) => { e.preventDefault(); go(path); }}>
+            <input value={path} onChange={(e) => setPath(e.target.value)} placeholder="프로젝트 폴더 경로 붙여넣기" aria-label="프로젝트 폴더 경로" />
+            <button className="btn sm" disabled={busy || !path.trim()}>{busy ? '여는 중…' : '열기'}</button>
+          </form>
+          {err && <p className="ng small">{err}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function App() {
   const { page, arg, arg2, arg3 } = useRoute();
   const [ov, setOv] = useState<Overview | null>(null);
@@ -93,6 +148,7 @@ function App() {
           </svg>
           <div><b>리플</b><small>변경 요청 영향도 분석</small></div>
         </div>
+        <ProjectBox />
         <nav className="nav">
           {NAV.map((n) => (
             <a key={n.id} href={`#/${n.id}`} className={active === n.id ? 'on' : ''}>{n.label}</a>

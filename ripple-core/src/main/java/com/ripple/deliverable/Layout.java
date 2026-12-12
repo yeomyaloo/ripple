@@ -69,6 +69,13 @@ public final class Layout {
 
     public void apply(Doc d) {
         Object raw = config.get(d.type);
+        if (!(raw instanceof Map<?, ?>) && root != null) {
+            // deliverables.yaml 에 적지 않았으면, 등록한 엑셀 양식에서 뽑아 둔 구역·열 구성을 따른다
+            Path reg = TemplateRegistry.load(root).layoutFor(d.type);
+            if (reg != null) {
+                raw = Yaml.read(reg).get(d.type);
+            }
+        }
         if (!(raw instanceof Map<?, ?> doc)) {
             return;
         }

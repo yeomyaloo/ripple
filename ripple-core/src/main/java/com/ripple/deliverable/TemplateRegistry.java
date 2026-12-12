@@ -58,6 +58,17 @@ public final class TemplateRegistry {
             return null;
         }
         Path p = root.resolve(rel).normalize();
+        // 양식 파일에 직접 채우는 것은 워드만 — 엑셀 양식은 구역·열 구성으로 따른다 (layoutFor)
+        return p.startsWith(root.normalize()) && Files.isRegularFile(p) && rel.toLowerCase().endsWith(".docx") ? p : null;
+    }
+
+    /** 엑셀 양식을 등록할 때 뽑아 둔 구역·열 구성 (없으면 null). */
+    public Path layoutFor(String type) {
+        String rel = Yaml.str(config.get(type), "layout");
+        if (rel == null || rel.isBlank()) {
+            return null;
+        }
+        Path p = root.resolve(rel).normalize();
         return p.startsWith(root.normalize()) && Files.isRegularFile(p) ? p : null;
     }
 
@@ -150,25 +161,40 @@ public final class TemplateRegistry {
      * 같은 종류를 다시 등록하면 바꾼다.
      */
     public static TemplateRegistry register(Path root, String type, Path source, boolean capture) {
+        return register(root, type, source, source.getFileName().toString(), capture, null);
+    }
+
+    /**
+     * @param name       양식의 원래 파일 이름 (올린 파일은 임시 이름으로 저장되어 있을 수 있다)
+     * @param layoutYaml 엑셀 양식에서 뽑은 구역·열 구성 — 워드 양식이면 null
+     */
+    public static TemplateRegistry register(Path root, String type, Path source, String name, boolean capture, String layoutYaml) {
         if (!Deliverables.TYPES.containsKey(type) && !Deliverables.TEST_RESULT.equals(type)) {
             throw new IllegalArgumentException("모르는 산출물: " + type);
         }
-        String name = source.getFileName().toString();
-        if (!name.toLowerCase().endsWith(".docx")) {
-            throw new IllegalArgumentException("지금은 워드 양식(.docx)만 등록합니다");
+        String lower = name.toLowerCase();
+        if (!lower.endsWith(".docx") && !lower.endsWith(".xlsx")) {
+            throw new IllegalArgumentException("워드(.docx)·엑셀(.xlsx) 양식만 등록합니다");
+        }
+        if (lower.endsWith(".xlsx") && layoutYaml == null) {
+            throw new IllegalArgumentException("엑셀 양식은 구역·열 구성과 함께 등록해야 합니다");
         }
         String rel = DIR + "/" + type + "-" + name.replaceAll("[\\\\/:*?\"<>|]", "_");
+        String layoutRel = layoutYaml == null ? null : DIR + "/" + type + ".layout.yaml";
         try {
             Files.createDirectories(root.resolve(DIR));
             Files.copy(source, root.resolve(rel), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+        if (layoutRel != null) {
+            Files2.write(root.resolve(layoutRel), layoutYaml);
+        }
         TemplateRegistry cur = load(root);
         Map<String, Map<String, String>> all = new LinkedHashMap<>();
         for (String t : cur.config.keySet()) {
             Map<String, String> m = new LinkedHashMap<>();
-            for (String k : List.of("file", "source", "capture")) {
+            for (String k : List.of("file", "source", "capture", "layout")) {
                 String v = Yaml.str(cur.config.get(t), k);
                 if (v != null) {
                     m.put(k, v);
@@ -181,6 +207,9 @@ public final class TemplateRegistry {
         m.put("source", name);
         if (capture) {
             m.put("capture", "required");
+        }
+        if (layoutRel != null) {
+            m.put("layout", layoutRel);
         }
         all.put(type, m);
         StringBuilder b = new StringBuilder("# 이 프로젝트에 등록한 산출물 양식 — `ripple template add <양식.docx>` 로 적는다 (손으로 고쳐도 된다)\n"

@@ -559,3 +559,19 @@ table.inbox td { vertical-align: middle; padding: 10px; }
 .dv-body .doc-line { display: block; margin: 0 0 6px; padding: 0; border: 0; font-size: 14px; line-height: 1.7; max-width: 80ch; word-break: keep-all; overflow-wrap: anywhere; }
 .dv-body .doc-line.h { font-weight: 700; margin-top: 10px; }
 .hits li { padding-left: 2px; }
+
+/* 프로젝트 고르기 */
+.project-box { margin: 0 0 12px; position: relative; }
+.project-cur { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; text-align: left; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: inherit; cursor: pointer; font: inherit; }
+.project-cur small { grid-column: 1 / -1; font-size: 11px; opacity: .65; }
+.project-cur b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.project-menu { margin-top: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); display: grid; gap: 6px; }
+.project-item { display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: center; }
+.project-item button { text-align: left; border: 0; background: transparent; color: inherit; font: inherit; padding: 6px 8px; border-radius: 8px; cursor: pointer; min-width: 0; }
+.project-item button:disabled { cursor: default; }
+.project-item.on button { background: var(--accent-soft, rgba(49,130,246,.12)); }
+.project-item b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-item small { display: block; font-size: 11px; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.project-item .x { opacity: .6; padding: 4px 8px; }
+.project-menu form { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.project-menu input { min-width: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 12px; }

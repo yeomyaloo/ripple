@@ -344,6 +344,16 @@ export const api = {
   apiRun: (cr: string) => call<{ sessionId: string; completed: boolean; inputTokens: number; outputTokens: number }>(
     'POST', `/api/api-run?cr=${q(cr)}`),
   upload: (file: File) => call<UploadResult>('POST', `/api/upload?name=${q(file.name)}`, file),
+  templates: () => call<TemplateList>('GET', '/api/templates'),
+  projects: () => call<ProjectList>('GET', '/api/projects'),
+  projectSwitch: (root: string) => call<ProjectList>('POST', `/api/project?root=${q(root)}`),
+  projectForget: (root: string) => call<ProjectList>('POST', `/api/project/remove?root=${q(root)}`),
+  link: (id: string) => call<LinkPlan>('GET', `/api/link?id=${q(id)}`),
+  linkApply: (id: string, scope: string[]) => call<LinkResult>('POST', `/api/link/apply?id=${q(id)}&scope=${q(scope.join(','))}`),
+  catalog: (id: string) => call<Catalog>('GET', `/api/catalog?id=${q(id)}`),
+  testResultUrl: (id: string) => `/api/export/test-result?id=${q(id)}`,
+  templateAdd: (file: File, type?: string) =>
+    call<TemplateAdd>('POST', `/api/template?name=${q(file.name)}${type ? `&type=${q(type)}` : ''}`, file),
   knowledge: () => call<KnowledgeList>('GET', '/api/knowledge'),
   knowledgeDoc: (id: string) => call<KnowledgeDocView>('GET', `/api/knowledge/doc?id=${q(id)}`),
   knowledgeSearch: (query: string, type?: string) =>
@@ -373,4 +383,47 @@ export const dateRange = (a?: string, b?: string) => (!a ? '—' : a === b || !b
 export interface DeliverableList {
   items: { type: string; name: string; sections: number; toFill: number; afterWork: number }[];
   formats: string[];
+}
+
+export interface TemplateList {
+  templates: { type: string; typeName: string; file: string }[];
+  types: { type: string; typeName: string }[];
+}
+export interface TemplateAdd {
+  name: string; kind: 'docx' | 'xlsx'; registered: boolean; note: string;
+  type?: string; typeName?: string; capture?: boolean; fills?: string[]; untouched?: string[];
+  candidates: { type: string; typeName: string; nameMatch: boolean; sections: number; tables: number }[];
+}
+
+/** 변경요청 하나의 산출물 목록 — 단계별로, 지금 만들 수 있는지 */
+export interface CatalogItem {
+  name: string; state: 'ready' | 'input' | 'view' | 'none' | 'human'; note: string;
+  type?: string; link?: 'summary' | 'report' | 'cost' | 'tests'; template?: string;
+}
+export interface Catalog {
+  complete: boolean; formats: string[];
+  stages: { stage: string; items: CatalogItem[] }[];
+  test: {
+    kitDir: string; kitReady: boolean; note?: string; template?: string; canExport?: boolean; prompt?: string;
+    items: { id: string; desc: string; covered: boolean }[];
+    cases: { id: string; kind: string; name: string; verdict: string; steps: number; at: string; by: string; covers: string[] }[];
+    errors: string[];
+  };
+}
+
+/** 이 PC 에서 열어 본 프로젝트 폴더 */
+export interface ProjectList {
+  current: string; currentName: string;
+  projects: { root: string; name: string; current: boolean; ok: boolean }[];
+}
+
+/** 연계 갱신 계획 — 같은 변경요청을 다시 분석했을 때, 이전 산출물을 새 분석에 맞추려면 무엇을 하게 되는가 */
+export interface LinkPlan {
+  sessionId: string; hasPrevious: boolean; note?: string; previousId?: string; previousAt?: string;
+  changes?: { any: boolean; request: string[]; added: string[]; removed: string[]; changed: string[] };
+  scopes?: { key: string; name: string; will: string; count: number; items: { name: string; state: string; note: string }[] }[];
+  baseline?: { name: string; ids: string }[]; baselineNote?: string;
+}
+export interface LinkResult {
+  done: { scope: string; summary: string; files?: string[]; errors?: string[]; skipped?: string[] }[];
 }
