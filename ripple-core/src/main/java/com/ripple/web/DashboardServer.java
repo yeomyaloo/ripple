@@ -586,7 +586,10 @@ public final class DashboardServer {
         com.ripple.deliverable.Doc d = new com.ripple.deliverable.Deliverables(engine.spec, engine.index(),
                 new com.ripple.deliverable.EvidenceStore(engine.workDir))
                 .designs(new com.ripple.deliverable.DesignStore(engine.workDir)).build(s, type);
-        byte[] b = com.ripple.deliverable.DocRenderer.render(d, format);
+        // 워드는 이 프로젝트에 등록한 양식이 있으면 그 양식에 채운다
+        java.nio.file.Path tpl = "docx".equals(format) ? com.ripple.deliverable.TemplateRegistry.load(engine.spec.root).fileFor(type) : null;
+        byte[] b = tpl != null ? com.ripple.deliverable.TemplateFiller.fill(java.nio.file.Files.readAllBytes(tpl), d).docx()
+                : com.ripple.deliverable.DocRenderer.render(d, format);
         String name = com.ripple.deliverable.Deliverables.fileName(s, type, format);
         sendFile(ex, b, com.ripple.deliverable.DocRenderer.contentType(format), name);
         engine.decisions().record(nowText(), s.id, "EXPORT", "DELIVERABLE", name, "", b.length + " bytes");

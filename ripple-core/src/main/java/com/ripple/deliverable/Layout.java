@@ -28,6 +28,8 @@ import java.util.Map;
 public final class Layout {
     public static final String FILE = "deliverables.yaml";
     private final Map<String, Object> config;
+    /** 프로젝트 폴더 — 등록한 양식을 함께 본다 (설정만 따로 준 경우는 null) */
+    private Path root;
 
     private Layout(Map<String, Object> config) {
         this.config = config;
@@ -35,7 +37,9 @@ public final class Layout {
 
     public static Layout load(Path root) {
         Path f = root.resolve(FILE);
-        return new Layout(Files.exists(f) ? Yaml.read(f) : Map.of());
+        Layout l = new Layout(Files.exists(f) ? Yaml.read(f) : Map.of());
+        l.root = root;
+        return l;
     }
 
     public static Layout of(Map<String, Object> config) {
@@ -47,6 +51,13 @@ public final class Layout {
      * 양식에 캡처 칸이 있을 때만 켠다. 기본은 요구하지 않음 (성공·실패 결과만).
      */
     public boolean captureRequired() {
+        // 등록한 테스트 결과서 양식에 캡처 칸이 있었으면 그 프로젝트는 캡처를 요구한다
+        if (root != null) {
+            TemplateRegistry reg = TemplateRegistry.load(root);
+            if (reg.captureRequired("testResult") || reg.captureRequired("test")) {
+                return true;
+            }
+        }
         for (String type : new String[] {"testResult", "test"}) {
             String v = Yaml.str(config.get(type), "capture");
             if (v != null) {

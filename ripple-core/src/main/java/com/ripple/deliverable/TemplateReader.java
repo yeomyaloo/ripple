@@ -239,7 +239,7 @@ public final class TemplateReader {
     }
 
     /** 양식 머리글 → 리플 열. [열 키, 양식 머리글] 을 양식 순서대로. 한 열은 한 번만. */
-    private static List<String[]> mapColumns(List<String> header, Doc.Table t) {
+    static List<String[]> mapColumns(List<String> header, Doc.Table t) {
         List<String[]> out = new ArrayList<>();
         Set<String> usedKeys = new HashSet<>();
         for (String h : header) {
@@ -262,6 +262,28 @@ public final class TemplateReader {
             }
         }
         return out;
+    }
+
+    /** 양식에 화면 캡처(증적) 칸이나 구역이 있는가. */
+    public static boolean wantsCapture(List<Block> blocks) {
+        for (Block blk : blocks) {
+            if (CAPTURE.matcher(blk.heading()).find()) {
+                return true;
+            }
+            for (List<String> header : blk.tables()) {
+                for (String h : header) {
+                    if (CAPTURE.matcher(h).find()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** 양식의 구역 제목이 리플 구역과 얼마나 맞는가. */
+    static double sectionScore(String heading, Doc.Section s) {
+        return score(heading, s.title, SECTION_WORDS.getOrDefault(s.key, List.of()));
     }
 
     /** 이름이 얼마나 비슷한가 (0~1+). 글자 두 개씩 겹치는 정도에, 자주 쓰는 낱말이 들어 있으면 더한다. */

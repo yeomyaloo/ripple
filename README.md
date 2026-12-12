@@ -206,6 +206,10 @@ java -jar ripple-core/target/ripple.jar test-script <분석 번호> --base-url h
 java -jar ripple-core/target/ripple.jar evidence <분석 번호> 폴더
 java -jar ripple-core/target/ripple.jar deliverable <분석 번호> --type testResult --format docx
 
+# 회사 워드 양식 등록 — 어느 산출물 양식인지 맞춰 보고 이 프로젝트에 기억한다. 그 뒤로는 워드로 뽑으면 그 양식에 채운다
+java -jar ripple-core/target/ripple.jar template add 전환계획서_양식.docx
+java -jar ripple-core/target/ripple.jar template list
+
 # 회사 양식(워드·엑셀·한글·PDF)에서 양식 설정 초안 뽑기 → deliverables.yaml 에 붙여 넣고 고친다
 java -jar ripple-core/target/ripple.jar layout-from 전환계획서_양식.docx --type cutover
 
@@ -215,7 +219,7 @@ java -jar ripple-core/target/ripple.jar usage <분석 번호>
 
 - **화면 캡처는 양식이 요구할 때만.** 기본은 성공·실패 결과만 받는다. 양식에 캡처(증적) 칸이 있으면 `deliverables.yaml` 에 `testResult: {capture: required}` 를 두고, 그때는 캡처 없는 통과를 받지 않고 결과서에 캡처를 넣는다. `layout-from` 이 양식을 읽을 때 캡처 칸이 있는지 보고 알아서 적는다.
 - **Playwright 뼈대는 화면을 여는 데까지만 적는다.** 무엇을 누르고 무엇을 확인할지는 사람(또는 코딩 에이전트)이 적는다. 적지 않고 돌리면 결과가 '통과'가 아니라 '캡처만'으로 남는다.
-- **양식 맞추기는 구역과 열 구성까지.** `deliverables.yaml` 로 문서 이름, 구역 순서·제목, 표의 열을 바꾼다. 양식 파일 자체에 채워 넣는 것(표지·로고·결재란 유지)은 아직 안 된다.
+- **회사 워드 양식에 직접 채운다.** 양식을 프로젝트에 한 번 등록하면(`template add`) 그 산출물을 워드로 뽑을 때 자동으로 그 양식에 채운다. 표지·로고·결재란·글꼴·표 모양은 그대로 두고, 표는 머리글로, 항목 칸은 이름으로 맞춰 빈 칸만 채운다. 어느 산출물의 양식인지는 파일 이름·제목·구역·표 머리글로 먼저 맞춰 보고, 뚜렷하지 않으면 등록하지 않고 묻는다. 못 맞춘 표는 손대지 않고 알려 준다. 엑셀·한글 양식은 아직 구역·열 구성만 맞춘다(`layout-from`).
 - **실제 프로젝트 한 곳에서 끝까지 돌려 봤다.** Spring Boot + JPA + Thymeleaf 프로젝트에 가상 변경요청을 분석 → 구현 → 화면 시험 4건(캡처) → 테스트 결과서·분석설계서까지. 그 과정에서 드러난 약점(JPA 프로젝트는 고칠 곳 후보가 이름 일치뿐, DDL 파일이 없으면 멈춤)은 [docs/deliverables.md](docs/deliverables.md#아직-안-되는-것) 에 적었다.
 - 가동보고서, 중간·완료 보고서는 아직 만들지 않는다.
 
@@ -250,7 +254,7 @@ java -jar ripple-core/target/ripple.jar knowledge approve DOC-…     # 또는 �
 | 채팅 | `ripple.jar mcp` (MCP stdio 서버) | Claude 데스크톱 / Claude Code — **API 키 불필요** |
 | API | `ripple.jar api CR-001` | 환경변수 `ANTHROPIC_API_KEY` |
 | 대시보드 | `ripple.jar dashboard` | JDK 17+ |
-| CLI | `verify` · `replay` · `validate-cr` · `knowledge` · `ingest`(문서 수집) · `export-skill` · `tool`(도구 하나 호출) · `deliverable`(산출물 초안) · `design`(설계 올리기) · `test-script`(화면 시험 뼈대) · `evidence`(시험 결과·캡처 올리기) · `layout-from`(양식 읽기) · `usage`(AI 사용량) | JDK 17+ |
+| CLI | `verify` · `replay` · `validate-cr` · `knowledge` · `ingest`(문서 수집) · `export-skill` · `tool`(도구 하나 호출) · `deliverable`(산출물 초안) · `design`(설계 올리기) · `test-script`(화면 시험 뼈대) · `evidence`(시험 결과·캡처 올리기) · `template`(양식 등록) · `fill`(양식에 채우기) · `layout-from`(양식 읽기) · `usage`(AI 사용량) | JDK 17+ |
 
 모든 모드가 같은 정의 원본(`ripple-spec/`)·같은 엔진·같은 도구 구현을 쓰고, 세션마다 **스펙 지문(specHash)** 을 남겨 같은 스펙으로 동작했음을 증명한다.
 

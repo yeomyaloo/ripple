@@ -201,7 +201,7 @@ public final class DocRenderer {
             }
             for (Doc.Image im : s.images) {
                 media.add(im);
-                body.append(para(im.caption(), 20, true)).append(picture(im, media.size()));
+                body.append(para(im.caption(), 20, true)).append(picture(im, media.size(), "rIdImg" + media.size(), 9_250_000L, 5_400_000L));
             }
         }
         String document = XML + "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\""
@@ -260,9 +260,7 @@ public final class DocRenderer {
     }
 
     /** 그림 한 장 — 쪽 너비(가로 A4 본문 약 25.7cm)에 맞춰 줄이고, 세로가 너무 길면 한 쪽 높이로 줄인다. 단위 EMU (1픽셀 = 9525). */
-    private static String picture(Doc.Image im, int n) {
-        long maxW = 9_250_000L;
-        long maxH = 5_400_000L;
+    static String picture(Doc.Image im, int n, String relId, long maxW, long maxH) {
         long w = im.width() * 9525L;
         long h = im.height() * 9525L;
         double scale = Math.min(1.0, Math.min((double) maxW / w, (double) maxH / h));
@@ -272,7 +270,7 @@ public final class DocRenderer {
         return "<w:p><w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"" + cx + "\" cy=\"" + cy + "\"/>"
                 + "<wp:docPr id=\"" + n + "\" name=\"" + name + "\"/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
                 + "<pic:pic><pic:nvPicPr><pic:cNvPr id=\"" + n + "\" name=\"" + name + "\"/><pic:cNvPicPr/></pic:nvPicPr>"
-                + "<pic:blipFill><a:blip r:embed=\"rIdImg" + n + "\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>"
+                + "<pic:blipFill><a:blip r:embed=\"" + relId + "\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>"
                 + "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" + cx + "\" cy=\"" + cy + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>"
                 + "<a:ln w=\"6350\"><a:solidFill><a:srgbClr val=\"999999\"/></a:solidFill></a:ln></pic:spPr>"
                 + "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>";
