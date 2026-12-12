@@ -161,7 +161,9 @@ public class DeliverableTest {
         Doc.Table un = table(d, "unit");
         assertEquals(s.trace.path("impacts").size(), un.rows.size());
         assertEquals(s.trace.path("impacts").get(0).path("change").asText(), column(un, "change").get(0));
-        assertTrue(column(un, "expected").stream().allMatch(Doc.TBD::equals));
+        // 기대 결과 = 그 변경이 반영되는 것 (빈칸이 아니다)
+        assertEquals("다음이 반영되어 원하는 값·화면이 나온다: " + s.trace.path("impacts").get(0).path("change").asText(), column(un, "expected").get(0));
+        assertTrue(column(un, "expected").stream().noneMatch(Doc.TBD::equals));
         assertTrue(column(un, "result").stream().allMatch(Doc.AFTER::equals));
         assertEquals(Json.strings(s.artifacts, "tcs"), column(table(d, "modify"), "id"));
         Doc.Table rg = table(d, "regression");

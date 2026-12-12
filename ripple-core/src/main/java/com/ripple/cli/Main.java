@@ -140,8 +140,11 @@ public final class Main {
                 if (!s.isComplete()) {
                     throw new IllegalStateException("분석이 끝난 세션만 시험 결과를 올릴 수 있습니다 (현재 " + s.phase + ")");
                 }
+                boolean capture = com.ripple.deliverable.Layout.load(engine.spec.root).captureRequired();
+                System.out.println(capture ? "양식이 화면 캡처를 요구합니다 (deliverables.yaml 의 capture: required) — 캡처 없는 통과는 받지 않습니다"
+                        : "양식이 화면 캡처를 요구하지 않습니다 — 성공·실패 결과만 받습니다 (캡처를 넣으려면 deliverables.yaml 에 testResult: {capture: required})");
                 com.ripple.deliverable.EvidenceStore.Result r = new com.ripple.deliverable.EvidenceStore(engine.workDir)
-                        .importFrom(s.id, Path.of(args.get(1)), com.ripple.deliverable.TestScript.ids(s));
+                        .importFrom(s.id, Path.of(args.get(1)), com.ripple.deliverable.TestScript.ids(s), capture);
                 String ts = java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ');
                 if (r.ok()) {
                     engine.decisions().record(ts, s.id, "EVIDENCE", "ACCEPT", r.accepted() + "건 " + r.byStatus(), args.get(1), "");

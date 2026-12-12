@@ -70,6 +70,9 @@ public final class TemplateReader {
             Map.entry("item", List.of("항목")),
             Map.entry("content", List.of("내용")));
 
+    /** 양식이 화면 캡처를 원한다고 볼 말 */
+    private static final java.util.regex.Pattern CAPTURE = java.util.regex.Pattern.compile("캡처|캡쳐|스크린\\s*샷|화면\\s*(증적|첨부|이미지)|증적|screenshot|capture", java.util.regex.Pattern.CASE_INSENSITIVE);
+
     private TemplateReader() {
     }
 
@@ -140,7 +143,23 @@ public final class TemplateReader {
         StringBuilder b = new StringBuilder();
         b.append("# 양식 파일 '").append(fileName).append("' 에서 뽑은 초안입니다. 이름이 비슷한 것끼리 이은 어림이니 확인하고 고쳐 쓰세요.\n");
         b.append("# 구역 ").append(blocks.size()).append("개 중 ").append(matched.size()).append("개를 리플 구역과 이었습니다.\n");
-        b.append(base.type).append(":\n  sections:\n");
+        b.append(base.type).append(":\n");
+        // 양식에 캡처(증적) 칸이 있으면 화면 캡처를 요구하는 양식으로 본다
+        boolean wantsCapture = false;
+        for (Block blk : blocks) {
+            wantsCapture |= CAPTURE.matcher(blk.heading()).find();
+            for (List<String> header : blk.tables()) {
+                for (String h : header) {
+                    wantsCapture |= CAPTURE.matcher(h).find();
+                }
+            }
+        }
+        if (wantsCapture) {
+            b.append("  capture: required   # 양식에 화면 캡처(증적) 칸이 있습니다 — 캡처 없는 통과는 받지 않고 결과서에 캡처를 넣습니다\n");
+        } else {
+            b.append("  # 양식에 화면 캡처 칸이 없어 캡처를 요구하지 않습니다 (필요하면 capture: required)\n");
+        }
+        b.append("  sections:\n");
         List<String> onlyTemplate = new ArrayList<>();
         StringBuilder cols = new StringBuilder();
         List<String> unmatchedCols = new ArrayList<>();

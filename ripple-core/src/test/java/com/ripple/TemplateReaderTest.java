@@ -54,6 +54,13 @@ public class TemplateReaderTest {
         assertTrue(yaml, yaml.contains("#   - 6. 결재"));
         assertTrue(yaml, yaml.contains("의 열 '결재' — 리플 표 items 에 맞는 열 없음"));
         assertTrue(yaml, yaml.contains("#   - {key: contacts}"));
+        // 이 양식에는 캡처 칸이 없다 → 캡처를 요구하지 않는다
+        assertTrue(yaml, yaml.contains("양식에 화면 캡처 칸이 없어 캡처를 요구하지 않습니다"));
+        Doc withCapture = companyCutoverTemplate();
+        withCapture.section("g", "7. 시험 결과").table("t", "").columns("a", "시험 번호", "b", "결과", "c", "화면 캡처").row("…", "…", "…");
+        String y2 = suggest(e, "양식.docx", DocRenderer.docx(withCapture));
+        assertTrue(y2, y2.contains("  capture: required"));
+        assertTrue(com.ripple.deliverable.Layout.of(java.util.Map.of("cutover", java.util.Map.of())).captureRequired() == false);
         // 열: 양식 순서와 양식 머리글로
         int a = yaml.indexOf("- {key: task, label: \"작업 내용\"}");
         int b = yaml.indexOf("- {key: owner, label: \"담당자\"}");

@@ -42,6 +42,20 @@ public final class Layout {
         return new Layout(config);
     }
 
+    /**
+     * 테스트 결과서에 화면 캡처를 증적으로 요구하는가 — testResult.capture: required (test 에 적어도 된다).
+     * 양식에 캡처 칸이 있을 때만 켠다. 기본은 요구하지 않음 (성공·실패 결과만).
+     */
+    public boolean captureRequired() {
+        for (String type : new String[] {"testResult", "test"}) {
+            String v = Yaml.str(config.get(type), "capture");
+            if (v != null) {
+                return "required".equalsIgnoreCase(v.strip());
+            }
+        }
+        return false;
+    }
+
     public void apply(Doc d) {
         Object raw = config.get(d.type);
         if (!(raw instanceof Map<?, ?> doc)) {

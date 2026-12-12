@@ -85,6 +85,11 @@ public final class EvidenceStore {
      * knownIds = 이 분석의 시험 항목 번호. 같은 번호를 다시 올리면 새 것으로 바꾼다.
      */
     public Result importFrom(String sessionId, Path from, Set<String> knownIds) {
+        return importFrom(sessionId, from, knownIds, true);
+    }
+
+    /** captureRequired = 양식이 화면 캡처를 증적으로 요구하는가. 요구하지 않으면 캡처 없는 통과도 받는다 (올린 캡처는 검사하고 보관). */
+    public Result importFrom(String sessionId, Path from, Set<String> knownIds, boolean captureRequired) {
         List<String> errors = new ArrayList<>();
         List<JsonNode> items = new ArrayList<>();
         try {
@@ -132,7 +137,7 @@ public final class EvidenceStore {
                 errors.add("[수행일] " + label + " — 수행일(date)이 없거나 날짜 형식(2026-01-31)이 아닙니다");
                 continue;
             }
-            if ("PASS".equals(status) && file.isBlank()) {
+            if (captureRequired && "PASS".equals(status) && file.isBlank()) {
                 errors.add("[증적 확인] " + label + " — 통과인데 캡처가 없습니다. 증적 없는 통과는 받지 않습니다");
                 continue;
             }

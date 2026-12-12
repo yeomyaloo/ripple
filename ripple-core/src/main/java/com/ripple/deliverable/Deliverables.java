@@ -59,6 +59,18 @@ public final class Deliverables {
         this.evidence = evidence;
     }
 
+    /** 양식 설정 — 따로 주지 않으면 저장소 최상위의 deliverables.yaml */
+    private Layout layout;
+
+    public Deliverables layout(Layout layout) {
+        this.layout = layout;
+        return this;
+    }
+
+    private Layout layout() {
+        return layout != null ? layout : Layout.load(spec.root);
+    }
+
     /** 종류 이름 (결과서 포함) */
     public static String nameOf(String type) {
         return TEST_RESULT.equals(type) ? "테스트 결과서" : TYPES.get(type);
@@ -79,7 +91,7 @@ public final class Deliverables {
             throw new IllegalStateException("분석이 끝난 세션만 산출물을 만들 수 있습니다 (현재 " + s.phase + ")");
         }
         Doc d = raw(s, type);
-        Layout.load(spec.root).apply(d);
+        layout().apply(d);
         // 양식을 입힌 뒤에 세야 빠진 구역·열의 칸이 수에 들어가지 않는다
         // 표시 글자를 그대로 적으면 이 줄도 수에 들어가므로 대괄호 없이 적는다
         int toFill = d.countTbd();
@@ -505,7 +517,11 @@ public final class Deliverables {
             }
         }
         Doc.Section ev = out.section("evidence", "6. 증적");
-        ev.text("올린 결과 " + results.size() + "건. 캡처는 올릴 때 그림 파일인지 확인했고 지문(sha256)을 남겼습니다. 캡처 속 내용이 맞는지는 사람이 봅니다.");
+        // 캡처는 양식이 요구할 때만 문서에 넣는다 (deliverables.yaml 의 testResult.capture: required)
+        boolean capture = !s.id.isBlank() && layout().captureRequired();
+        ev.text("올린 결과 " + results.size() + "건." + (capture
+                ? " 양식이 화면 캡처를 요구합니다 — 캡처는 올릴 때 그림 파일인지 확인했고 지문(sha256)을 남겼습니다. 캡처 속 내용이 맞는지는 사람이 봅니다."
+                : " 이 양식은 화면 캡처를 요구하지 않아 결과만 적습니다. 올린 캡처가 있으면 파일 이름과 지문만 남깁니다."));
         Doc.Table et = ev.table("evidence", "").columns("id", "시험 번호", "result", "결과", "date", "수행일", "by", "수행자", "file", "캡처 파일",
                 "hash", "지문 (앞 12자)", "note", "비고");
         Map<String, Integer> counts = new LinkedHashMap<>();
@@ -517,7 +533,7 @@ public final class Deliverables {
             et.row(r.path("id").asText(), EvidenceStore.STATUS.getOrDefault(status, status), blankDash(r.path("date").asText("")),
                     blankDash(r.path("by").asText("")), blankDash(file), hash.isBlank() ? "—" : hash.substring(0, Math.min(12, hash.length())),
                     blankDash(r.path("note").asText("")));
-            if (!file.isBlank()) {
+            if (capture && !file.isBlank()) {
                 ev.images.add(new Doc.Image(r.path("id").asText() + " — " + EvidenceStore.STATUS.getOrDefault(status, status), file,
                         evidence.image(s.id, file), r.path("width").asInt(), r.path("height").asInt()));
             }
@@ -529,6 +545,14 @@ public final class Deliverables {
         return out;
     }
 
+    /** 단위 테스트의 기대 결과 — 변경 내용이 그대로 반영되는 것. 변경 내용이 비어 있으면 사람이 적는다. */
+    private static String expected(String change, boolean isNew) {
+        if (change.isBlank()) {
+            return Doc.TBD;
+        }
+        return "다음이 반영되어 원하는 값·화면이 나온다: " + change + (isNew ? " (새로 만든 것이 동작한다)" : "");
+    }
+
     // ---------------------------------------------------------------- 테스트 시나리오
 
     private Doc test(Session s) {
@@ -538,14 +562,14 @@ public final class Deliverables {
         List<String> reg = Json.strings(s.artifacts, "regressionTcs");
 
         Doc.Section un = d.section("unit", "1. 단위 테스트");
-        un.text("고칠 곳마다 한 줄입니다. 대상과 변경 내용은 영향 추적 결과를 그대로 옮겼고, 기대 결과는 설계가 끝난 뒤 적습니다.");
+        un.text("고칠 곳마다 한 줄입니다. 대상과 변경 내용은 영향 추적 결과를 그대로 옮겼습니다. 기대 결과는 그 변경이 반영되어 원하는 값·화면이 나오는 것이고, 결과는 성공·실패로 적습니다.");
         Doc.Table ut = un.table("unit", "").columns("seq", "번호", "kind", "구분", "target", "대상", "change", "변경 내용",
                 "expected", "기대 결과", "date", "수행일", "result", "결과");
         int no = 1;
         for (JsonNode im : s.trace.path("impacts")) {
             String kind = tx(im, "kind");
             ut.row(TestScript.unitId(no++), KIND.getOrDefault(kind, kind), tx(im, "target"), tx(im, "change"),
-                    Doc.TBD, Doc.AFTER, Doc.AFTER);
+                    expected(tx(im, "change"), im.path("newItem").asBoolean(false)), Doc.AFTER, Doc.AFTER);
         }
         ut.empty("고칠 곳 없음");
 

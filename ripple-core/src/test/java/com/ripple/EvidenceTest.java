@@ -136,6 +136,16 @@ public class EvidenceTest {
         assertTrue(all, all.contains("UT-03 — 결과 폴더 밖의 파일"));
         assertTrue(all, all.contains("UT-04 — 수행일"));
         assertTrue(all, all.contains("UT-05 — 캡처 파일이 없습니다"));
+        // 양식이 캡처를 요구하지 않으면 캡처 없는 통과는 받는다 (나머지 검사는 그대로)
+        ArrayNode noCapture = Json.arr();
+        noCapture.add(item(tc, "PASS", ""));
+        EvidenceStore other = new EvidenceStore(java.nio.file.Files.createTempDirectory("ev-nocapture"));
+        assertFalse(other.importFrom(s.id, folder(noCapture), ids, true).ok());
+        assertTrue(other.importFrom(s.id, folder(noCapture), ids, false).ok());
+        noCapture.add(item("TC-없는번호", "PASS", ""));
+        assertFalse(other.importFrom(s.id, folder(noCapture), ids, false).ok());
+        assertFalse(com.ripple.deliverable.Layout.of(Map.of()).captureRequired());
+        assertTrue(com.ripple.deliverable.Layout.of(Map.of("test", Map.of("capture", "required"))).captureRequired());
         // 하나라도 걸리면 전부 받지 않는다
         assertFalse(store.has(s.id));
         assertEquals(List.of(Deliverables.REQUIREMENTS, Deliverables.CUTOVER, Deliverables.TEST), new Deliverables(e.spec, e.index(), store).available(s));
@@ -172,7 +182,15 @@ public class EvidenceTest {
         assertEquals(4, r.accepted());
         assertEquals(Integer.valueOf(1), r.byStatus().get("PASS"));
 
-        Deliverables dv = new Deliverables(e.spec, e.index(), store);
+        // 기본(양식이 캡처를 요구하지 않음): 결과만 채우고 캡처는 문서에 넣지 않는다
+        Doc plain = new Deliverables(e.spec, e.index(), store).build(s, Deliverables.TEST_RESULT);
+        for (Doc.Section sec : plain.sections) {
+            assertTrue(sec.images.isEmpty());
+        }
+        assertTrue(DocRenderer.markdown(plain).contains("이 양식은 화면 캡처를 요구하지 않아 결과만 적습니다"));
+        // 양식이 캡처를 요구하면 (deliverables.yaml 의 testResult.capture: required) 캡처를 넣는다
+        Deliverables dv = new Deliverables(e.spec, e.index(), store)
+                .layout(com.ripple.deliverable.Layout.of(Map.of(Deliverables.TEST_RESULT, Map.of("capture", "required"))));
         assertTrue(dv.available(s).contains(Deliverables.TEST_RESULT));
         Doc d = dv.build(s, Deliverables.TEST_RESULT);
         assertEquals("테스트 결과서", d.title);
