@@ -230,6 +230,30 @@ public final class Main {
                 // 회사 워드 양식에 직접 채우기 — 양식의 모양은 그대로 두고 내용만 넣는다
                 String type = option(args, "--type");
                 String out = option(args, "--out");
+                String runDir = option(args, "--run");
+                if (runDir != null && args.size() >= 2) {
+                    // 테스트케이스 블록 양식 — 시험 기록(테스트케이스 → STEP → 캡처 3종)을 검사한 뒤 블록을 복사해 채운다
+                    Session ts = engine.get(args.get(0));
+                    Path tplFile = Path.of(args.get(1));
+                    com.ripple.deliverable.TestRunFiller.Result tr = com.ripple.deliverable.TestRunFiller.fill(Files.readAllBytes(tplFile), ts,
+                            com.ripple.util.Yaml.str(engine.spec.project, "name"), Path.of(runDir), com.ripple.deliverable.TestScript.ids(ts));
+                    String when = java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ');
+                    if (!tr.ok()) {
+                        engine.decisions().record(when, ts.id, "EVIDENCE", "REJECT", tr.errors().size() + "건 거부", runDir, String.join(" / ", tr.errors()));
+                        System.out.println("시험 기록을 받지 않았습니다 — 아래를 고쳐 다시 하세요 (" + tr.errors().size() + "건)");
+                        tr.errors().forEach(e -> System.out.println("  " + e));
+                        System.exit(1);
+                    }
+                    Path tp = out != null ? Path.of(out) : engine.workDir.resolve("deliverables").resolve(ts.crId + "_단위통합테스트결과서.docx");
+                    if (tp.getParent() != null) {
+                        Files.createDirectories(tp.getParent());
+                    }
+                    Files.write(tp, tr.docx());
+                    engine.decisions().record(when, ts.id, "EXPORT", "TEMPLATE", tp.getFileName().toString(), tplFile.getFileName().toString(), tr.report().get(0));
+                    System.out.println("테스트 결과서 — 양식 '" + tplFile.getFileName() + "' 에 채움 → " + tp);
+                    tr.report().forEach(r -> System.out.println("  " + r));
+                    break;
+                }
                 if (args.size() < 2 || type == null) {
                     throw new IllegalArgumentException("사용법: ripple fill <분석 번호> <양식.docx> --type requirements|design|cutover|test|testResult [--out 파일.docx]");
                 }
@@ -510,6 +534,7 @@ public final class Main {
                   design <분석 번호> <설계 파일.json>  설계 내용 올리기 (검사 후 보관) → 분석설계서의 설계 칸
                   template add <양식.docx> [--type …]  이 프로젝트에 산출물 양식 등록 (어느 산출물 것인지 먼저 맞춰 봄) · template list
                   fill <분석 번호> <양식.docx> --type cutover  회사 워드 양식에 직접 채우기 (표지·결재란·모양 그대로)
+                  fill <분석 번호> <양식.docx> --run <시험 기록 폴더>  테스트케이스 블록 양식에 시험 결과·STEP·캡처 채우기
                   layout-from <양식 파일> --type cutover  회사 양식(워드·엑셀·한글·PDF)에서 양식 설정 초안 만들기
                   deliverable <분석 번호>  산출물 초안(요구사항 정의서·전환계획서·테스트 시나리오) [--type all] [--format xlsx|docx|md|all] [--out 폴더]
                   export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성

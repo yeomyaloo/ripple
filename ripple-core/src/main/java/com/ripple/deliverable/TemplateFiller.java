@@ -39,7 +39,7 @@ import org.w3c.dom.NodeList;
  * 양식에 이미 적힌 값은 덮어쓰지 않는다 (빈 칸만 채운다). AI 를 쓰지 않는다.
  */
 public final class TemplateFiller {
-    private static final String W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    static final String W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private static final Pattern MARK = Pattern.compile("\\{\\{\\s*([^{}]+?)\\s*\\}\\}");
 
     /** 채운 결과 */
@@ -344,7 +344,7 @@ public final class TemplateFiller {
     // ---------------------------------------------------------------- 글자
 
     /** 칸의 글자를 바꾼다 — 첫 문단·첫 글자 묶음의 모양을 그대로 쓰고, 줄바꿈은 워드 줄바꿈으로. */
-    private static void setCell(Element tc, String value) {
+    static void setCell(Element tc, String value) {
         List<Element> ps = kids(tc, "p");
         Element p;
         if (ps.isEmpty()) {
@@ -359,7 +359,7 @@ public final class TemplateFiller {
         setParagraph(p, value);
     }
 
-    private static void setParagraph(Element p, String value) {
+    static void setParagraph(Element p, String value) {
         Document doc = p.getOwnerDocument();
         Element model = null;
         for (Node n : children(p)) {
@@ -391,7 +391,7 @@ public final class TemplateFiller {
     }
 
     /** XML 에 못 쓰는 제어문자는 버린다 */
-    private static String clean(String s) {
+    static String clean(String s) {
         StringBuilder b = new StringBuilder();
         for (char ch : s.toCharArray()) {
             if (ch >= 0x20 || ch == '\t') {
@@ -479,7 +479,7 @@ public final class TemplateFiller {
 
     // ---------------------------------------------------------------- XML 도우미
 
-    private static List<Node> children(Node n) {
+    static List<Node> children(Node n) {
         List<Node> out = new ArrayList<>();
         for (Node c = n.getFirstChild(); c != null; c = c.getNextSibling()) {
             out.add(c);
@@ -487,7 +487,7 @@ public final class TemplateFiller {
         return out;
     }
 
-    private static List<Element> kids(Element parent, String local) {
+    static List<Element> kids(Element parent, String local) {
         List<Element> out = new ArrayList<>();
         for (Node c : children(parent)) {
             if (c instanceof Element e && W.equals(e.getNamespaceURI()) && e.getLocalName().equals(local)) {
@@ -497,12 +497,12 @@ public final class TemplateFiller {
         return out;
     }
 
-    private static Element first(Element parent, String local) {
+    static Element first(Element parent, String local) {
         List<Element> k = kids(parent, local);
         return k.isEmpty() ? null : k.get(0);
     }
 
-    private static String text(Element e) {
+    static String text(Element e) {
         StringBuilder b = new StringBuilder();
         NodeList ts = e.getElementsByTagNameNS(W, "t");
         for (int i = 0; i < ts.getLength(); i++) {
@@ -517,7 +517,7 @@ public final class TemplateFiller {
         return out;
     }
 
-    private static byte[] serialize(Document xml) throws Exception {
+    static byte[] serialize(Document xml) throws Exception {
         Transformer t = TransformerFactory.newInstance().newTransformer();
         t.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
         t.setOutputProperty(OutputKeys.STANDALONE, "yes");
