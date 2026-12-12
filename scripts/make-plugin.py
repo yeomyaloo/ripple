@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPO = sys.argv[1] if len(sys.argv) > 1 else "yeomyaloo/ripple-plugin"
 OUT = ROOT / "submission" / "out" / "ripple-plugin"
-SKIP = ("Claude outputs/", "work/", "submission/", "realdata/", "ripple-web/", ".mcp.json.example", ".claude/", "skills/webapp-testing/")
+SKIP = ("Claude outputs/", "work/", "submission/", "realdata/", "ripple-web/", ".mcp.json.example", ".claude/", "skills/webapp-testing/", "bin/", ".claude-plugin/")
 VERSION = "1.0.0"
 
 

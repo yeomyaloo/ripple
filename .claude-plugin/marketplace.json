@@ -1,0 +1,15 @@
+{
+  "name": "ripple",
+  "description": "Ripple — 변경요청(CR) 영향도 분석·산출물 플러그인",
+  "owner": {
+    "name": "yeomyaloo"
+  },
+  "plugins": [
+    {
+      "name": "ripple",
+      "description": "변경요청(CR) 영향도 분석과 CR 산출물 (MCP 서버 + 스킬)",
+      "version": "0.5.0",
+      "source": "./"
+    }
+  ]
+}

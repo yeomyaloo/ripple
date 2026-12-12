@@ -41,6 +41,7 @@ public final class RippleEngine {
     public final Spec spec;
     public final Path workDir;
     private final Clock clock;
+    private final com.ripple.log.UsageLog usage;
     private ArtifactIndex index;
     private CodeGraph graph;
     private GraphQueries queries;
@@ -64,6 +65,7 @@ public final class RippleEngine {
         this.decisions = new DecisionLog(workDir);
         this.journal = new Journal(workDir);
         this.metrics = new Metrics(workDir);
+        this.usage = new com.ripple.log.UsageLog(workDir);
     }
 
     public RippleEngine(Spec spec) {
@@ -617,6 +619,16 @@ public final class RippleEngine {
 
     public DecisionLog decisions() {
         return decisions;
+    }
+
+    /** AI 사용량 기록 (work/usage.jsonl) */
+    public com.ripple.log.UsageLog usage() {
+        return usage;
+    }
+
+    /** 지금 시각 글자 — 기록용 (엔진 시계 기준) */
+    public String timestamp() {
+        return now();
     }
 
     public Metrics metrics() {

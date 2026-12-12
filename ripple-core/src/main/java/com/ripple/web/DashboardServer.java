@@ -39,8 +39,9 @@ import java.util.stream.Stream;
 public final class DashboardServer {
     private static final long MAX_UPLOAD = 5L * 1024 * 1024;
 
-    private final RippleEngine engine;
-    private final KnowledgeApi knowledge;
+    // 화면에서 프로젝트를 바꾸면 통째로 갈아 끼운다 (혼자 쓰는 로컬 도구 — 한 번에 한 프로젝트)
+    private volatile RippleEngine engine;
+    private volatile KnowledgeApi knowledge;
     private HttpServer server;
     private CandidateQuality.Result qualityCache;
 
@@ -80,6 +81,9 @@ public final class DashboardServer {
             }
             JsonNode body = switch (method + " " + path) {
                 case "GET /api/overview" -> overview();
+                case "GET /api/projects" -> projects();
+                case "POST /api/project" -> switchProject(required(q, "root"));
+                case "POST /api/project/remove" -> forgetProject(required(q, "root"));
                 case "GET /api/guide" -> guide();
                 case "GET /api/crs" -> crs();
                 case "GET /api/sessions" -> sessions(q.get("cr"));
@@ -93,11 +97,27 @@ public final class DashboardServer {
                 case "POST /api/start" -> start(required(q, "cr"));
                 case "POST /api/api-run" -> apiRun(required(q, "cr"));
                 case "POST /api/upload" -> upload(ex, q.getOrDefault("name", "upload.xlsx"));
+                case "POST /api/template" -> templateAdd(ex, required(q, "name"), q.get("type"));
+                case "GET /api/templates" -> templates();
                 case "POST /api/draft" -> draft(ex);
                 case "POST /api/review" -> review(ex, required(q, "id"));
                 case "GET /api/client-report" -> clientReport(required(q, "id"), "1".equals(q.get("detail")));
                 case "GET /api/export/xlsx" -> {
                     exportXlsx(ex, required(q, "id"), "1".equals(q.get("detail")), section(q));
+                    yield NO_BODY;
+                }
+                case "GET /api/usage" -> engine.usage().summary(engine.get(required(q, "id")).id);
+                case "GET /api/deliverables" -> deliverables(required(q, "id"));
+                case "GET /api/link" -> com.ripple.deliverable.Linkage.plan(engine, engine.get(required(q, "id")));
+                case "POST /api/link/apply" -> com.ripple.deliverable.Linkage.apply(engine, engine.get(required(q, "id")),
+                        new java.util.LinkedHashSet<>(List.of(required(q, "scope").split("\\s*,\\s*"))), nowText());
+                case "GET /api/catalog" -> com.ripple.deliverable.Catalog.build(engine, engine.get(required(q, "id")));
+                case "GET /api/export/test-result" -> {
+                    exportTestResult(ex, required(q, "id"));
+                    yield NO_BODY;
+                }
+                case "GET /api/export/deliverable" -> {
+                    exportDeliverable(ex, required(q, "id"), required(q, "type"), q.getOrDefault("format", "xlsx"));
                     yield NO_BODY;
                 }
                 case "GET /api/export/log" -> {
@@ -143,8 +163,101 @@ public final class DashboardServer {
 
     // ================================================================== 조회
 
+    // ================================================================== 프로젝트
+
+    /** 이 PC 에서 열어 본 프로젝트 폴더 목록 — 사용자 폴더의 .ripple/projects.json (프로젝트 저장소에는 아무것도 쓰지 않는다). */
+    private static Path projectsFile() {
+        return Path.of(System.getProperty("ripple.home", System.getProperty("user.home"))).resolve(".ripple").resolve("projects.json");
+    }
+
+    private static List<String> knownProjects() {
+        List<String> out = new ArrayList<>();
+        Path f = projectsFile();
+        if (Files.exists(f)) {
+            try {
+                Json.read(f).forEach(n -> out.add(n.asText()));
+            } catch (RuntimeException e) {
+                // 깨진 목록은 버리고 다시 만든다
+            }
+        }
+        return out;
+    }
+
+    private static void saveProjects(List<String> roots) throws IOException {
+        Path f = projectsFile();
+        Files.createDirectories(f.getParent());
+        Files.writeString(f, Json.pretty(Json.valueToTree(roots)), StandardCharsets.UTF_8);
+    }
+
+    private JsonNode projects() {
+        ObjectNode o = Json.obj();
+        String current = engine.spec.root.toString();
+        o.put("current", current);
+        o.put("currentName", Yaml.str(engine.spec.project, "name"));
+        ArrayNode a = o.putArray("projects");
+        List<String> roots = knownProjects();
+        if (!roots.contains(current)) {
+            roots.add(0, current);
+        }
+        for (String r : roots) {
+            ObjectNode p = a.addObject();
+            p.put("root", r);
+            p.put("current", r.equals(current));
+            Path py = Path.of(r).resolve("ripple-spec").resolve("project.yaml");
+            boolean ok = Files.isRegularFile(py);
+            p.put("ok", ok);
+            String name = null;
+            if (ok) {
+                try {
+                    name = Yaml.str(Yaml.read(py), "name");
+                } catch (RuntimeException e) {
+                    p.put("ok", false);
+                }
+            }
+            p.put("name", name == null || name.isBlank() ? Path.of(r).getFileName().toString() : name);
+        }
+        return o;
+    }
+
+    /**
+     * 다른 프로젝트 폴더로 바꾼다. 리플 설정(ripple-spec)이 있는 폴더만 된다 — 없는 폴더는 이유를 알려 주고 바꾸지 않는다.
+     * 분석·산출물·템플릿·지식 문서는 모두 그 폴더의 것이 된다.
+     */
+    private synchronized JsonNode switchProject(String rootText) throws IOException {
+        Path root = Path.of(rootText.strip().replace("\"", "")).toAbsolutePath().normalize();
+        if (!Files.isDirectory(root)) {
+            throw new IllegalArgumentException("폴더가 없습니다: " + root);
+        }
+        if (!Files.isDirectory(root.resolve("ripple-spec"))) {
+            throw new IllegalArgumentException("리플 프로젝트 폴더가 아닙니다 — " + root + " 에 ripple-spec 폴더(분석 설정)가 없습니다. "
+                    + "새 프로젝트는 설정·기준 산출물·소스 경로를 먼저 준비해야 합니다");
+        }
+        RippleEngine next = new RippleEngine(new com.ripple.spec.Spec(root));   // 설정이 잘못됐으면 여기서 이유와 함께 실패하고, 지금 프로젝트는 그대로다
+        next.index();
+        this.engine = next;
+        this.knowledge = new KnowledgeApi(next);
+        this.qualityCache = null;
+        List<String> roots = knownProjects();
+        roots.remove(next.spec.root.toString());
+        roots.add(0, next.spec.root.toString());
+        saveProjects(roots);
+        return projects();
+    }
+
+    /** 목록에서만 뺀다 — 폴더는 건드리지 않는다. 지금 열린 프로젝트는 뺄 수 없다. */
+    private synchronized JsonNode forgetProject(String rootText) throws IOException {
+        if (rootText.equals(engine.spec.root.toString())) {
+            throw new IllegalArgumentException("지금 열린 프로젝트는 목록에서 뺄 수 없습니다");
+        }
+        List<String> roots = knownProjects();
+        roots.remove(rootText);
+        saveProjects(roots);
+        return projects();
+    }
+
     private JsonNode overview() {
         ObjectNode o = Json.obj();
+        o.put("root", engine.spec.root.toString());
         o.put("specHash", engine.spec.specHash);
         o.put("root", engine.spec.root.toString());   // 채팅(MCP)이 같은 폴더의 대시보드가 이미 켜져 있는지 알아보는 데 씀
         o.put("protocolVersion", Yaml.str(engine.spec.manifest, "protocolVersion"));
@@ -554,6 +667,62 @@ public final class DashboardServer {
         engine.decisions().record(nowText(), s.id, "EXPORT", "XLSX", name, "", b.length + " bytes");
     }
 
+    /** 만들 수 있는 산출물 목록 — 종류별로 사람이 채울 칸 수를 함께 준다 (화면 버튼용). */
+    private JsonNode deliverables(String id) {
+        Session s = engine.get(id);
+        com.ripple.deliverable.Deliverables dv = new com.ripple.deliverable.Deliverables(engine.spec, engine.index(),
+                new com.ripple.deliverable.EvidenceStore(engine.workDir))
+                .designs(new com.ripple.deliverable.DesignStore(engine.workDir));
+        ObjectNode o = Json.obj();
+        ArrayNode items = o.putArray("items");
+        for (String t : dv.available(s)) {
+            com.ripple.deliverable.Doc d = dv.build(s, t);
+            ObjectNode x = items.addObject();
+            x.put("type", t);
+            x.put("name", com.ripple.deliverable.Deliverables.nameOf(t));
+            x.put("sections", d.sections.size());
+            x.put("toFill", d.countTbd());
+            x.put("afterWork", d.countAfter());
+        }
+        ArrayNode f = o.putArray("formats");
+        com.ripple.deliverable.DocRenderer.FORMATS.forEach(f::add);
+        return o;
+    }
+
+    /** 산출물 초안 한 건을 파일로 (엑셀·워드·마크다운). */
+    private void exportDeliverable(HttpExchange ex, String id, String type, String format) throws IOException {
+        Session s = engine.get(id);
+        com.ripple.deliverable.Doc d = new com.ripple.deliverable.Deliverables(engine.spec, engine.index(),
+                new com.ripple.deliverable.EvidenceStore(engine.workDir))
+                .designs(new com.ripple.deliverable.DesignStore(engine.workDir)).build(s, type);
+        // 워드는 이 프로젝트에 등록한 양식이 있으면 그 양식에 채운다
+        java.nio.file.Path tpl = "docx".equals(format) ? com.ripple.deliverable.TemplateRegistry.load(engine.spec.root).fileFor(type) : null;
+        byte[] b = tpl != null ? com.ripple.deliverable.TemplateFiller.fill(java.nio.file.Files.readAllBytes(tpl), d).docx()
+                : com.ripple.deliverable.DocRenderer.render(d, format);
+        String name = com.ripple.deliverable.Deliverables.fileName(s, type, format);
+        sendFile(ex, b, com.ripple.deliverable.DocRenderer.contentType(format), name);
+        engine.decisions().record(nowText(), s.id, "EXPORT", "DELIVERABLE", name, "", b.length + " bytes");
+    }
+
+    /** 단위·통합 테스트 결과서 — 등록한 결과서 템플릿(테스트케이스 블록)에 시험 기록을 채워 워드로. */
+    private void exportTestResult(HttpExchange ex, String id) throws IOException {
+        Session s = engine.get(id);
+        java.nio.file.Path tpl = com.ripple.deliverable.TemplateRegistry.load(engine.spec.root).fileFor(com.ripple.deliverable.Deliverables.TEST_RESULT);
+        if (tpl == null) {
+            throw new IllegalArgumentException("테스트 결과서 템플릿(워드)이 등록되어 있지 않습니다 — '새 변경 요청' 화면의 '산출물 템플릿'에 올려 주세요");
+        }
+        java.nio.file.Path run = com.ripple.deliverable.Catalog.kitDir(engine, s).resolve("run");
+        com.ripple.deliverable.TestRunFiller.Result r = com.ripple.deliverable.TestRunFiller.fill(java.nio.file.Files.readAllBytes(tpl), s,
+                com.ripple.util.Yaml.str(engine.spec.project, "name"), run, com.ripple.deliverable.TestScript.ids(s));
+        if (!r.ok()) {
+            engine.decisions().record(nowText(), s.id, "EVIDENCE", "REJECT", r.errors().size() + "건 거부", run.toString(), String.join(" / ", r.errors()));
+            throw new IllegalArgumentException("시험 기록을 받지 않았습니다 — " + String.join(" / ", r.errors()));
+        }
+        String name = s.crId + "_단위통합테스트결과서.docx";
+        sendFile(ex, r.docx(), com.ripple.deliverable.DocRenderer.contentType("docx"), name);
+        engine.decisions().record(nowText(), s.id, "EXPORT", "TEMPLATE", name, tpl.getFileName().toString(), r.report().get(0));
+    }
+
     /** 이 CR 의 처리 기록(결정 기록)을 엑셀로. */
     private void exportLog(HttpExchange ex, String id) throws IOException {
         Session s = engine.get(id);
@@ -628,10 +797,102 @@ public final class DashboardServer {
         return run;
     }
 
+    /** 이 프로젝트에 등록한 산출물 템플릿. */
+    private JsonNode templates() {
+        ObjectNode o = Json.obj();
+        com.fasterxml.jackson.databind.node.ArrayNode a = o.putArray("templates");
+        com.ripple.deliverable.TemplateRegistry.load(engine.spec.root).entries().forEach((t, f) -> {
+            ObjectNode e = a.addObject();
+            e.put("type", t);
+            e.put("typeName", com.ripple.deliverable.Deliverables.nameOf(t));
+            e.put("file", f);
+        });
+        com.fasterxml.jackson.databind.node.ArrayNode types = o.putArray("types");
+        List<String> all = new ArrayList<>(com.ripple.deliverable.Deliverables.TYPES.keySet());
+        all.add(com.ripple.deliverable.Deliverables.TEST_RESULT);
+        all.forEach(t -> types.addObject().put("type", t).put("typeName", com.ripple.deliverable.Deliverables.nameOf(t)));
+        return o;
+    }
+
+    /**
+     * 산출물 템플릿 올리기 — 워드·엑셀. 어느 산출물 것인지 맞춰 보고, 뚜렷하면 등록한다 (아니면 후보만 돌려준다).
+     * 워드는 그 파일에 직접 채우고, 엑셀은 구역·열 구성만 따른다.
+     */
+    private JsonNode templateAdd(HttpExchange ex, String name, String type) throws IOException {
+        String safe = Path.of(name).getFileName().toString().replaceAll("[\\\\/:*?\"<>|]", "_");
+        String lower = safe.toLowerCase();
+        if (!lower.endsWith(".docx") && !lower.endsWith(".xlsx")) {
+            throw new IllegalArgumentException("워드(.docx) 또는 엑셀(.xlsx) 파일만 올릴 수 있습니다"
+                    + (lower.endsWith(".doc") || lower.endsWith(".xls") ? " — 옛 형식(.doc·.xls)은 새 형식으로 저장해 올려 주세요" : ""));
+        }
+        byte[] data = readBody(ex, MAX_UPLOAD);
+        com.ripple.ingest.Extracted x = com.ripple.ingest.DocParser.parse(safe, data);
+        if (!x.status.usable()) {
+            throw new IllegalArgumentException("템플릿 파일을 읽지 못했습니다 — " + x.status.label + (x.statusDetail == null ? "" : ": " + x.statusDetail));
+        }
+        com.ripple.deliverable.Deliverables dv = new com.ripple.deliverable.Deliverables(engine.spec, engine.index());
+        List<com.ripple.deliverable.TemplateRegistry.Guess> gs = com.ripple.deliverable.TemplateRegistry.guess(safe, x, dv);
+        ObjectNode o = Json.obj();
+        o.put("name", safe);
+        o.put("kind", lower.endsWith(".docx") ? "docx" : "xlsx");
+        com.fasterxml.jackson.databind.node.ArrayNode cands = o.putArray("candidates");
+        gs.forEach(g -> cands.addObject().put("type", g.type()).put("typeName", com.ripple.deliverable.Deliverables.nameOf(g.type()))
+                .put("nameMatch", g.nameMatch()).put("sections", g.sections()).put("tables", g.tables()));
+        if (type == null || type.isBlank()) {
+            if (!com.ripple.deliverable.TemplateRegistry.confident(gs)) {
+                o.put("registered", false);
+                o.put("note", "어느 산출물의 템플릿인지 뚜렷하지 않습니다 — 아래에서 골라 주세요");
+                return o;
+            }
+            type = gs.get(0).type();
+        }
+        List<com.ripple.deliverable.TemplateReader.Block> outline = com.ripple.deliverable.TemplateReader.outline(x);
+        boolean capture = com.ripple.deliverable.TemplateReader.wantsCapture(outline);
+        Path dir = engine.workDir.resolve("uploads");
+        Files.createDirectories(dir);
+        Path tmp = dir.resolve(System.currentTimeMillis() + "-" + safe);
+        Files.write(tmp, data);
+        List<String> fills = new ArrayList<>();
+        List<String> untouched = new ArrayList<>();
+        String how;
+        if (lower.endsWith(".docx")) {
+            com.ripple.deliverable.TemplateRegistry.register(engine.spec.root, type, tmp, safe, capture, null);
+            boolean blocks = outline.stream().anyMatch(b -> b.heading() != null && b.heading().strip().matches("^TC-[A-Za-z]+-\\d+.*"));
+            // 블록 템플릿은 STEP 마다 캡처 자리가 있다 — 이 프로젝트는 캡처를 요구한다
+            if (blocks && !capture) {
+                capture = true;
+                com.ripple.deliverable.TemplateRegistry.register(engine.spec.root, type, tmp, safe, true, null);
+            }
+            if (blocks) {
+                how = "테스트케이스 블록 템플릿입니다 — 화면 시험 기록과 함께 채웁니다 (ripple test-kit → 시험 → ripple fill --run). 블록과 STEP 을 시험 수만큼 복사합니다";
+            } else {
+                com.ripple.deliverable.TemplateFiller.Report rep = com.ripple.deliverable.TemplateFiller.fill(data, dv.skeleton(type)).report();
+                rep.tables.forEach(t -> fills.add(t.replaceAll(" \\(\\d+행\\)$", "")));
+                untouched.addAll(rep.untouched);
+                untouched.addAll(rep.unmappedColumns);
+                how = "이 산출물을 워드로 받으면 이 템플릿에 채워 나옵니다 (표지·결재란·모양 그대로)";
+            }
+        } else {
+            String yaml = com.ripple.deliverable.TemplateReader.suggest(safe, outline, dv.skeleton(type));
+            com.ripple.deliverable.TemplateRegistry.register(engine.spec.root, type, tmp, safe, capture, yaml);
+            yaml.lines().filter(l -> l.strip().startsWith("- {key:") && l.contains("# 리플")).forEach(l -> fills.add(l.strip().replaceAll("^- \\{key: [^,}]+, title: \"(.*)\"\\}\\s*# 리플 '(.*)'$", "구역 \"$1\" ← $2")));
+            how = "엑셀 템플릿은 구역·열 구성(순서·제목)만 따릅니다. 파일 모양 그대로 채우는 것은 워드 템플릿만 됩니다";
+        }
+        Files.deleteIfExists(tmp);
+        o.put("registered", true);
+        o.put("type", type);
+        o.put("typeName", com.ripple.deliverable.Deliverables.nameOf(type));
+        o.put("capture", capture);
+        o.put("note", how);
+        o.set("fills", Json.valueToTree(fills));
+        o.set("untouched", Json.valueToTree(untouched));
+        return o;
+    }
+
     private JsonNode upload(HttpExchange ex, String name) throws IOException {
         String safe = Path.of(name).getFileName().toString().replaceAll("[^A-Za-z0-9가-힣._-]", "_");
         if (!safe.toLowerCase().endsWith(".xlsx") && !safe.toLowerCase().endsWith(".json")) {
-            throw new IllegalArgumentException("xlsx 또는 json 파일만 올릴 수 있습니다");
+            throw new IllegalArgumentException("요청서는 xlsx(요청서 양식) 또는 json 파일만 올릴 수 있습니다 — 산출물 템플릿(워드·엑셀)은 위 '산출물 템플릿' 칸에 올려 주세요");
         }
         byte[] data;
         try (InputStream in = ex.getRequestBody()) {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  api, KIND_KEY, KIND_LABEL, SCHEDULE_LABEL, SCOPE_LABEL, dateRange, md, type DocContext, type Impact, type InfraInfo, type KnowledgeRef, type Level, type Precedents,
+  api, type CatalogItem, type LinkResult, KIND_KEY, KIND_LABEL, SCHEDULE_LABEL, SCOPE_LABEL, dateRange, md, type DocContext, type Impact, type InfraInfo, type KnowledgeRef, type Level, type Precedents,
   type Schedule, type Scope, type Session, type Tradeoff,
 } from '../api';
 import { ErrorNote, LevelBadge, Loading, Markdown, ScopeBadge, fmtMd, short, useAsync, usePoll } from '../components/ui';
@@ -15,7 +15,7 @@ const LEVEL_TEXT: Record<string, [string, string]> = {
   NEW: ['새로 만듦', '지금은 없고 새로 만들어야 하는 것'],
 };
 
-const TABS = ['요약', '고칠 곳', '비용·일정', '검토·승인', '기록'] as const;
+const TABS = ['요약', '고칠 곳', '비용·일정', '산출물', '테스트', '검토·승인', '기록'] as const;
 type Tab = (typeof TABS)[number];
 
 export function SessionPage({ id }: { id: string }) {
@@ -66,10 +66,12 @@ export function SessionPage({ id }: { id: string }) {
         <div className="tabs" role="tablist">
           {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}
         </div>
-        {done && tab !== '검토·승인' && <TabExport id={d.id} tab={tab} />}
+        {done && tab !== '검토·승인' && tab !== '산출물' && tab !== '테스트' && <TabExport id={d.id} tab={tab} />}
       </div>
 
       {tab === '요약' && <SummaryTab d={d} />}
+      {tab === '산출물' && <CatalogTab id={d.id} go={go} />}
+      {tab === '테스트' && <TestTab id={d.id} />}
       {tab === '고칠 곳' && <ImpactTab d={d} />}
       {tab === '비용·일정' && <CostTab d={d} />}
       {tab === '검토·승인' && <ReviewTab d={d} onSaved={() => setVer((v) => v + 1)} />}
@@ -270,7 +272,7 @@ function RecordTab({ d }: { d: Session }) {
   );
 }
 
-const TAB_SECTION: Record<Tab, string> = { '요약': 'all', '고칠 곳': 'impact', '비용·일정': 'risk', '검토·승인': 'all', '기록': 'log' };
+const TAB_SECTION: Record<Tab, string> = { '요약': 'all', '고칠 곳': 'impact', '비용·일정': 'risk', '산출물': 'all', '테스트': 'all', '검토·승인': 'all', '기록': 'log' };
 
 /** 탭별 내려받기 — 지금 보고 있는 탭 내용만 PDF·엑셀로 (맨 위에 CR 정보·상태·핵심 지표는 항상 포함). */
 function TabExport({ id, tab }: { id: string; tab: Tab }) {
@@ -296,6 +298,316 @@ function TabExport({ id, tab }: { id: string; tab: Tab }) {
       {section !== 'log' && <button className="btn xs" onClick={() => run('pdf')} disabled={!!busy}>{busy === 'pdf' ? <span className="spin" /> : null}PDF</button>}
       <button className="btn xs" onClick={() => run('xlsx')} disabled={!!busy}>{busy === 'xlsx' ? <span className="spin" /> : null}엑셀</button>
       {err && <span className="ng small">{err}</span>}
+    </div>
+  );
+}
+
+const FORMAT_LABEL: Record<string, string> = { xlsx: '엑셀', docx: '워드', md: '마크다운' };
+
+const STATE_LABEL: Record<CatalogItem['state'], string> = { ready: '내려받기', input: '더 필요', view: '화면에 있음', none: '아직 못 만듦', human: '사람이 작성' };
+const STATE_CLASS: Record<CatalogItem['state'], string> = { ready: 'ev-L3', input: 'ev-L2', view: '', none: 'ev-L1', human: '' };
+
+/** 산출물 — CR 하나를 처리할 때 나오는 산출물을 단계별로. 리플이 만드는 것, 더 필요한 것, 못 만드는 것을 그대로 보여 준다. */
+function CatalogTab({ id, go }: { id: string; go: (t: Tab) => void }) {
+  const { data, error, loading } = useAsync(() => api.catalog(id), [id]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const run = async (type: string, format: string) => {
+    setBusy(type + format);
+    setErr(null);
+    try {
+      await downloadFile(api.deliverableUrl(id, type, format));
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  if (loading && !data) return <Loading />;
+  if (error) return <ErrorNote error={error} />;
+  if (!data) return null;
+  const all = data.stages.flatMap((s) => s.items);
+  const n = (st: CatalogItem['state']) => all.filter((x) => x.state === st).length;
+  const open = (link: NonNullable<CatalogItem['link']>) => {
+    if (link === 'report') window.location.hash = `#/report/${encodeURIComponent(id)}/summary`;
+    else go(link === 'cost' ? '비용·일정' : link === 'tests' ? '테스트' : '요약');
+  };
+  return (
+    <>
+    <LinkCard id={id} />
+    <div className="card" data-testid="catalog">
+      <h2>산출물</h2>
+      <p className="sub">
+        변경요청 하나를 처리할 때 나오는 산출물 {all.length}종입니다. 지금 받을 수 있는 것 {n('ready') + n('view')} · 더 필요한 것 {n('input')} · 아직 못 만드는 것 {n('none')} · 사람이 작성하는 것 {n('human')}.
+        {' '}분석으로 알 수 없는 칸은 [확인 필요]로 남깁니다. 템플릿은 <a href="#/intake">새 변경 요청</a> 화면에서 올립니다.
+      </p>
+      <div className="tbl-wrap">
+        <table className="fix">
+          <thead><tr><th style={{ width: 90 }}>단계</th><th>산출물</th><th style={{ width: 110 }}>상태</th><th>비고</th><th style={{ width: 210, textAlign: 'right' }}>받기</th></tr></thead>
+          <tbody>
+            {data.stages.map((s) => s.items.map((it, i) => (
+              <tr key={s.stage + it.name}>
+                {i === 0 && <td rowSpan={s.items.length} style={{ verticalAlign: 'top' }}><b>{s.stage}</b></td>}
+                <td>{it.name}</td>
+                <td><span className={`badge ${STATE_CLASS[it.state]}`}>{STATE_LABEL[it.state]}</span></td>
+                <td className="muted small">{it.note}{it.template ? ` · 템플릿: ${it.template.replace(/^templates\//, '')}` : ''}</td>
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  {it.state === 'ready' && it.type && data.formats.map((f) => (
+                    <button key={f} className="btn xs" style={{ marginLeft: 6 }} onClick={() => run(it.type!, f)} disabled={!!busy}>
+                      {busy === it.type + f ? <span className="spin" /> : null}{FORMAT_LABEL[f] ?? f}
+                    </button>
+                  ))}
+                  {it.link && (it.state === 'ready' || it.state === 'view' || it.link === 'tests') && (
+                    <button className="btn xs" onClick={() => open(it.link!)}>{it.link === 'tests' ? '테스트 탭' : '보기'}</button>
+                  )}
+                </td>
+              </tr>
+            )))}
+          </tbody>
+        </table>
+      </div>
+      {err && <p className="ng small">{err}</p>}
+    </div>
+    </>
+  );
+}
+
+const LINK_STATE: Record<string, [string, string]> = {
+  changed: ['바뀜', 'ev-L2'], same: ['그대로', ''], carry: ['이어받음', 'ev-L3'], redo: ['다시 해야 함', 'ev-L1'], drop: ['빠짐', ''],
+};
+
+/** 연계 갱신 — 요구사항이 바뀌어 다시 분석했을 때, 이전 분석으로 만든 산출물을 범위를 골라 새 분석에 맞춘다. */
+function LinkCard({ id }: { id: string }) {
+  const [ver, setVer] = useState(0);
+  const { data } = useAsync(() => api.link(id), [id, ver]);
+  const [pick, setPick] = useState<Record<string, boolean>>({ docs: true, design: true, tests: true });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [res, setRes] = useState<LinkResult | null>(null);
+  if (!data || !data.hasPrevious || !data.scopes || !data.changes) return null;
+  const ch = data.changes;
+  const chosen = data.scopes.filter((s) => pick[s.key]).map((s) => s.key);
+  const run = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      setRes(await api.linkApply(id, chosen));
+      setVer((v) => v + 1);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="card" style={{ marginBottom: 16 }} data-testid="link">
+      <h2>연계 갱신 — 이전 분석의 산출물 맞추기</h2>
+      <p className="sub">
+        이 변경요청은 다시 분석한 것입니다 (이전 분석 <span className="mono">{data.previousId}</span>).
+        {' '}{ch.any
+          ? `달라진 것: ${ch.request.length ? `요청(${ch.request.join('·')}) · ` : ''}고칠 곳 추가 ${ch.added.length} · 빠짐 ${ch.removed.length} · 내용 바뀜 ${ch.changed.length}`
+          : '분석 내용은 이전과 같습니다.'}
+        {' '}갱신할 범위를 고르세요. 고르지 않은 범위는 건드리지 않습니다.
+      </p>
+      {data.scopes.map((s) => (
+        <div key={s.key} style={{ margin: '10px 0' }}>
+          <label className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
+            <input type="checkbox" checked={!!pick[s.key]} onChange={(e) => setPick({ ...pick, [s.key]: e.target.checked })} />
+            <span><b>{s.name}</b><br /><span className="muted small">{s.will}</span></span>
+          </label>
+          {!!s.items.length && (
+            <ul className="small" style={{ margin: '6px 0 0 26px', paddingLeft: 0, listStyle: 'none' }}>
+              {s.items.map((it) => (
+                <li key={it.name} style={{ margin: '2px 0' }}>
+                  <span className={`badge ${LINK_STATE[it.state]?.[1] ?? ''}`}>{LINK_STATE[it.state]?.[0] ?? it.state}</span>{' '}
+                  <span className="mono">{it.name}</span> <span className="muted">— {it.note}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+      {!!data.baseline?.length && (
+        <div className="note" style={{ marginTop: 8 }}>
+          {data.baselineNote}
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{data.baseline.map((b) => <li key={b.name}>{b.name}: <span className="mono small">{b.ids}</span></li>)}</ul>
+        </div>
+      )}
+      <div className="row" style={{ marginTop: 12 }}>
+        <button className="btn primary" disabled={busy || !chosen.length} onClick={run}>
+          {busy ? <span className="spin" /> : null}고른 범위 갱신 ({chosen.length})
+        </button>
+      </div>
+      {err && <p className="ng small">{err}</p>}
+      {res && (
+        <div className="note okn" style={{ marginTop: 10 }}>
+          갱신했습니다
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+            {res.done.map((d) => (
+              <li key={d.scope}>{d.summary}
+                {!!d.errors?.length && <ul>{d.errors.map((x) => <li key={x} className="ng">{x}</li>)}</ul>}
+                {!!d.skipped?.length && <ul>{d.skipped.map((x) => <li key={x} className="muted">이어받지 않음: {x}</li>)}</ul>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const VERDICT_LABEL: Record<string, string> = { PASS: '성공', FAIL: '실패', HOLD: '보류' };
+
+/** 테스트 — 변경요청 분석과는 별개의 일. 구현이 끝난 뒤 실제 화면에서 시험하고 그 증적으로 결과서를 만든다. */
+function TestTab({ id }: { id: string }) {
+  const { data, error, loading } = useAsync(() => api.catalog(id), [id]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  if (loading && !data) return <Loading />;
+  if (error) return <ErrorNote error={error} />;
+  if (!data) return null;
+  const t = data.test;
+  const covered = t.items.filter((x) => x.covered).length;
+  const pass = t.cases.filter((c) => c.verdict === 'PASS').length;
+  const download = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await downloadFile(api.testResultUrl(id));
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div data-testid="tests">
+      <div className="card">
+        <h2>단위·통합 테스트</h2>
+        <p className="sub">
+          분석이 "무엇을 고칠지"라면 테스트는 "고친 것이 맞게 동작하는지"입니다. 구현이 끝나 앱이 떠 있어야 하고, 실제 화면에서 시험해 STEP 마다 실행 화면·요청·응답을 캡처합니다.
+          리플은 시험을 하지 않습니다 — 시험 항목을 정하고, 기록을 검사하고, 결과서 템플릿에 채웁니다.
+        </p>
+        {t.note && <div className="note">{t.note}</div>}
+        {!t.note && (
+          <dl className="kv">
+            <dt>시험 항목</dt><dd>{t.items.length}건 중 {covered}건 확인{t.items.length > covered ? ` · ${t.items.length - covered}건은 화면 시험으로 확인하지 않음` : ''}</dd>
+            <dt>시험 기록</dt><dd>{t.cases.length ? `테스트케이스 ${t.cases.length}건 · 성공 ${pass} · 실패·보류 ${t.cases.length - pass}` : '아직 없습니다'}</dd>
+            <dt>결과서 템플릿</dt><dd className={t.template ? '' : 'muted'}>{t.template || '등록되지 않음 — 새 변경 요청 화면의 산출물 템플릿에 올려 주세요'}</dd>
+            <dt>시험 폴더</dt><dd className="mono small">{t.kitDir}</dd>
+          </dl>
+        )}
+        {!!t.errors.length && (
+          <div className="note err" style={{ marginTop: 10 }}>
+            시험 기록이 검사에 걸렸습니다 — 고치기 전에는 결과서를 만들지 않습니다
+            <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{t.errors.map((x) => <li key={x}>{x}</li>)}</ul>
+          </div>
+        )}
+        {!t.note && (
+          <div className="row" style={{ marginTop: 14 }}>
+            <button className="btn primary" disabled={!t.canExport || busy} onClick={download}
+              title={t.canExport ? '' : '시험 기록과 결과서 템플릿(워드)이 있어야 합니다'}>
+              {busy ? <span className="spin" /> : null}테스트 결과서 받기 (워드)
+            </button>
+          </div>
+        )}
+        {err && <p className="ng small">{err}</p>}
+      </div>
+
+      {!t.note && !t.cases.length && t.prompt && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <h2>시험 시키기</h2>
+          <p className="sub">AI 도구(Claude Code 등)에 리플 산출물 스킬을 넣고 아래 문구를 붙여넣으세요. 앱 주소는 실제 주소로 바꿉니다.</p>
+          <CopyBox label="AI 에 붙여넣기" text={t.prompt} />
+        </div>
+      )}
+
+      {!!t.cases.length && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <h2>시험 기록</h2>
+          <div className="tbl-wrap">
+            <table>
+              <thead><tr><th>TC ID</th><th>구분</th><th>테스트명</th><th className="num">STEP</th><th>결과</th><th>확인한 시험 항목</th><th>수행</th></tr></thead>
+              <tbody>
+                {t.cases.map((c) => (
+                  <tr key={c.id}>
+                    <td className="mono">{c.id}</td><td>{c.kind}</td><td>{c.name}</td><td className="num">{c.steps}</td>
+                    <td><span className={`badge ${c.verdict === 'PASS' ? 'ev-L3' : 'ev-L1'}`}>{VERDICT_LABEL[c.verdict] ?? c.verdict}</span></td>
+                    <td className="mono small">{c.covers.join(', ')}</td><td className="muted small">{c.at}{c.by ? ` · ${c.by}` : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {!!t.items.length && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <h2>시험 항목</h2>
+          <p className="sub">분석에서 나온 시험 항목입니다. 화면이 없는 항목(프로그램 내부·기존 자동 테스트)은 화면 시험으로 확인되지 않으며, 결과서의 제외 범위에 번호가 남습니다.</p>
+          <div className="tbl-wrap">
+            <table>
+              <thead><tr><th style={{ width: 80 }}>번호</th><th>내용</th><th style={{ width: 110 }}>화면 시험</th></tr></thead>
+              <tbody>
+                {t.items.map((x) => (
+                  <tr key={x.id}><td className="mono">{x.id}</td><td className="small">{x.desc}</td>
+                    <td>{x.covered ? <span className="badge ev-L3">확인함</span> : <span className="muted small">확인 안 함</span>}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** (쓰지 않음) 예전 '요약' 탭의 산출물 초안 카드 — 산출물 탭으로 옮겼다. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function DeliverableCard({ id }: { id: string }) {
+  const { data, error, loading } = useAsync(() => api.deliverables(id), [id]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const run = async (type: string, format: string) => {
+    setBusy(type + format);
+    setErr(null);
+    try {
+      await downloadFile(api.deliverableUrl(id, type, format));
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="card deliverables" style={{ marginTop: 16 }}>
+      <h2>산출물 초안</h2>
+      <p className="sub">이 분석 결과를 그대로 옮겨 적은 초안입니다. 분석으로 알 수 없는 칸은 [확인 필요]로 남기니 담당자가 채워 주세요.</p>
+      {loading && <Loading />}
+      {error && <ErrorNote error={error} />}
+      {data && (
+        <div className="tbl-wrap">
+          <table className="fix">
+            <tbody>
+              {data.items.map((it) => (
+                <tr key={it.type}>
+                  <td><b>{it.name}</b></td>
+                  <td className="muted small">채울 칸 {it.toFill}{it.afterWork > 0 ? ` · 작업 뒤 적을 칸 ${it.afterWork}` : ''}</td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    {data.formats.map((f) => (
+                      <button key={f} className="btn xs" style={{ marginLeft: 6 }} onClick={() => run(it.type, f)} disabled={!!busy}>
+                        {busy === it.type + f ? <span className="spin" /> : null}{FORMAT_LABEL[f] ?? f}
+                      </button>
+                    ))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {err && <p className="ng small">{err}</p>}
     </div>
   );
 }
