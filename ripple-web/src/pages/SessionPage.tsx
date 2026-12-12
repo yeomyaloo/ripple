@@ -63,6 +63,7 @@ export function SessionPage({ id }: { id: string }) {
       </div>
 
       {tab === '요약' && <SummaryTab d={d} />}
+      {done && tab === '요약' && <DeliverableCard id={d.id} />}
       {tab === '고칠 곳' && <ImpactTab d={d} />}
       {tab === '비용·일정' && <CostTab d={d} />}
       {tab === '검토·승인' && <ReviewTab d={d} onSaved={() => setVer((v) => v + 1)} />}
@@ -289,6 +290,56 @@ function TabExport({ id, tab }: { id: string; tab: Tab }) {
       {section !== 'log' && <button className="btn xs" onClick={() => run('pdf')} disabled={!!busy}>{busy === 'pdf' ? <span className="spin" /> : null}PDF</button>}
       <button className="btn xs" onClick={() => run('xlsx')} disabled={!!busy}>{busy === 'xlsx' ? <span className="spin" /> : null}엑셀</button>
       {err && <span className="ng small">{err}</span>}
+    </div>
+  );
+}
+
+const FORMAT_LABEL: Record<string, string> = { xlsx: '엑셀', docx: '워드', md: '마크다운' };
+
+/** 산출물 초안 — 분석 결과를 요구사항 정의서·전환계획서·테스트 시나리오 양식으로 옮겨 내려받는다. */
+function DeliverableCard({ id }: { id: string }) {
+  const { data, error, loading } = useAsync(() => api.deliverables(id), [id]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const run = async (type: string, format: string) => {
+    setBusy(type + format);
+    setErr(null);
+    try {
+      await downloadFile(api.deliverableUrl(id, type, format));
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="card deliverables" style={{ marginTop: 16 }}>
+      <h2>산출물 초안</h2>
+      <p className="sub">이 분석 결과를 그대로 옮겨 적은 초안입니다. 분석으로 알 수 없는 칸은 [확인 필요]로 남기니 담당자가 채워 주세요.</p>
+      {loading && <Loading />}
+      {error && <ErrorNote error={error} />}
+      {data && (
+        <div className="tbl-wrap">
+          <table className="fix">
+            <tbody>
+              {data.items.map((it) => (
+                <tr key={it.type}>
+                  <td><b>{it.name}</b></td>
+                  <td className="muted small">채울 칸 {it.toFill}{it.afterWork > 0 ? ` · 작업 뒤 적을 칸 ${it.afterWork}` : ''}</td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    {data.formats.map((f) => (
+                      <button key={f} className="btn xs" style={{ marginLeft: 6 }} onClick={() => run(it.type, f)} disabled={!!busy}>
+                        {busy === it.type + f ? <span className="spin" /> : null}{FORMAT_LABEL[f] ?? f}
+                      </button>
+                    ))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {err && <p className="ng small">{err}</p>}
     </div>
   );
 }

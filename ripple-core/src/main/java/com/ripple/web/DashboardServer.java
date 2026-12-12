@@ -99,6 +99,11 @@ public final class DashboardServer {
                     exportXlsx(ex, required(q, "id"), "1".equals(q.get("detail")), section(q));
                     yield NO_BODY;
                 }
+                case "GET /api/deliverables" -> deliverables(required(q, "id"));
+                case "GET /api/export/deliverable" -> {
+                    exportDeliverable(ex, required(q, "id"), required(q, "type"), q.getOrDefault("format", "xlsx"));
+                    yield NO_BODY;
+                }
                 case "GET /api/export/log" -> {
                     exportLog(ex, required(q, "id"));
                     yield NO_BODY;
@@ -550,6 +555,36 @@ public final class DashboardServer {
         String name = fileName(s, detail, "xlsx", section);
         sendFile(ex, b, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
         engine.decisions().record(nowText(), s.id, "EXPORT", "XLSX", name, "", b.length + " bytes");
+    }
+
+    /** 만들 수 있는 산출물 목록 — 종류별로 사람이 채울 칸 수를 함께 준다 (화면 버튼용). */
+    private JsonNode deliverables(String id) {
+        Session s = engine.get(id);
+        com.ripple.deliverable.Deliverables dv = new com.ripple.deliverable.Deliverables(engine.spec, engine.index());
+        ObjectNode o = Json.obj();
+        ArrayNode items = o.putArray("items");
+        for (Map.Entry<String, String> t : com.ripple.deliverable.Deliverables.TYPES.entrySet()) {
+            com.ripple.deliverable.Doc d = dv.build(s, t.getKey());
+            ObjectNode x = items.addObject();
+            x.put("type", t.getKey());
+            x.put("name", t.getValue());
+            x.put("sections", d.sections.size());
+            x.put("toFill", d.countTbd());
+            x.put("afterWork", d.countAfter());
+        }
+        ArrayNode f = o.putArray("formats");
+        com.ripple.deliverable.DocRenderer.FORMATS.forEach(f::add);
+        return o;
+    }
+
+    /** 산출물 초안 한 건을 파일로 (엑셀·워드·마크다운). */
+    private void exportDeliverable(HttpExchange ex, String id, String type, String format) throws IOException {
+        Session s = engine.get(id);
+        com.ripple.deliverable.Doc d = new com.ripple.deliverable.Deliverables(engine.spec, engine.index()).build(s, type);
+        byte[] b = com.ripple.deliverable.DocRenderer.render(d, format);
+        String name = com.ripple.deliverable.Deliverables.fileName(s, type, format);
+        sendFile(ex, b, com.ripple.deliverable.DocRenderer.contentType(format), name);
+        engine.decisions().record(nowText(), s.id, "EXPORT", "DELIVERABLE", name, "", b.length + " bytes");
     }
 
     /** 이 CR 의 처리 기록(결정 기록)을 엑셀로. */

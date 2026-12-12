@@ -113,6 +113,7 @@ public final class Main {
                 boolean ok = ingest(engine, args);
                 System.exit(ok ? 0 : 1);
             }
+            case "deliverable" -> deliverable(engine, args);
             case "export-skill" -> System.out.println("생성: " + SkillExporter.write(spec) + " (spec " + spec.specHash + ")");
             case "mcp" -> {
                 System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8));
@@ -243,6 +244,41 @@ public final class Main {
         return ok;
     }
 
+    /** 산출물 초안 만들기 — 분석이 끝난 세션에서 요구사항 정의서·전환계획서·테스트 시나리오를 파일로. */
+    private static void deliverable(RippleEngine engine, List<String> args) throws Exception {
+        String type = option(args, "--type");
+        String format = option(args, "--format");
+        String out = option(args, "--out");
+        boolean layout = args.remove("--layout");
+        if (args.isEmpty()) {
+            throw new IllegalArgumentException("사용법: ripple deliverable <분석 번호> [--type requirements|cutover|test|all] "
+                    + "[--format xlsx|docx|md|all] [--out 폴더] [--layout]");
+        }
+        Session s = engine.get(args.get(0));
+        com.ripple.deliverable.Deliverables dv = new com.ripple.deliverable.Deliverables(engine.spec, engine.index());
+        List<String> types = type == null || "all".equals(type) ? new ArrayList<>(com.ripple.deliverable.Deliverables.TYPES.keySet()) : List.of(type);
+        List<String> formats = format == null ? List.of("xlsx") : "all".equals(format) ? com.ripple.deliverable.DocRenderer.FORMATS : List.of(format);
+        Path dir = out == null ? engine.workDir.resolve("deliverables") : Path.of(out);
+        for (String t : types) {
+            com.ripple.deliverable.Doc d = dv.build(s, t);
+            if (layout) {
+                // 양식을 바꿀 때 베껴 쓸 설정 — 저장소 최상위 deliverables.yaml 에 붙여 넣고 고친다
+                System.out.println(com.ripple.deliverable.Layout.describe(d));
+                continue;
+            }
+            for (String f : formats) {
+                Path p = dir.resolve(com.ripple.deliverable.Deliverables.fileName(s, t, f));
+                Files.createDirectories(dir);
+                byte[] b = com.ripple.deliverable.DocRenderer.render(d, f);
+                Files.write(p, b);
+                engine.decisions().record(java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' '), s.id, "EXPORT", "DELIVERABLE", p.getFileName().toString(), "",
+                        b.length + " bytes");
+                System.out.printf("%s  사람이 채울 칸 %d · 작업 뒤 적을 칸 %d  → %s%n", com.ripple.deliverable.Deliverables.TYPES.get(t), d.countTbd(),
+                        d.countAfter(), p);
+            }
+        }
+    }
+
     private static String option(List<String> args, String name) {
         int i = args.indexOf(name);
         if (i >= 0 && i + 1 < args.size()) {
@@ -278,6 +314,7 @@ public final class Main {
                   candidates CR-001    정답 INTENT 로 그래프 영향 후보 출력(필수 후보 *)
                   knowledge [search "질의" | similar CR-001 | approve DOC-…]  지식 문서(RAG) 색인 확인·검색·승인
                   ingest <파일|폴더>   PDF·워드·엑셀·파워포인트·한글(hwpx)·CSV 를 지식 문서로 [--type doc] [--approve]
+                  deliverable <분석 번호>  산출물 초안(요구사항 정의서·전환계획서·테스트 시나리오) [--type all] [--format xlsx|docx|md|all] [--out 폴더]
                   export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성
                   manifest [--write]   스펙 매니페스트 지문 확인/갱신
                   dashboard [--port N] 대시보드 웹 화면 (기본 http://127.0.0.1:8787)

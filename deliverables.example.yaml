@@ -1,0 +1,190 @@
+# 산출물 양식 설정 예시 — 이 파일을 deliverables.yaml 로 복사해 고치면 적용됩니다 (없으면 아래 기본 양식 그대로).
+# 바꿀 수 있는 것: 문서 제목, 구역의 순서·제목·포함 여부, 표의 열 순서·머리글·포함 여부. 내용은 바뀌지 않습니다.
+#  - sections: 적은 순서대로 나오고, 적지 않은 구역은 빠집니다. 통째로 지우면 기본 순서 그대로입니다.
+#  - columns: 표 이름 아래에 적은 열만, 적은 순서대로 나옵니다. 적지 않은 표는 기본 그대로입니다.
+#  - 없는 구역·열 이름을 적으면 가능한 이름과 함께 오류로 알려 줍니다.
+# 이 목록은 `ripple deliverable <분석 번호> --layout` 으로 다시 뽑을 수 있습니다.
+
+requirements:
+  title: "CR 요구사항 정의서"
+  sections:
+    - {key: overview, title: "1. 변경 요청 개요"}
+    - {key: changes, title: "2. 요구사항 변경 내역"}
+    - {key: basis, title: "3. 판정 근거"}
+    - {key: questions, title: "4. 확인 요청 사항"}
+    - {key: linked, title: "5. 함께 고칠 산출물"}
+  columns:
+    request:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    decision:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    changes:
+      - {key: seq, label: "번호"}
+      - {key: reqId, label: "요구사항 ID"}
+      - {key: reqName, label: "요구사항명"}
+      - {key: kind, label: "구분"}
+      - {key: current, label: "현행 (기준선 원문)"}
+      - {key: request, label: "변경 요청 요지"}
+      - {key: after, label: "변경 후 요구사항"}
+      - {key: note, label: "비고"}
+    quotes:
+      - {key: reqId, label: "요구사항 ID"}
+      - {key: quote, label: "인용 원문"}
+      - {key: match, label: "원문 대조"}
+    knowledge:
+      - {key: doc, label: "문서"}
+      - {key: quote, label: "인용 원문"}
+      - {key: use, label: "쓰임"}
+      - {key: evidence, label: "출처"}
+    questions:
+      - {key: seq, label: "번호"}
+      - {key: question, label: "확인할 내용"}
+      - {key: answer, label: "답변"}
+    screens:
+      - {key: id, label: "화면 ID"}
+      - {key: name, label: "화면명"}
+    tcs:
+      - {key: id, label: "TC ID"}
+      - {key: name, label: "TC 명"}
+      - {key: reqId, label: "요구사항 ID"}
+    infraDocs:
+      - {key: name, label: "문서"}
+
+cutover:
+  title: "전환계획서"
+  sections:
+    - {key: schedule, title: "1. 반영 일정"}
+    - {key: targets, title: "2. 반영 대상"}
+    - {key: downtime, title: "3. 서비스 중단"}
+    - {key: precheck, title: "4. 사전 확인"}
+    - {key: procedure, title: "5. 작업 순서"}
+    - {key: rollback, title: "6. 되돌리기 계획과 반영 후 확인"}
+    - {key: contacts, title: "7. 비상 연락"}
+  columns:
+    summary:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    steps:
+      - {key: step, label: "단계"}
+      - {key: early, label: "빠르면"}
+      - {key: late, label: "늦으면"}
+      - {key: note, label: "산정 근거"}
+    items:
+      - {key: seq, label: "번호"}
+      - {key: kind, label: "구분"}
+      - {key: target, label: "대상"}
+      - {key: change, label: "변경 내용"}
+      - {key: evidence, label: "근거"}
+      - {key: isNew, label: "신규"}
+    servers:
+      - {key: order, label: "순서"}
+      - {key: server, label: "서버"}
+      - {key: env, label: "환경"}
+      - {key: role, label: "역할"}
+      - {key: action, label: "작업"}
+      - {key: method, label: "작업 방식"}
+      - {key: downtime, label: "운영 서비스 중단(분)"}
+      - {key: components, label: "대상 구성요소"}
+    batches:
+      - {key: id, label: "배치 ID"}
+      - {key: name, label: "배치명"}
+      - {key: cycle, label: "주기 · 서버"}
+      - {key: why, label: "관련 이유"}
+      - {key: action, label: "조치 (중지·순연·재실행)"}
+    interfaces:
+      - {key: id, label: "연계 ID"}
+      - {key: name, label: "연계명"}
+      - {key: partner, label: "상대 기관"}
+      - {key: method, label: "방식"}
+      - {key: notice, label: "사전 통보"}
+    incidents:
+      - {key: doc, label: "장애"}
+      - {key: title, label: "제목"}
+      - {key: lesson, label: "교훈"}
+      - {key: evidence, label: "출처"}
+    advisories:
+      - {key: doc, label: "공지"}
+      - {key: component, label: "구성요소"}
+      - {key: installed, label: "운영 설치 버전"}
+      - {key: fixedIn, label: "조치 버전"}
+      - {key: verdict, label: "판정"}
+    procedures:
+      - {key: doc, label: "문서"}
+      - {key: title, label: "제목"}
+      - {key: use, label: "쓰임"}
+      - {key: evidence, label: "출처"}
+    tasks:
+      - {key: seq, label: "순서"}
+      - {key: task, label: "작업"}
+      - {key: owner, label: "담당"}
+      - {key: time, label: "예정 시각"}
+      - {key: check, label: "확인 방법"}
+    rollback:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    postcheck:
+      - {key: id, label: "TC ID"}
+      - {key: name, label: "TC 명"}
+      - {key: result, label: "결과"}
+    contacts:
+      - {key: role, label: "역할"}
+      - {key: name, label: "이름"}
+      - {key: phone, label: "연락처"}
+
+test:
+  title: "테스트 시나리오"
+  sections:
+    - {key: unit, title: "1. 단위 테스트"}
+    - {key: modify, title: "2. 고쳐 쓸 테스트케이스"}
+    - {key: integration, title: "3. 통합 테스트 (회귀)"}
+    - {key: prevention, title: "4. 재발 방지 확인"}
+    - {key: summary, title: "5. 시험 범위 요약"}
+  columns:
+    unit:
+      - {key: seq, label: "번호"}
+      - {key: kind, label: "구분"}
+      - {key: target, label: "대상"}
+      - {key: change, label: "변경 내용"}
+      - {key: expected, label: "기대 결과"}
+      - {key: date, label: "수행일"}
+      - {key: result, label: "결과"}
+    modify:
+      - {key: id, label: "TC ID"}
+      - {key: name, label: "TC 명"}
+      - {key: reqId, label: "요구사항 ID"}
+      - {key: screen, label: "화면"}
+      - {key: edit, label: "고칠 내용"}
+      - {key: result, label: "결과"}
+    regression:
+      - {key: id, label: "TC ID"}
+      - {key: name, label: "TC 명"}
+      - {key: reqId, label: "요구사항 ID"}
+      - {key: screen, label: "화면"}
+      - {key: date, label: "수행일"}
+      - {key: result, label: "결과"}
+    interfaces:
+      - {key: id, label: "연계 ID"}
+      - {key: name, label: "연계명"}
+      - {key: partner, label: "상대 기관"}
+      - {key: method, label: "방식"}
+      - {key: how, label: "시험 방법"}
+      - {key: result, label: "결과"}
+    batches:
+      - {key: id, label: "배치 ID"}
+      - {key: name, label: "배치명"}
+      - {key: cycle, label: "주기 · 서버"}
+      - {key: why, label: "관련 이유"}
+      - {key: result, label: "결과"}
+    incidents:
+      - {key: doc, label: "장애"}
+      - {key: title, label: "제목"}
+      - {key: overlap, label: "겹치는 곳"}
+      - {key: lesson, label: "교훈"}
+      - {key: evidence, label: "출처"}
+      - {key: result, label: "확인 결과"}
+    summary:
+      - {key: item, label: "항목"}
+      - {key: count, label: "건수"}
+

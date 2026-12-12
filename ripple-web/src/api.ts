@@ -338,6 +338,8 @@ export const api = {
   exportUrl: (kind: 'pdf' | 'xlsx', id: string, detail: boolean, section = 'all') =>
     `/api/export/${kind}?id=${q(id)}&detail=${detail ? 1 : 0}&section=${section}`,
   logUrl: (id: string) => `/api/export/log?id=${q(id)}`,
+  deliverables: (id: string) => call<DeliverableList>('GET', `/api/deliverables?id=${q(id)}`),
+  deliverableUrl: (id: string, type: string, format: string) => `/api/export/deliverable?id=${q(id)}&type=${q(type)}&format=${q(format)}`,
   draft: (body: DraftInput) => call<DraftResult>('POST', '/api/draft', JSON.stringify(body), 'application/json'),
   apiRun: (cr: string) => call<{ sessionId: string; completed: boolean; inputTokens: number; outputTokens: number }>(
     'POST', `/api/api-run?cr=${q(cr)}`),
@@ -366,3 +368,9 @@ export const SCHEDULE_LABEL: Record<ScheduleStatus, string> = { OK: '희망일 �
 /** 2026-11-08 → 11/08 */
 export const md = (d?: string) => (d ? d.slice(5).replace('-', '/') : '');
 export const dateRange = (a?: string, b?: string) => (!a ? '—' : a === b || !b ? md(a) : `${md(a)}~${md(b)}`);
+
+/** 산출물 초안 목록 — 종류마다 사람이 채울 칸 수와 작업 뒤 적을 칸 수 */
+export interface DeliverableList {
+  items: { type: string; name: string; sections: number; toFill: number; afterWork: number }[];
+  formats: string[];
+}
