@@ -24,6 +24,7 @@ import java.util.Set;
  */
 public final class Deliverables {
     public static final String REQUIREMENTS = "requirements";
+    public static final String DESIGN = "design";
     public static final String CUTOVER = "cutover";
     public static final String TEST = "test";
     /** 시험 결과를 올린 뒤에만 만들 수 있다 */
@@ -34,6 +35,7 @@ public final class Deliverables {
     private static Map<String, String> typeNames() {
         Map<String, String> m = new LinkedHashMap<>();
         m.put(REQUIREMENTS, "CR 요구사항 정의서");
+        m.put(DESIGN, "분석설계서");
         m.put(CUTOVER, "전환계획서");
         m.put(TEST, "테스트 시나리오");
         return m;
@@ -57,6 +59,14 @@ public final class Deliverables {
         this.spec = spec;
         this.index = index;
         this.evidence = evidence;
+    }
+
+    /** 올려 둔 설계 내용 (없으면 분석설계서의 설계 칸이 [확인 필요] 로 남는다) */
+    private DesignStore designs;
+
+    public Deliverables designs(DesignStore designs) {
+        this.designs = designs;
+        return this;
     }
 
     /** 양식 설정 — 따로 주지 않으면 저장소 최상위의 deliverables.yaml */
@@ -134,6 +144,7 @@ public final class Deliverables {
     private Doc raw(Session s, String type) {
         return switch (type) {
             case REQUIREMENTS -> requirements(s);
+            case DESIGN -> design(s);
             case CUTOVER -> cutover(s);
             case TEST -> test(s);
             case TEST_RESULT -> testResult(s);
@@ -325,6 +336,123 @@ public final class Deliverables {
             od.row(name);
         }
         return d;
+    }
+
+    // ---------------------------------------------------------------- 분석설계서
+
+    /**
+     * 분석설계서 — 변경 대상마다 근거·현행 코드·변경 요지·설계를 적는다.
+     * 현행 코드는 근거 줄 주변을 소스에서 그대로 읽어 온 것이고, 설계(지금 동작 → 바꿀 내용)는 올려 둔 것만 넣는다.
+     */
+    private Doc design(Session s) {
+        Doc d = cover(s, DESIGN);
+        Map<String, JsonNode> notes = designs == null ? Map.of() : designs.load(s.id);
+        JsonNode impacts = s.trace.path("impacts");
+        String decision = scopeDecision(s);
+
+        Doc.Section ov = d.section("overview", "1. 개요");
+        ov.table("summary", "").columns("item", "항목", "content", "내용")
+                .row("요청 내용", tx(s.cr, "content"))
+                .row("범위 판정", SCOPE.getOrDefault(decision, decision))
+                .row("위험도", s.risk.path("level").asText("") + (s.risk.has("score") ? " (" + s.risk.path("score").asInt() + "점)" : ""))
+                .row("참고 공수", s.effort.has("min") ? s.effort.path("min").asText() + " ~ " + s.effort.path("max").asText() + " MD" : "")
+                .row("변경 대상", impacts.size() + "곳 (설계 작성 " + countDesigned(impacts, notes) + "곳)");
+
+        Doc.Section tg = d.section("targets", "2. 변경 대상 목록");
+        Doc.Table tt = tg.table("targets", "").columns("seq", "번호", "kind", "구분", "target", "대상", "change", "변경 내용",
+                "evidence", "근거", "level", "근거 수준", "isNew", "신규", "test", "단위 시험");
+        int n = 1;
+        for (JsonNode im : impacts) {
+            String kind = tx(im, "kind");
+            String level = s.evidenceLevels == null ? "" : s.evidenceLevels.path(com.ripple.engine.Gates.key(im)).asText("");
+            tt.row(designId(n), KIND.getOrDefault(kind, kind), tx(im, "target"), tx(im, "change"), blankDash(tx(im, "evidence")),
+                    blankDash(level), im.path("newItem").asBoolean(false) ? "신규" : "기존", TestScript.unitId(n));
+            n++;
+        }
+        tt.empty("변경 대상 없음");
+
+        Doc.Section dt = d.section("detail", "3. 대상별 설계");
+        dt.text("'현행 코드'는 근거 줄(▶) 주변을 소스에서 그대로 읽어 온 것입니다. '설계'는 올린 내용만 싣고, 올리지 않은 대상은 비워 둡니다. 리플은 설계를 지어내지 않습니다.");
+        n = 1;
+        for (JsonNode im : impacts) {
+            String kind = tx(im, "kind");
+            String target = tx(im, "target");
+            JsonNode note = notes.get(target);
+            Doc.Table t = dt.table("detail" + String.format("%02d", n), designId(n) + " " + KIND.getOrDefault(kind, kind) + " — " + target)
+                    .columns("item", "항목", "content", "내용");
+            t.row("변경 내용 (분석)", tx(im, "change"));
+            String code = im.path("newItem").asBoolean(false) ? "새로 만드는 대상 — 현행 없음" : DesignStore.excerpt(spec, kind, tx(im, "evidence"));
+            t.row("현행 코드 (" + blankDash(tx(im, "evidence")) + ")", code.isBlank() ? "근거 줄을 읽지 못했습니다 " + Doc.TBD : code);
+            if ("SCREEN".equals(kind)) {
+                ArtifactIndex.Screen sc = index.screens.get(target);
+                if (sc != null) {
+                    t.row("화면", sc.name() + " · 주소 " + sc.url() + " · 템플릿 " + sc.template() + "\n주요 항목: " + sc.items());
+                }
+            }
+            if ("TABLE".equals(kind) && index.tables.containsKey(target)) {
+                t.row("현행 컬럼", String.join(", ", index.tables.get(target)));
+            }
+            t.row("지금 동작", note == null ? Doc.TBD : blankDash(note.path("asIs").asText("")));
+            t.row("바꿀 내용 (설계)", note == null ? Doc.TBD : note.path("toBe").asText());
+            if (note != null) {
+                t.row("설계 근거", note.path("refs").size() == 0 ? "—" : String.join("\n", Json.strings(note, "refs")));
+                t.row("설계 작성", join(" · ", note.path("by").asText(""), note.path("at").asText("")));
+            }
+            t.row("확인할 시험", TestScript.unitId(n));
+            n++;
+        }
+
+        Doc.Section ex = d.section("excluded", "4. 살펴봤지만 고치지 않는 곳");
+        ex.text("영향 추적에서 후보였지만 고치지 않기로 한 곳과 사유입니다. 설계 검토 때 이 판단이 맞는지 함께 봅니다.");
+        Doc.Table et = ex.table("excluded", "").columns("target", "대상", "reason", "고치지 않는 사유");
+        for (JsonNode x : s.trace.path("excluded")) {
+            et.row(tx(x, "target"), tx(x, "reason"));
+        }
+        et.empty("제외한 곳 없음");
+
+        Doc.Section ar = d.section("artifacts", "5. 함께 고칠 산출물");
+        Doc.Table rq = ar.table("requirements", "요구사항").columns("id", "요구사항 ID", "name", "요구사항명", "text", "기준선 원문");
+        for (String id : Json.strings(s.artifacts, "requirements")) {
+            ArtifactIndex.Requirement r = index.requirements.get(id);
+            rq.row(id, r == null ? "" : r.name(), r == null ? "" : r.text());
+        }
+        Doc.Table scr = ar.table("screens", "화면설계서").columns("id", "화면 ID", "name", "화면명", "url", "주소", "items", "주요 항목");
+        for (String id : Json.strings(s.artifacts, "screens")) {
+            ArtifactIndex.Screen sc = index.screens.get(id);
+            scr.row(id, sc == null ? "" : sc.name(), sc == null ? "" : sc.url(), sc == null ? "" : sc.items());
+        }
+        Doc.Table tc = ar.table("tcs", "테스트케이스 (수정 대상)").columns("id", "TC ID", "name", "TC 명");
+        for (String id : Json.strings(s.artifacts, "tcs")) {
+            ArtifactIndex.TestCase c = index.testCases.get(id);
+            tc.row(id, c == null ? "" : c.name());
+        }
+
+        Doc.Section rk = d.section("risks", "6. 설계할 때 볼 것");
+        Doc.Table im2 = rk.table("improve", "개선 의견 (참고)").columns("title", "제목", "detail", "내용");
+        for (JsonNode g : s.improve == null ? Json.arr() : s.improve.path("suggestions")) {
+            im2.row(g.path("title").asText(), g.path("detail").asText());
+        }
+        Doc.Table wr = rk.table("warnings", "정합성 경고").columns("code", "코드", "message", "내용");
+        for (JsonNode w : s.coherence == null ? Json.arr() : s.coherence.path("warnings")) {
+            wr.row(w.path("code").asText(), w.path("message").asText());
+        }
+        Doc.Table qs = rk.table("questions", "확인 요청 사항").columns("question", "확인할 내용", "answer", "답변");
+        for (String q : Json.strings(s.intent, "questions")) {
+            qs.row(q, review(s).path("answers").path(q).asText(""));
+        }
+        return d;
+    }
+
+    private static String designId(int n) {
+        return "D-" + String.format("%02d", n);
+    }
+
+    private static int countDesigned(JsonNode impacts, Map<String, JsonNode> notes) {
+        int c = 0;
+        for (JsonNode im : impacts) {
+            c += notes.containsKey(im.path("target").asText()) ? 1 : 0;
+        }
+        return c;
     }
 
     // ---------------------------------------------------------------- 전환계획서

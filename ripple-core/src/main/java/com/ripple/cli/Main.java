@@ -157,6 +157,29 @@ public final class Main {
                     System.exit(1);
                 }
             }
+            case "design" -> {
+                // 설계 내용 올리기 — 분석설계서의 '바꿀 내용'을 채운다. 검사에 걸리면 하나도 받지 않는다
+                if (args.size() < 2) {
+                    throw new IllegalArgumentException("사용법: ripple design <분석 번호> <설계 파일.json>  ({\"by\":\"작성자\",\"items\":[{\"target\",\"asIs\",\"toBe\",\"refs\":[\"경로:줄\"]}]})");
+                }
+                Session s = engine.get(args.get(0));
+                if (!s.isComplete()) {
+                    throw new IllegalStateException("분석이 끝난 세션만 설계를 올릴 수 있습니다 (현재 " + s.phase + ")");
+                }
+                String ts = java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ');
+                com.ripple.deliverable.DesignStore.Result r = new com.ripple.deliverable.DesignStore(engine.workDir)
+                        .importFrom(s, Path.of(args.get(1)), engine.spec, ts);
+                if (r.ok()) {
+                    engine.decisions().record(ts, s.id, "DESIGN", "ACCEPT", r.accepted() + "건 (변경 대상 " + r.total() + "곳)", args.get(1), "");
+                    System.out.println("설계 " + r.accepted() + "건을 받았습니다 (변경 대상 " + r.total() + "곳)");
+                    System.out.println("분석설계서: ripple deliverable " + s.id + " --type design --format docx");
+                } else {
+                    engine.decisions().record(ts, s.id, "DESIGN", "REJECT", r.errors().size() + "건 거부", args.get(1), String.join(" / ", r.errors()));
+                    System.out.println("받지 않았습니다 — 아래를 고쳐 다시 올리세요 (" + r.errors().size() + "건)");
+                    r.errors().forEach(e -> System.out.println("  " + e));
+                    System.exit(1);
+                }
+            }
             case "layout-from" -> {
                 // 회사 양식 파일 → 양식 설정 초안 (deliverables.yaml 에 붙여 넣고 고친다)
                 String type = option(args, "--type");
@@ -328,7 +351,8 @@ public final class Main {
         }
         Session s = engine.get(args.get(0));
         com.ripple.deliverable.Deliverables dv = new com.ripple.deliverable.Deliverables(engine.spec, engine.index(),
-                new com.ripple.deliverable.EvidenceStore(engine.workDir));
+                new com.ripple.deliverable.EvidenceStore(engine.workDir))
+                .designs(new com.ripple.deliverable.DesignStore(engine.workDir));
         List<String> types = type == null || "all".equals(type) ? dv.available(s) : List.of(type);
         List<String> formats = format == null ? List.of("xlsx") : "all".equals(format) ? com.ripple.deliverable.DocRenderer.FORMATS : List.of(format);
         Path dir = out == null ? engine.workDir.resolve("deliverables") : Path.of(out);
@@ -400,6 +424,7 @@ public final class Main {
                   usage <분석 번호>    AI 와 주고받은 양 (단계별 글자 수, API 방식은 실제 토큰 수)
                   test-script <분석 번호>  화면 시험 스크립트 뼈대(Playwright) [--base-url URL] [--out 폴더]
                   evidence <분석 번호> <결과 폴더>  시험 결과·화면 캡처 올리기 (검사 후 보관) → 테스트 결과서
+                  design <분석 번호> <설계 파일.json>  설계 내용 올리기 (검사 후 보관) → 분석설계서의 설계 칸
                   layout-from <양식 파일> --type cutover  회사 양식(워드·엑셀·한글·PDF)에서 양식 설정 초안 만들기
                   deliverable <분석 번호>  산출물 초안(요구사항 정의서·전환계획서·테스트 시나리오) [--type all] [--format xlsx|docx|md|all] [--out 폴더]
                   export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성

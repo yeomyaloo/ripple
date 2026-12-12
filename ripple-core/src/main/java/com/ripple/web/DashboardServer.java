@@ -562,7 +562,8 @@ public final class DashboardServer {
     private JsonNode deliverables(String id) {
         Session s = engine.get(id);
         com.ripple.deliverable.Deliverables dv = new com.ripple.deliverable.Deliverables(engine.spec, engine.index(),
-                new com.ripple.deliverable.EvidenceStore(engine.workDir));
+                new com.ripple.deliverable.EvidenceStore(engine.workDir))
+                .designs(new com.ripple.deliverable.DesignStore(engine.workDir));
         ObjectNode o = Json.obj();
         ArrayNode items = o.putArray("items");
         for (String t : dv.available(s)) {
@@ -583,7 +584,8 @@ public final class DashboardServer {
     private void exportDeliverable(HttpExchange ex, String id, String type, String format) throws IOException {
         Session s = engine.get(id);
         com.ripple.deliverable.Doc d = new com.ripple.deliverable.Deliverables(engine.spec, engine.index(),
-                new com.ripple.deliverable.EvidenceStore(engine.workDir)).build(s, type);
+                new com.ripple.deliverable.EvidenceStore(engine.workDir))
+                .designs(new com.ripple.deliverable.DesignStore(engine.workDir)).build(s, type);
         byte[] b = com.ripple.deliverable.DocRenderer.render(d, format);
         String name = com.ripple.deliverable.Deliverables.fileName(s, type, format);
         sendFile(ex, b, com.ripple.deliverable.DocRenderer.contentType(format), name);

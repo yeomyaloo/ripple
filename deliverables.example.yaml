@@ -52,6 +52,83 @@ requirements:
     infraDocs:
       - {key: name, label: "문서"}
 
+design:
+  title: "분석설계서"
+  sections:
+    - {key: overview, title: "1. 개요"}
+    - {key: targets, title: "2. 변경 대상 목록"}
+    - {key: detail, title: "3. 대상별 설계"}
+    - {key: excluded, title: "4. 살펴봤지만 고치지 않는 곳"}
+    - {key: artifacts, title: "5. 함께 고칠 산출물"}
+    - {key: risks, title: "6. 설계할 때 볼 것"}
+  columns:
+    summary:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    targets:
+      - {key: seq, label: "번호"}
+      - {key: kind, label: "구분"}
+      - {key: target, label: "대상"}
+      - {key: change, label: "변경 내용"}
+      - {key: evidence, label: "근거"}
+      - {key: level, label: "근거 수준"}
+      - {key: isNew, label: "신규"}
+      - {key: test, label: "단위 시험"}
+    detail01:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    detail02:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    detail03:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    detail04:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    detail05:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    detail06:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    detail07:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    detail08:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    detail09:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    detail10:
+      - {key: item, label: "항목"}
+      - {key: content, label: "내용"}
+    excluded:
+      - {key: target, label: "대상"}
+      - {key: reason, label: "고치지 않는 사유"}
+    requirements:
+      - {key: id, label: "요구사항 ID"}
+      - {key: name, label: "요구사항명"}
+      - {key: text, label: "기준선 원문"}
+    screens:
+      - {key: id, label: "화면 ID"}
+      - {key: name, label: "화면명"}
+      - {key: url, label: "주소"}
+      - {key: items, label: "주요 항목"}
+    tcs:
+      - {key: id, label: "TC ID"}
+      - {key: name, label: "TC 명"}
+    improve:
+      - {key: title, label: "제목"}
+      - {key: detail, label: "내용"}
+    warnings:
+      - {key: code, label: "코드"}
+      - {key: message, label: "내용"}
+    questions:
+      - {key: question, label: "확인할 내용"}
+      - {key: answer, label: "답변"}
+
 cutover:
   title: "전환계획서"
   sections:
@@ -188,3 +265,7 @@ test:
       - {key: item, label: "항목"}
       - {key: count, label: "건수"}
 
+
+# 테스트 결과서에 화면 캡처를 증적으로 넣으려면 (양식에 캡처 칸이 있을 때):
+# testResult:
+#   capture: required

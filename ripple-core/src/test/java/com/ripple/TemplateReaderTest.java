@@ -108,6 +108,9 @@ public class TemplateReaderTest {
         Session s = Replayer.replay(e, "CR-019", "test");
         Deliverables dv = new Deliverables(e.spec, e.index());
         for (String type : Deliverables.TYPES.keySet()) {
+            if (type.equals(Deliverables.DESIGN)) {
+                continue;   // 분석설계서는 변경 대상마다 표가 하나씩 생겨, 대상이 없는 뼈대와 표 수가 다르다
+            }
             assertEquals(type, Layout.describe(dv.build(s, type)), Layout.describe(dv.skeleton(type)));
         }
     }

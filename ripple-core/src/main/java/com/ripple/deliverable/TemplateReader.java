@@ -39,7 +39,11 @@ public final class TemplateReader {
             Map.entry("integration", List.of("통합", "회귀")),
             Map.entry("prevention", List.of("재발", "장애")),
             Map.entry("summary", List.of("요약", "총괄", "집계")),
-            Map.entry("evidence", List.of("증적", "캡처", "결과")));
+            Map.entry("evidence", List.of("증적", "캡처", "결과")),
+            Map.entry("detail", List.of("상세설계", "프로그램설계", "설계내용", "변경설계")),
+            Map.entry("excluded", List.of("제외", "미변경", "영향없음")),
+            Map.entry("artifacts", List.of("관련산출물", "연관산출물")),
+            Map.entry("risks", List.of("고려사항", "위험", "유의사항", "제약")));
 
     /** 열 키 → 머리글에 자주 나오는 말 */
     private static final Map<String, List<String>> COLUMN_WORDS = Map.ofEntries(

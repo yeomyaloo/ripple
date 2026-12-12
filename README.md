@@ -175,12 +175,49 @@ flowchart LR
 | 🧩 **스킬셋 2종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
 | 💼 **정액 사업 시나리오** | [scenarios/public-fixed/report.md](scenarios/public-fixed/report.md) — 대규모 정액 구축 사업을 참고한 가상 시나리오에 업무 영역·기능·요청을 넣어 범위 조정을 차례로 계산 (`ripple.jar scenario`) |
 | 🔬 **실제 AI 실측** | [docs/experiment.md](docs/experiment.md) — 리플 없음 vs 있음 30회, CR별 결과, 드러난 약점, 다시 재는 법 |
-| 📝 **산출물 초안** | [docs/deliverables.md](docs/deliverables.md) — 분석 결과에서 CR 요구사항 정의서·전환계획서·테스트 시나리오 초안을 엑셀·워드·마크다운으로 (`ripple.jar deliverable`), 실제 출력 [docs/samples/deliverables/](docs/samples/deliverables/) |
+| 📝 **프로젝트 산출물 초안** | [docs/deliverables.md](docs/deliverables.md) — 분석 결과에서 CR 요구사항 정의서·분석설계서·전환계획서·테스트 시나리오·테스트 결과서를 엑셀·워드·마크다운으로 (아래 [프로젝트 산출물 만들기](#프로젝트-산출물-만들기)), 실제 출력 [docs/samples/deliverables/](docs/samples/deliverables/) |
 | ⚖️ **신규/변경 판정 보강** | [docs/experiment-scope.md](docs/experiment-scope.md) — 틀린 원인, 세 질문 규칙, 규칙 설계에 쓰지 않은 새 CR 8건으로 기존 규칙과 비교 (`scenarios/scope-heldout/`) |
 | 🙈 **블라인드 검증** | [docs/experiment-blind.md](docs/experiment-blind.md) — 리플을 고친 뒤 새로 만든 CR 5건, 정답 먼저 확정(지문), 결과 보고 안 고침. 약점·정답 오류도 기록 |
 | 🐾 **실제 코드 실측** | [docs/experiment-petclinic.md](docs/experiment-petclinic.md) — 공개 오픈소스 PetClinic 18회, 리플이 처음 진 이유와 고친 뒤 결과 (`scripts/gen_realdata_petclinic.py`로 다시 만들 수 있음) |
 | 🛠️ **개발 흐름** | [docs/dev-flow.md](docs/dev-flow.md) — 사람이 요청·결정하고 Claude가 설계·구현·검증하는 실제 흐름, 검증 방법, 실제 사례, 지켜 온 규칙 · 그림 [dev-flow.png](docs/assets/dev-flow.png) |
 | 📐 **설계·하네스 상세** | [인프라·보안](docs/infra.md) · [설계 요약](docs/design.md) · [하네스·게이트·지표](docs/harness.md) · [지식 검색(RAG)](docs/knowledge-rag.md) · [채팅 모드](docs/chat-mode.md) |
+
+## 프로젝트 산출물 만들기
+
+분석이 끝난 변경요청에서 프로젝트 산출물 초안을 만든다. **분석 결과에 있는 값만 옮기고 AI 를 다시 부르지 않는다** — 같은 분석이면 같은 문서가 나온다. 사람이 정할 칸은 `[확인 필요]`, 해 봐야 아는 칸은 `[수행 후 기재]` 로 남기고 표지에 칸 수를 적는다.
+
+| 산출물 | 분석 결과에서 채우는 것 | 밖에서 받아 검사한 뒤 넣는 것 |
+|---|---|---|
+| **CR 요구사항 정의서** | 요청·판정·사유, 관련 요구사항 ID 와 기준선 원문, 인용의 원문 대조 결과, 확인 요청 사항, AI 가 낸 바꾼 문장(제안 표시) | — |
+| **분석설계서** | 변경 대상·근거·근거 수준, **현행 코드 발췌**(근거 줄 주변을 소스에서 그대로), 화면 항목·테이블 컬럼, 고치지 않는 곳과 사유, 개선 의견, 연결된 시험 번호 | **설계 내용**(지금 동작 → 바꿀 내용) — 분석에 없는 대상, 없는 파일·줄을 가리킨 근거는 거부 |
+| **전환계획서** | 단계별 일정과 근거, 서버별 작업 방식·순서·서비스 중단, 겹치는 배치·연계, 과거 장애 교훈, 따를 절차서, 반영 후 확인할 회귀 시험 | — |
+| **테스트 시나리오** | 고칠 곳마다 단위 시험(기대 결과 포함), 고쳐 쓸 TC, 회귀 TC, 연계·배치·재발 방지 확인 | — |
+| **테스트 결과서** | 테스트 시나리오 전부 | **시험 결과와 화면 캡처** — 모르는 시험 번호, 그림이 아닌 파일은 거부. 양식이 캡처를 요구하면 캡처 없는 통과도 거부 |
+
+```bash
+# 산출물 초안 — 엑셀·워드·마크다운 (대시보드 '요약' 탭의 '산출물 초안' 카드에서도 내려받는다)
+java -jar ripple-core/target/ripple.jar deliverable <분석 번호> --format all --out 폴더
+
+# 분석설계서의 설계 칸 채우기 — 설계를 써서 올리면 검사 후 싣는다
+java -jar ripple-core/target/ripple.jar design <분석 번호> 설계.json
+
+# 화면 시험: Playwright 뼈대 만들기 → (조작·확인을 적고 돌린 뒤) 결과·캡처 올리기 → 테스트 결과서
+java -jar ripple-core/target/ripple.jar test-script <분석 번호> --base-url http://시험서버 --out 폴더
+java -jar ripple-core/target/ripple.jar evidence <분석 번호> 폴더
+java -jar ripple-core/target/ripple.jar deliverable <분석 번호> --type testResult --format docx
+
+# 회사 양식(워드·엑셀·한글·PDF)에서 양식 설정 초안 뽑기 → deliverables.yaml 에 붙여 넣고 고친다
+java -jar ripple-core/target/ripple.jar layout-from 전환계획서_양식.docx --type cutover
+
+# AI 와 주고받은 양 (단계별 글자 수, API 방식은 실제 토큰 수)
+java -jar ripple-core/target/ripple.jar usage <분석 번호>
+```
+
+- **화면 캡처는 양식이 요구할 때만.** 기본은 성공·실패 결과만 받는다. 양식에 캡처(증적) 칸이 있으면 `deliverables.yaml` 에 `testResult: {capture: required}` 를 두고, 그때는 캡처 없는 통과를 받지 않고 결과서에 캡처를 넣는다. `layout-from` 이 양식을 읽을 때 캡처 칸이 있는지 보고 알아서 적는다.
+- **Playwright 뼈대는 화면을 여는 데까지만 적는다.** 무엇을 누르고 무엇을 확인할지는 사람(또는 코딩 에이전트)이 적는다. 적지 않고 돌리면 결과가 '통과'가 아니라 '캡처만'으로 남는다.
+- **양식 맞추기는 구역과 열 구성까지.** `deliverables.yaml` 로 문서 이름, 구역 순서·제목, 표의 열을 바꾼다. 양식 파일 자체에 채워 넣는 것(표지·로고·결재란 유지)은 아직 안 된다.
+- **실제 프로젝트 한 곳에서 끝까지 돌려 봤다.** Spring Boot + JPA + Thymeleaf 프로젝트에 가상 변경요청을 분석 → 구현 → 화면 시험 4건(캡처) → 테스트 결과서·분석설계서까지. 그 과정에서 드러난 약점(JPA 프로젝트는 고칠 곳 후보가 이름 일치뿐, DDL 파일이 없으면 멈춤)은 [docs/deliverables.md](docs/deliverables.md#아직-안-되는-것) 에 적었다.
+- 가동보고서, 중간·완료 보고서는 아직 만들지 않는다.
 
 ## 빠른 시작
 
@@ -213,7 +250,7 @@ java -jar ripple-core/target/ripple.jar knowledge approve DOC-…     # 또는 �
 | 채팅 | `ripple.jar mcp` (MCP stdio 서버) | Claude 데스크톱 / Claude Code — **API 키 불필요** |
 | API | `ripple.jar api CR-001` | 환경변수 `ANTHROPIC_API_KEY` |
 | 대시보드 | `ripple.jar dashboard` | JDK 17+ |
-| CLI | `verify` · `replay` · `validate-cr` · `knowledge` · `ingest`(문서 수집) · `export-skill` · `tool`(도구 하나 호출) | JDK 17+ |
+| CLI | `verify` · `replay` · `validate-cr` · `knowledge` · `ingest`(문서 수집) · `export-skill` · `tool`(도구 하나 호출) · `deliverable`(산출물 초안) · `design`(설계 올리기) · `test-script`(화면 시험 뼈대) · `evidence`(시험 결과·캡처 올리기) · `layout-from`(양식 읽기) · `usage`(AI 사용량) | JDK 17+ |
 
 모든 모드가 같은 정의 원본(`ripple-spec/`)·같은 엔진·같은 도구 구현을 쓰고, 세션마다 **스펙 지문(specHash)** 을 남겨 같은 스펙으로 동작했음을 증명한다.
 

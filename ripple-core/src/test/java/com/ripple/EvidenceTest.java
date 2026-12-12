@@ -148,7 +148,7 @@ public class EvidenceTest {
         assertTrue(com.ripple.deliverable.Layout.of(Map.of("test", Map.of("capture", "required"))).captureRequired());
         // 하나라도 걸리면 전부 받지 않는다
         assertFalse(store.has(s.id));
-        assertEquals(List.of(Deliverables.REQUIREMENTS, Deliverables.CUTOVER, Deliverables.TEST), new Deliverables(e.spec, e.index(), store).available(s));
+        assertEquals(List.of(Deliverables.REQUIREMENTS, Deliverables.DESIGN, Deliverables.CUTOVER, Deliverables.TEST), new Deliverables(e.spec, e.index(), store).available(s));
         try {
             new Deliverables(e.spec, e.index(), store).build(s, Deliverables.TEST_RESULT);
             fail("결과를 올리기 전에는 결과서를 만들 수 없어야 한다");
