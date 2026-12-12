@@ -209,6 +209,18 @@ public final class Deliverables {
         return v == null ? "" : v;
     }
 
+    /** 범위 판정의 바꾼 문장(boundary.rewrite) — 그 원문(before)이 이 요구사항의 기준선 문장일 때만. 담당자가 판정을 바꿨으면 쓰지 않는다. */
+    private static String proposal(Session s, ArtifactIndex.Requirement r) {
+        JsonNode rw = s.scope.path("boundary").path("rewrite");
+        String before = rw.path("before").asText("").strip();
+        String after = rw.path("after").asText("").strip();
+        boolean aiDecision = scopeDecision(s).equals(tx(s.scope, "decision"));
+        if (r == null || before.isEmpty() || after.isEmpty() || !aiDecision || !r.text().strip().equals(before)) {
+            return "";
+        }
+        return "제안(AI): " + after + "\n고객 합의 후 확정 ";
+    }
+
     private static String textOf(JsonNode n) {
         return n == null || n.isNull() || n.isMissingNode() ? "" : n.isValueNode() ? n.asText() : Json.compact(n);
     }
@@ -248,7 +260,8 @@ public final class Deliverables {
                 default -> "관련 (참고)";
             };
             String after = switch (decision) {
-                case "CHANGE" -> Doc.TBD;   // 고객과 합의할 문장 — 지어내지 않는다
+                // 고객과 합의할 문장 — 리플은 지어내지 않는다. 범위 판정 때 AI 가 낸 바꾼 문장이 이 요구사항의 것이면 '제안'으로만 보인다
+                case "CHANGE" -> proposal(s, r) + Doc.TBD;
                 default -> "변경 없음";
             };
             t.row(String.valueOf(no++), id, r == null ? "" : r.name(), kind, r == null ? "" : r.text(), gist(s), after,
@@ -260,7 +273,7 @@ public final class Deliverables {
         }
         t.empty("관련 요구사항이 없습니다");
         if ("CHANGE".equals(decision) || "NEW".equals(decision)) {
-            ch.text("'변경 후 요구사항' 문장은 고객과 합의해 확정합니다. 리플은 문장을 지어내지 않습니다.");
+            ch.text("'변경 후 요구사항' 문장은 고객과 합의해 확정합니다. 리플은 문장을 지어내지 않습니다. '제안(AI)'은 범위 판정 때 AI 가 낸 문장을 그대로 옮긴 것입니다.");
         }
 
         Doc.Section ba = d.section("basis", "3. 판정 근거");

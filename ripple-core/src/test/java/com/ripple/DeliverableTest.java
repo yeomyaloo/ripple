@@ -59,7 +59,17 @@ public class DeliverableTest {
         // 현행 칸 = 요구사항 기준선 원문 그대로
         assertEquals(e.index().requirements.get("REQ-MBR-004").text(), column(ch, "current").get(0));
         // 변경(CHANGE) 판정 — 변경 후 문장은 고객 합의 사항이라 비워 둔다
-        assertTrue(column(ch, "after").stream().allMatch(Doc.TBD::equals));
+        assertTrue(column(ch, "after").stream().allMatch(x -> x.endsWith(Doc.TBD)));
+        // 범위 판정 때 낸 바꾼 문장은 그 요구사항에만 '제안'으로 붙고, 확인 필요 표시는 그대로 남는다
+        var rw = ((com.fasterxml.jackson.databind.node.ObjectNode) s.scope).with("boundary").putObject("rewrite");
+        String base = e.index().requirements.get("REQ-MBR-004").text();
+        rw.put("before", base);
+        rw.put("after", "회원 등급은 브론즈, 실버, 골드, VIP 4단계로 운영한다.");
+        Doc.Table ch2 = table(of(e).build(s, Deliverables.REQUIREMENTS), "changes");
+        assertEquals("제안(AI): 회원 등급은 브론즈, 실버, 골드, VIP 4단계로 운영한다.\n고객 합의 후 확정 " + Doc.TBD, column(ch2, "after").get(0));
+        assertEquals(Doc.TBD, column(ch2, "after").get(1));
+        rw.put("before", "기준선에 없는 문장");
+        assertTrue(column(table(of(e).build(s, Deliverables.REQUIREMENTS), "changes"), "after").stream().allMatch(Doc.TBD::equals));
         // 판정 근거 인용은 세션 인용과 같고, 원문 대조 결과가 붙는다
         Doc.Table q = table(d, "quotes");
         assertEquals(s.scope.path("quotes").get(0).path("text").asText(), column(q, "quote").get(0));
