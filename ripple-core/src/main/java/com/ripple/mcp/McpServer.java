@@ -53,6 +53,83 @@ public final class McpServer {
         }
     }
 
+    /**
+     * 준비 안 된 폴더에서 뜬 서버 — 분석 도구 대신 '무엇이 없고 어떻게 준비하는지' 알려 주는 도구 하나만 내준다.
+     * 다른 프로젝트를 몰래 분석하지 않는다.
+     */
+    public static void runSetupHelp(java.nio.file.Path root, String version, InputStream in, OutputStream outStream) throws java.io.IOException {
+        String help = setupHelp(root);
+        PrintStream out = new PrintStream(outStream, true, StandardCharsets.UTF_8);
+        BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+        String line;
+        while ((line = r.readLine()) != null) {
+            if (line.isBlank()) {
+                continue;
+            }
+            JsonNode req;
+            try {
+                req = Json.parse(line);
+            } catch (RuntimeException e) {
+                continue;
+            }
+            JsonNode id = req.get("id");
+            if (id == null || id.isNull()) {
+                continue;
+            }
+            ObjectNode resp = Json.obj();
+            resp.put("jsonrpc", "2.0");
+            resp.set("id", id);
+            String method = Json.text(req, "method");
+            switch (method == null ? "" : method) {
+                case "initialize" -> {
+                    ObjectNode result = resp.putObject("result");
+                    String pv = Json.text(req.path("params"), "protocolVersion");
+                    result.put("protocolVersion", pv == null ? DEFAULT_PROTOCOL : pv);
+                    result.putObject("capabilities").putObject("tools");
+                    ObjectNode info = result.putObject("serverInfo");
+                    info.put("name", "ripple");
+                    info.put("version", version);
+                    result.put("instructions", "Ripple(리플)은 이 폴더에서 아직 쓸 수 없습니다. 사용자가 변경요청 분석이나 산출물을 요청하면 ripple_setup_help 를 불러 이유와 준비 방법을 그대로 전하세요.");
+                }
+                case "tools/list" -> {
+                    ObjectNode t = resp.putObject("result").putArray("tools").addObject();
+                    t.put("name", "ripple_setup_help");
+                    t.put("description", "이 폴더에서 리플을 쓸 수 없는 이유와 준비 방법을 돌려준다.");
+                    ObjectNode schema = t.putObject("inputSchema");
+                    schema.put("type", "object");
+                    schema.putObject("properties");
+                }
+                case "tools/call" -> {
+                    ObjectNode result = resp.putObject("result");
+                    result.putArray("content").addObject().put("type", "text").put("text", help);
+                    result.put("isError", !"ripple_setup_help".equals(Json.text(req.path("params"), "name")));
+                }
+                case "ping" -> resp.putObject("result");
+                case "prompts/list" -> resp.putObject("result").putArray("prompts");
+                default -> {
+                    ObjectNode eo = resp.putObject("error");
+                    eo.put("code", -32601);
+                    eo.put("message", "지원하지 않는 메서드: " + method);
+                }
+            }
+            out.println(Json.compact(resp));
+            out.flush();
+        }
+    }
+
+    static String setupHelp(java.nio.file.Path root) {
+        return String.join("\n",
+                "이 폴더는 리플 프로젝트가 아닙니다: " + root,
+                "리플은 프로젝트마다 분석 설정(ripple-spec 폴더)·기준 산출물·소스 경로가 준비되어 있어야 합니다. 이 폴더와 그 위 폴더에서 ripple-spec 을 찾지 못했습니다.",
+                "",
+                "쓰는 방법",
+                "1. 준비된 프로젝트 폴더에서 AI 도구를 여세요. 리플이 그 폴더를 자동으로 찾습니다.",
+                "2. 다른 폴더에서 열어야 하면 환경변수 RIPPLE_ROOT 에 준비된 프로젝트 폴더 경로를 넣고 AI 도구를 다시 시작하세요.",
+                "3. 아직 준비된 프로젝트가 없으면 리플 저장소의 ripple-spec 을 본떠 이 프로젝트의 설정을 만들어야 합니다 (README 의 '빠른 시작').",
+                "",
+                "준비되기 전에는 분석을 하지 않습니다. 분석 결과를 지어내지 마세요.");
+    }
+
     static final String PROMPT_NAME = "analyze_change";
 
     /** Claude 에게 주는 서버 안내 — 사용자가 리플을 몰라도 변경 요청을 말하면 리플을 쓰게. */

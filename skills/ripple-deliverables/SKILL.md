@@ -31,8 +31,14 @@ description: 변경요청(CR) 하나의 프로젝트 산출물을 만든다 — 
 명령은 모두 이 꼴이다:
 
 ```bash
-java -Dfile.encoding=UTF-8 -jar <리플>/ripple-core/target/ripple.jar <명령> … --root <프로젝트 폴더>
+java -Dfile.encoding=UTF-8 -jar <리플 jar> <명령> … --root <프로젝트 폴더>
 ```
+
+**`<리플 jar>` 위치**
+
+- 플러그인으로 설치했으면: 이 스킬 폴더에서 두 단계 위의 `bin/ripple.jar` (`<이 SKILL.md 가 있는 폴더>/../../bin/ripple.jar`). 스킬을 읽을 때 알려 준 스킬 폴더 경로로 절대 경로를 만든다.
+- 리플 저장소에서 직접 쓰면: `<저장소>/ripple-core/target/ripple.jar`
+- 둘 다 없으면 추측하지 말고 사용자에게 묻는다.
 
 ## A. 분석만으로 나오는 산출물
 

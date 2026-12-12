@@ -8,6 +8,19 @@
 | **ripple-cr-analysis** | [`skills/ripple-cr-analysis/SKILL.md`](../skills/ripple-cr-analysis/SKILL.md) | 리플이 생성 (`export-skill`) | Claude(데스크톱·Code)가 리플 MCP 서버로 CR 영향도 분석을 하도록 안내. 10단계 순서·게이트·도구 사용법이 `ripple-spec/` 에서 자동으로 만들어져 스펙과 어긋나지 않는다 |
 | **webapp-testing** | [`skills/webapp-testing/`](../skills/webapp-testing/SKILL.md) | [Anthropic 공개 스킬](https://github.com/anthropics/skills/tree/main/skills/webapp-testing) (Apache-2.0, 원본 그대로) | Playwright 로 로컬 웹앱 화면 테스트·스크린샷. 리플은 이 스킬의 `with_server.py` 로 대시보드를 띄우고 [`ripple-web/ui-test/`](../ripple-web/ui-test/) 시나리오를 돌린다 |
 
+## 플러그인으로 한 번에 설치
+
+이 저장소는 그대로 Claude Code 플러그인이다 (`.claude-plugin/plugin.json`). 설치하면 위 스킬 세 개와 리플 MCP 서버가 같이 들어온다.
+
+```n/plugin marketplace add yeomyaloo/ripple
+/plugin install ripple@ripple
+```
+
+- MCP 서버는 플러그인 안의 `bin/ripple.jar` 로 뜨고, 열려 있는 폴더에서 위로 올라가며 `ripple-spec` 을 찾아 그 프로젝트를 분석한다. 다른 폴더를 쓰려면 환경변수 `RIPPLE_ROOT`.
+- 준비 안 된 폴더에서는 `ripple_setup_help` 도구 하나만 나온다. 분석하지 않고 준비 방법을 알려 준다.
+- `ripple-deliverables` 스킬은 명령줄을 쓰는데, 플러그인으로 설치했으면 스킬 폴더 두 단계 위의 `bin/ripple.jar` 를 쓴다.
+- 코드를 고쳤으면 빌드한 뒤 `scripts\plugin-jar.bat` 으로 `bin/ripple.jar` 를 바꾸고, `.claude-plugin` 의 버전을 리플 버전과 맞춘다 (테스트가 어긋남을 잡는다).
+
 ## ripple-cr-analysis — 스펙에서 자동 생성
 
 ```bash

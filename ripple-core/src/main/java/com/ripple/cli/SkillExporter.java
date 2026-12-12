@@ -22,7 +22,9 @@ public final class SkillExporter {
                 .append(" · 손으로 고치지 마세요 -->\n\n");
         md.append("# Ripple — CR 영향도 분석\n\n");
         md.append("## 준비\n\n");
-        md.append("MCP 서버 등록 (Claude 데스크톱 `claude_desktop_config.json` 또는 Claude Code `.mcp.json`):\n\n");
+        md.append("**플러그인으로 설치했으면 준비할 것이 없다.** MCP 서버(ripple)가 같이 등록되고, 열려 있는 프로젝트 폴더를 자동으로 찾는다. "
+                + "도구가 `ripple_setup_help` 하나만 보이면 그 폴더가 준비되지 않은 것이다 — 불러서 나온 안내를 사용자에게 전한다.\n\n");
+        md.append("플러그인 없이 직접 등록할 때 (Claude 데스크톱 `claude_desktop_config.json` 또는 Claude Code `.mcp.json`):\n\n");
         md.append("```json\n{\n  \"mcpServers\": {\n    \"ripple\": {\n      \"command\": \"java\",\n"
                 + "      \"args\": [\"-Dfile.encoding=UTF-8\", \"-jar\", \"<저장소>/ripple-core/target/ripple.jar\", \"mcp\", \"--root\", \"<저장소>\"]\n"
                 + "    }\n  }\n}\n```\n\n");

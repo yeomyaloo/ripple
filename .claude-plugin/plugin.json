@@ -1,0 +1,17 @@
+{
+  "name": "ripple",
+  "version": "0.5.0",
+  "description": "변경요청(CR) 영향도 분석과 CR 산출물: 분석 하네스(MCP 서버), 분석·산출물·화면 시험 스킬. API 키 없이 AI 도구에서 그대로 쓴다",
+  "author": {
+    "name": "yeomyaloo"
+  },
+  "repository": "https://github.com/yeomyaloo/ripple",
+  "license": "UNLICENSED",
+  "keywords": ["change-request", "impact-analysis", "deliverables", "harness", "mcp"],
+  "mcpServers": {
+    "ripple": {
+      "command": "java",
+      "args": ["-Dfile.encoding=UTF-8", "-jar", "${CLAUDE_PLUGIN_ROOT}/bin/ripple.jar", "mcp"]
+    }
+  }
+}

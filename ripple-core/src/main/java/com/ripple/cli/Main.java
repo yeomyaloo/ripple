@@ -23,7 +23,7 @@ import java.util.List;
 
 /** Ripple CLI 진입점. */
 public final class Main {
-    public static final String VERSION = "0.4.0";
+    public static final String VERSION = "0.5.0";
 
     private Main() {
     }
@@ -38,6 +38,12 @@ public final class Main {
             return;
         }
         Path rootPath = root != null ? Path.of(root) : findRoot();
+        if ("mcp".equals(cmd) && !Files.isDirectory(rootPath.resolve("ripple-spec"))) {
+            // 플러그인으로 설치하면 어느 폴더에서든 서버가 뜬다 — 준비 안 된 폴더에서는 죽지 않고 준비 방법을 안내한다
+            System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8));
+            McpServer.runSetupHelp(rootPath, VERSION, System.in, new FileOutputStream(FileDescriptor.out));
+            return;
+        }
         if ("manifest".equals(cmd)) {
             Path specDir = rootPath.resolve("ripple-spec");
             String content = Spec.renderManifest(specDir);
@@ -561,14 +567,21 @@ public final class Main {
 
     /** 현재 폴더에서 위로 올라가며 ripple-spec 이 있는 저장소 루트를 찾는다. */
     public static Path findRoot() {
-        Path p = Path.of("").toAbsolutePath();
+        // 찾는 순서: RIPPLE_ROOT → (AI 도구가 알려 준) 프로젝트 폴더 → 지금 폴더. 각각 위로 올라가며 ripple-spec 을 찾는다
+        String fixed = System.getenv("RIPPLE_ROOT");
+        if (fixed != null && !fixed.isBlank()) {
+            return Path.of(fixed.strip()).toAbsolutePath();
+        }
+        String project = System.getenv("CLAUDE_PROJECT_DIR");
+        Path start = project != null && !project.isBlank() ? Path.of(project.strip()).toAbsolutePath() : Path.of("").toAbsolutePath();
+        Path p = start;
         while (p != null) {
             if (Files.isDirectory(p.resolve("ripple-spec"))) {
                 return p;
             }
             p = p.getParent();
         }
-        return Path.of("").toAbsolutePath();
+        return start;
     }
 
     private static void help() {
