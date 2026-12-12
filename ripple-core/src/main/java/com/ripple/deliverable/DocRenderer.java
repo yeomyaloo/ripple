@@ -74,9 +74,15 @@ public final class DocRenderer {
                 }
                 b.append('\n');
             }
+            for (Doc.Image im : s.images) {
+                b.append("![").append(cell(im.caption())).append("](").append(IMAGE_DIR).append('/').append(im.fileName()).append(")\n\n");
+            }
         }
         return b.toString();
     }
+
+    /** 마크다운이 그림을 찾는 폴더 — 문서 옆에 이 이름으로 그림을 함께 둔다 */
+    public static final String IMAGE_DIR = "증적";
 
     private static String cell(String s) {
         return s.replace("|", "\\|").replace("\r", "").replace("\n", "<br>");
@@ -114,6 +120,13 @@ public final class DocRenderer {
                 sh.styled(XlsxWriter.HEADER, t.headers.toArray());
                 for (List<String> r : t.rows) {
                     sh.styled(XlsxWriter.WRAP, r.toArray());
+                }
+            }
+            if (!s.images.isEmpty()) {
+                sh.blank();
+                sh.styled(XlsxWriter.HEADER, "그림 " + s.images.size() + "장 — 엑셀에는 넣지 않습니다. 워드 파일에서 보거나 " + IMAGE_DIR + " 폴더의 파일을 여세요");
+                for (Doc.Image im : s.images) {
+                    sh.row(im.caption(), im.fileName());
                 }
             }
         }
@@ -156,6 +169,7 @@ public final class DocRenderer {
 
     public static byte[] docx(Doc d) {
         StringBuilder body = new StringBuilder();
+        List<Doc.Image> media = new java.util.ArrayList<>();
         body.append(para(d.heading(), 36, true));
         if (!d.meta.isEmpty()) {
             StringBuilder t = new StringBuilder(tableOpen());
@@ -166,7 +180,7 @@ public final class DocRenderer {
             body.append(t).append("</w:tbl>").append(para("", 20, false));
         }
         for (Doc.Section s : d.sections) {
-            body.append(para(s.title, 28, true));
+            body.append(heading(s.title));
             for (String p : s.paragraphs) {
                 body.append(para(p, 20, false));
             }
@@ -185,8 +199,16 @@ public final class DocRenderer {
                 }
                 body.append(x).append("</w:tbl>").append(para("", 20, false));
             }
+            for (Doc.Image im : s.images) {
+                media.add(im);
+                body.append(para(im.caption(), 20, true)).append(picture(im, media.size()));
+            }
         }
-        String document = XML + "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>" + body
+        String document = XML + "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\""
+                + " xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
+                + " xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\""
+                + " xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\""
+                + " xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><w:body>" + body
                 // 가로 A4, 여백 2cm — 표가 넓은 산출물이라 가로로 둔다
                 + "<w:sectPr><w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>"
                 + "<w:pgMar w:top=\"1134\" w:right=\"1134\" w:bottom=\"1134\" w:left=\"1134\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/>"
@@ -195,6 +217,8 @@ public final class DocRenderer {
             put(zip, "[Content_Types].xml", XML + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
                     + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
                     + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+                    + "<Default Extension=\"png\" ContentType=\"image/png\"/>"
+                    + "<Default Extension=\"jpg\" ContentType=\"image/jpeg\"/>"
                     + "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>"
                     + "<Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/>"
                     + "</Types>");
@@ -203,7 +227,12 @@ public final class DocRenderer {
                     + "</Relationships>");
             put(zip, "word/_rels/document.xml.rels", XML + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
                     + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>"
-                    + "</Relationships>");
+                    + imageRels(media) + "</Relationships>");
+            for (int i = 0; i < media.size(); i++) {
+                zip.putNextEntry(new ZipEntry("word/media/image" + (i + 1) + ext(media.get(i))));
+                zip.write(media.get(i).bytes());
+                zip.closeEntry();
+            }
             put(zip, "word/styles.xml", XML + "<w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:docDefaults>"
                     + "<w:rPrDefault><w:rPr><w:rFonts w:ascii=\"맑은 고딕\" w:hAnsi=\"맑은 고딕\" w:eastAsia=\"맑은 고딕\" w:cs=\"맑은 고딕\"/>"
                     + "<w:sz w:val=\"20\"/><w:szCs w:val=\"20\"/><w:lang w:val=\"en-US\" w:eastAsia=\"ko-KR\"/></w:rPr></w:rPrDefault>"
@@ -214,6 +243,39 @@ public final class DocRenderer {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static String ext(Doc.Image im) {
+        return im.fileName().toLowerCase().endsWith(".png") ? ".png" : ".jpg";
+    }
+
+    private static String imageRels(List<Doc.Image> media) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < media.size(); i++) {
+            b.append("<Relationship Id=\"rIdImg").append(i + 1)
+                    .append("\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/image")
+                    .append(i + 1).append(ext(media.get(i))).append("\"/>");
+        }
+        return b.toString();
+    }
+
+    /** 그림 한 장 — 쪽 너비(가로 A4 본문 약 25.7cm)에 맞춰 줄이고, 세로가 너무 길면 한 쪽 높이로 줄인다. 단위 EMU (1픽셀 = 9525). */
+    private static String picture(Doc.Image im, int n) {
+        long maxW = 9_250_000L;
+        long maxH = 5_400_000L;
+        long w = im.width() * 9525L;
+        long h = im.height() * 9525L;
+        double scale = Math.min(1.0, Math.min((double) maxW / w, (double) maxH / h));
+        long cx = Math.max(1, Math.round(w * scale));
+        long cy = Math.max(1, Math.round(h * scale));
+        String name = esc(im.fileName());
+        return "<w:p><w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"" + cx + "\" cy=\"" + cy + "\"/>"
+                + "<wp:docPr id=\"" + n + "\" name=\"" + name + "\"/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
+                + "<pic:pic><pic:nvPicPr><pic:cNvPr id=\"" + n + "\" name=\"" + name + "\"/><pic:cNvPicPr/></pic:nvPicPr>"
+                + "<pic:blipFill><a:blip r:embed=\"rIdImg" + n + "\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>"
+                + "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" + cx + "\" cy=\"" + cy + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>"
+                + "<a:ln w=\"6350\"><a:solidFill><a:srgbClr val=\"999999\"/></a:solidFill></a:ln></pic:spPr>"
+                + "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>";
     }
 
     private static final String XML = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
@@ -227,6 +289,11 @@ public final class DocRenderer {
     /** 문단 하나. 줄바꿈은 워드 줄바꿈으로. size 는 반 포인트(20 = 10pt). */
     private static String para(String text, int size, boolean bold) {
         return "<w:p>" + (bold ? "<w:pPr><w:spacing w:before=\"160\" w:after=\"80\"/></w:pPr>" : "") + runs(text, size, bold) + "</w:p>";
+    }
+
+    /** 구역 제목 — 개요 수준 1 로 표시해 워드 탐색 창에 나오고, 리플이 다시 읽을 때도 제목으로 알아본다. */
+    private static String heading(String text) {
+        return "<w:p><w:pPr><w:keepNext/><w:spacing w:before=\"240\" w:after=\"80\"/><w:outlineLvl w:val=\"0\"/></w:pPr>" + runs(text, 28, true) + "</w:p>";
     }
 
     private static String runs(String text, int size, boolean bold) {

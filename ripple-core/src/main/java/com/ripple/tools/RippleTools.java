@@ -44,7 +44,39 @@ public final class RippleTools {
 
     /** AI 에게 돌려주는 결과 — 개인정보(주민번호·이메일·전화번호·지정한 이름)를 가린다. */
     public JsonNode call(String name, JsonNode args) {
-        return engine.spec.masker.mask(raw(name, args));
+        // 어느 분석의 어느 단계에서 부른 것인지 — 제출하면 단계가 넘어가므로 부르기 전에 본다
+        String sid = args == null ? "" : args.path("sessionId").asText("");
+        if (!sid.isBlank()) {
+            current = sid;
+        }
+        String phase = phaseOf(current);
+        JsonNode out = engine.spec.masker.mask(raw(name, args));
+        if (current == null && out.has("sessionId")) {
+            current = out.path("sessionId").asText();
+            phase = phaseOf(current);
+        }
+        if (current != null) {
+            try {
+                engine.usage().tool(engine.timestamp(), current, phase, name, args == null ? 0 : Json.compact(args).length(), Json.compact(out).length());
+            } catch (RuntimeException e) {
+                // 사용량 기록이 실패해도 분석은 계속한다
+            }
+        }
+        return out;
+    }
+
+    /** 이 도구 묶음이 마지막으로 다룬 분석 — 분석 번호를 인자로 받지 않는 도구(검색·파일 읽기)를 그 분석에 붙여 센다. */
+    private String current;
+
+    private String phaseOf(String sessionId) {
+        if (sessionId == null) {
+            return "—";
+        }
+        try {
+            return engine.get(sessionId).phase;
+        } catch (RuntimeException e) {
+            return "—";
+        }
     }
 
     private JsonNode raw(String name, JsonNode args) {

@@ -61,6 +61,8 @@ public final class ApiOrchestrator {
         long t0 = System.currentTimeMillis();
         int inTok = 0;
         int outTok = 0;
+        int pendingIn = 0;
+        int pendingOut = 0;
         int turns = 0;
         String sessionId = null;
         boolean done = false;
@@ -88,6 +90,9 @@ public final class ApiOrchestrator {
             JsonNode r = Json.parse(resp.body());
             inTok += r.path("usage").path("input_tokens").asInt();
             outTok += r.path("usage").path("output_tokens").asInt();
+            pendingIn += r.path("usage").path("input_tokens").asInt();
+            pendingOut += r.path("usage").path("output_tokens").asInt();
+            String phaseBefore = sessionId == null ? null : engine.get(sessionId).phase;
             ObjectNode assistant = messages.addObject();
             assistant.put("role", "assistant");
             assistant.set("content", r.path("content"));
@@ -110,6 +115,12 @@ public final class ApiOrchestrator {
                 if (out.has("error") || (out.has("accepted") && !out.path("accepted").asBoolean())) {
                     tr.put("is_error", true);
                 }
+            }
+            // 실제 토큰 수를 단계별로 남긴다 — 분석 번호를 알게 된 뒤부터 (첫 응답 분은 모아 두었다가 함께)
+            if (sessionId != null) {
+                engine.usage().api(engine.timestamp(), sessionId, phaseBefore == null ? "INTENT" : phaseBefore, pendingIn, pendingOut);
+                pendingIn = 0;
+                pendingOut = 0;
             }
             if (results.isEmpty()) {
                 break;

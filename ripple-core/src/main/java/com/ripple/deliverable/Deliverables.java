@@ -26,6 +26,8 @@ public final class Deliverables {
     public static final String REQUIREMENTS = "requirements";
     public static final String CUTOVER = "cutover";
     public static final String TEST = "test";
+    /** 시험 결과를 올린 뒤에만 만들 수 있다 */
+    public static final String TEST_RESULT = "testResult";
     /** 종류 → 한글 이름 (파일 이름·화면 표시) */
     public static final Map<String, String> TYPES = typeNames();
 
@@ -44,10 +46,31 @@ public final class Deliverables {
 
     private final Spec spec;
     private final ArtifactIndex index;
+    /** 올려 둔 시험 결과·캡처 (없으면 결과서를 만들 수 없다) */
+    private final EvidenceStore evidence;
 
     public Deliverables(Spec spec, ArtifactIndex index) {
+        this(spec, index, null);
+    }
+
+    public Deliverables(Spec spec, ArtifactIndex index, EvidenceStore evidence) {
         this.spec = spec;
         this.index = index;
+        this.evidence = evidence;
+    }
+
+    /** 종류 이름 (결과서 포함) */
+    public static String nameOf(String type) {
+        return TEST_RESULT.equals(type) ? "테스트 결과서" : TYPES.get(type);
+    }
+
+    /** 이 분석에서 지금 만들 수 있는 산출물 — 결과서는 시험 결과를 올렸을 때만. */
+    public List<String> available(Session s) {
+        List<String> out = new ArrayList<>(TYPES.keySet());
+        if (evidence != null && evidence.has(s.id)) {
+            out.add(TEST_RESULT);
+        }
+        return out;
     }
 
     /** 산출물 하나를 만들고 양식 설정(있으면)을 입힌다. */
@@ -55,12 +78,7 @@ public final class Deliverables {
         if (!s.isComplete()) {
             throw new IllegalStateException("분석이 끝난 세션만 산출물을 만들 수 있습니다 (현재 " + s.phase + ")");
         }
-        Doc d = switch (type) {
-            case REQUIREMENTS -> requirements(s);
-            case CUTOVER -> cutover(s);
-            case TEST -> test(s);
-            default -> throw new IllegalArgumentException("모르는 산출물: " + type + " (가능: " + String.join(", ", TYPES.keySet()) + ")");
-        };
+        Doc d = raw(s, type);
         Layout.load(spec.root).apply(d);
         // 양식을 입힌 뒤에 세야 빠진 구역·열의 칸이 수에 들어가지 않는다
         // 표시 글자를 그대로 적으면 이 줄도 수에 들어가므로 대괄호 없이 적는다
@@ -68,6 +86,26 @@ public final class Deliverables {
         int afterWork = d.countAfter();
         d.meta("사람이 채울 칸", toFill + "칸 (확인 필요 표시)" + (afterWork > 0 ? " · 작업 뒤 적을 칸 " + afterWork + "칸 (수행 후 기재 표시)" : ""));
         return d;
+    }
+
+    /**
+     * 빈 분석으로 만든 문서 뼈대 — 그 산출물에 어떤 구역·표·열이 있는지 알려 준다 (양식 파일과 잇거나 양식 예시를 적을 때).
+     * 값은 없고 모양만 있다. 양식 설정은 입히지 않는다.
+     */
+    public Doc skeleton(String type) {
+        Session s = new Session();
+        s.id = "";
+        s.crId = "";
+        s.specHash = "";
+        s.phase = "DONE";
+        s.cr = Json.obj();
+        s.intent = Json.obj();
+        s.trace = Json.obj();
+        s.scope = Json.obj();
+        s.artifacts = Json.obj();
+        s.risk = Json.obj();
+        s.effort = Json.obj();
+        return raw(s, type);
     }
 
     /** 파일 이름 — CR-001_전환계획서_초안.xlsx */
@@ -78,7 +116,17 @@ public final class Deliverables {
             case "REJECTED" -> "반려";
             default -> "초안";
         };
-        return s.crId + "_" + TYPES.get(type).replace(" ", "") + "_" + st + "." + format;
+        return s.crId + "_" + nameOf(type).replace(" ", "") + "_" + st + "." + format;
+    }
+
+    private Doc raw(Session s, String type) {
+        return switch (type) {
+            case REQUIREMENTS -> requirements(s);
+            case CUTOVER -> cutover(s);
+            case TEST -> test(s);
+            case TEST_RESULT -> testResult(s);
+            default -> throw new IllegalArgumentException("모르는 산출물: " + type + " (가능: " + String.join(", ", TYPES.keySet()) + ", " + TEST_RESULT + ")");
+        };
     }
 
     // ---------------------------------------------------------------- 공통
@@ -86,7 +134,7 @@ public final class Deliverables {
     private Doc cover(Session s, String type) {
         JsonNode rv = review(s);
         String status = rv.path("status").asText("DRAFT");
-        Doc d = new Doc(type, TYPES.get(type));
+        Doc d = new Doc(type, nameOf(type));
         d.subject = (s.crId + " " + tx(s.cr, "title")).strip();
         d.meta("프로젝트", Yaml.str(spec.project, "name"));
         d.meta("변경요청 번호", s.crId);
@@ -402,6 +450,72 @@ public final class Deliverables {
         return s == null || s.isBlank() ? "—" : s;
     }
 
+    // ---------------------------------------------------------------- 테스트 결과서
+
+    /** 결과·수행일을 채울 표 → 그 표에서 시험 번호가 든 열 */
+    private static final Map<String, String> RESULT_TABLES = Map.of("unit", "seq", "modify", "id", "regression", "id", "interfaces", "id",
+            "batches", "id", "incidents", "doc");
+
+    /**
+     * 테스트 시나리오에 올린 결과를 채운 문서. 결과를 올리지 않은 항목은 [수행 후 기재] 로 남는다.
+     * 결과 값은 올릴 때 검사를 통과한 것만 들어 있다 (EvidenceStore).
+     */
+    private Doc testResult(Session s) {
+        List<JsonNode> results = evidence == null ? List.of() : evidence.load(s.id);
+        if (results.isEmpty() && !s.id.isBlank()) {
+            throw new IllegalStateException("시험 결과를 먼저 올리세요 — ripple evidence " + s.id + " <결과 폴더>");
+        }
+        Map<String, JsonNode> byId = new LinkedHashMap<>();
+        results.forEach(r -> byId.put(r.path("id").asText(), r));
+        Doc d = test(s);
+        Doc out = cover(s, TEST_RESULT);
+        out.sections.addAll(d.sections);
+        for (Doc.Section sec : out.sections) {
+            for (Doc.Table t : sec.tables) {
+                String idCol = RESULT_TABLES.get(t.key);
+                int ic = idCol == null ? -1 : t.columnKeys.indexOf(idCol);
+                int rc = t.columnKeys.indexOf("result");
+                int dc = t.columnKeys.indexOf("date");
+                if (ic < 0 || rc < 0) {
+                    continue;
+                }
+                for (List<String> row : t.rows) {
+                    JsonNode r = byId.get(row.get(ic));
+                    if (r == null) {
+                        continue;
+                    }
+                    row.set(rc, EvidenceStore.STATUS.getOrDefault(r.path("status").asText(), r.path("status").asText()));
+                    if (dc >= 0) {
+                        row.set(dc, blankDash(r.path("date").asText("")));
+                    }
+                }
+            }
+        }
+        Doc.Section ev = out.section("evidence", "6. 증적");
+        ev.text("올린 결과 " + results.size() + "건. 캡처는 올릴 때 그림 파일인지 확인했고 지문(sha256)을 남겼습니다. 캡처 속 내용이 맞는지는 사람이 봅니다.");
+        Doc.Table et = ev.table("evidence", "").columns("id", "시험 번호", "result", "결과", "date", "수행일", "by", "수행자", "file", "캡처 파일",
+                "hash", "지문 (앞 12자)", "note", "비고");
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (JsonNode r : results) {
+            String status = r.path("status").asText();
+            counts.merge(EvidenceStore.STATUS.getOrDefault(status, status), 1, Integer::sum);
+            String file = r.path("file").asText("");
+            String hash = r.path("sha256").asText("");
+            et.row(r.path("id").asText(), EvidenceStore.STATUS.getOrDefault(status, status), blankDash(r.path("date").asText("")),
+                    blankDash(r.path("by").asText("")), blankDash(file), hash.isBlank() ? "—" : hash.substring(0, Math.min(12, hash.length())),
+                    blankDash(r.path("note").asText("")));
+            if (!file.isBlank()) {
+                ev.images.add(new Doc.Image(r.path("id").asText() + " — " + EvidenceStore.STATUS.getOrDefault(status, status), file,
+                        evidence.image(s.id, file), r.path("width").asInt(), r.path("height").asInt()));
+            }
+        }
+        List<String> parts = new ArrayList<>();
+        counts.forEach((k, v) -> parts.add(k + " " + v));
+        int total = TestScript.ids(s).size();
+        out.meta("시험 결과", parts.isEmpty() ? "" : String.join(" · ", parts) + " / 전체 " + total + "건 중 " + results.size() + "건 수행");
+        return out;
+    }
+
     // ---------------------------------------------------------------- 테스트 시나리오
 
     private Doc test(Session s) {
@@ -417,7 +531,7 @@ public final class Deliverables {
         int no = 1;
         for (JsonNode im : s.trace.path("impacts")) {
             String kind = tx(im, "kind");
-            ut.row("UT-" + String.format("%02d", no++), KIND.getOrDefault(kind, kind), tx(im, "target"), tx(im, "change"),
+            ut.row(TestScript.unitId(no++), KIND.getOrDefault(kind, kind), tx(im, "target"), tx(im, "change"),
                     Doc.TBD, Doc.AFTER, Doc.AFTER);
         }
         ut.empty("고칠 곳 없음");

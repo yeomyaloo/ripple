@@ -114,6 +114,75 @@ public final class Main {
                 System.exit(ok ? 0 : 1);
             }
             case "deliverable" -> deliverable(engine, args);
+            case "test-script" -> {
+                // 화면 시험 스크립트 뼈대 (Playwright) — 조작·확인은 사람이 적는다
+                String baseUrl = option(args, "--base-url");
+                String out = option(args, "--out");
+                if (args.isEmpty()) {
+                    throw new IllegalArgumentException("사용법: ripple test-script <분석 번호> [--base-url http://시험서버] [--out 폴더]");
+                }
+                Session s = engine.get(args.get(0));
+                if (!s.isComplete()) {
+                    throw new IllegalStateException("분석이 끝난 세션만 시험 스크립트를 만들 수 있습니다 (현재 " + s.phase + ")");
+                }
+                Path dir = out == null ? engine.workDir.resolve("test-scripts").resolve(s.id) : Path.of(out);
+                Path f = dir.resolve(com.ripple.deliverable.TestScript.FILE);
+                Files2.write(f, com.ripple.deliverable.TestScript.generate(s, engine.index(), baseUrl));
+                System.out.printf("화면 시험 %d건 (전체 시험 항목 %d건 중 화면 주소가 있는 것) → %s%n",
+                        com.ripple.deliverable.TestScript.cases(s, engine.index()).size(), com.ripple.deliverable.TestScript.ids(s).size(), f);
+            }
+            case "evidence" -> {
+                // 시험 결과·캡처 올리기 — 검사에 걸리면 하나도 받지 않고 이유를 알려 준다
+                if (args.size() < 2) {
+                    throw new IllegalArgumentException("사용법: ripple evidence <분석 번호> <결과 폴더>  (results.json 또는 results/*.json + 캡처 파일)");
+                }
+                Session s = engine.get(args.get(0));
+                if (!s.isComplete()) {
+                    throw new IllegalStateException("분석이 끝난 세션만 시험 결과를 올릴 수 있습니다 (현재 " + s.phase + ")");
+                }
+                com.ripple.deliverable.EvidenceStore.Result r = new com.ripple.deliverable.EvidenceStore(engine.workDir)
+                        .importFrom(s.id, Path.of(args.get(1)), com.ripple.deliverable.TestScript.ids(s));
+                String ts = java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ');
+                if (r.ok()) {
+                    engine.decisions().record(ts, s.id, "EVIDENCE", "ACCEPT", r.accepted() + "건 " + r.byStatus(), args.get(1), "");
+                    System.out.println("시험 결과 " + r.accepted() + "건을 받았습니다 " + r.byStatus());
+                    System.out.println("결과서: ripple deliverable " + s.id + " --type testResult --format docx");
+                } else {
+                    engine.decisions().record(ts, s.id, "EVIDENCE", "REJECT", r.errors().size() + "건 거부", args.get(1), String.join(" / ", r.errors()));
+                    System.out.println("받지 않았습니다 — 아래를 고쳐 다시 올리세요 (" + r.errors().size() + "건)");
+                    r.errors().forEach(e -> System.out.println("  " + e));
+                    System.exit(1);
+                }
+            }
+            case "layout-from" -> {
+                // 회사 양식 파일 → 양식 설정 초안 (deliverables.yaml 에 붙여 넣고 고친다)
+                String type = option(args, "--type");
+                String out = option(args, "--out");
+                if (args.isEmpty() || type == null) {
+                    throw new IllegalArgumentException("사용법: ripple layout-from <양식 파일> --type requirements|cutover|test [--out 파일]");
+                }
+                Path f = Path.of(args.get(0));
+                com.ripple.ingest.Extracted x = com.ripple.ingest.DocParser.parse(f.getFileName().toString(), Files.readAllBytes(f));
+                if (!x.status.usable()) {
+                    throw new IllegalArgumentException("양식 파일을 읽지 못했습니다 — " + x.status.label + (x.statusDetail == null ? "" : ": " + x.statusDetail));
+                }
+                com.ripple.deliverable.Doc base = new com.ripple.deliverable.Deliverables(engine.spec, engine.index()).skeleton(type);
+                String yaml = com.ripple.deliverable.TemplateReader.suggest(f.getFileName().toString(),
+                        com.ripple.deliverable.TemplateReader.outline(x), base);
+                if (out == null) {
+                    System.out.println(yaml);
+                } else {
+                    Files2.write(Path.of(out), yaml);
+                    System.out.println("양식 설정 초안 → " + out + "  (읽은 줄 " + x.lines.size() + ", 경고 " + x.warnings.size() + ")");
+                }
+                x.warnings.forEach(w -> System.out.println("  경고: " + w));
+            }
+            case "usage" -> {
+                if (args.isEmpty()) {
+                    throw new IllegalArgumentException("사용법: ripple usage <분석 번호>");
+                }
+                System.out.println(Json.pretty(engine.usage().summary(engine.get(args.get(0)).id)));
+            }
             case "export-skill" -> System.out.println("생성: " + SkillExporter.write(spec) + " (spec " + spec.specHash + ")");
             case "mcp" -> {
                 System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8));
@@ -255,8 +324,9 @@ public final class Main {
                     + "[--format xlsx|docx|md|all] [--out 폴더] [--layout]");
         }
         Session s = engine.get(args.get(0));
-        com.ripple.deliverable.Deliverables dv = new com.ripple.deliverable.Deliverables(engine.spec, engine.index());
-        List<String> types = type == null || "all".equals(type) ? new ArrayList<>(com.ripple.deliverable.Deliverables.TYPES.keySet()) : List.of(type);
+        com.ripple.deliverable.Deliverables dv = new com.ripple.deliverable.Deliverables(engine.spec, engine.index(),
+                new com.ripple.deliverable.EvidenceStore(engine.workDir));
+        List<String> types = type == null || "all".equals(type) ? dv.available(s) : List.of(type);
         List<String> formats = format == null ? List.of("xlsx") : "all".equals(format) ? com.ripple.deliverable.DocRenderer.FORMATS : List.of(format);
         Path dir = out == null ? engine.workDir.resolve("deliverables") : Path.of(out);
         for (String t : types) {
@@ -271,9 +341,19 @@ public final class Main {
                 Files.createDirectories(dir);
                 byte[] b = com.ripple.deliverable.DocRenderer.render(d, f);
                 Files.write(p, b);
+                if ("md".equals(f)) {
+                    // 마크다운은 그림을 품지 못한다 — 문서 옆 '증적' 폴더에 함께 둔다
+                    for (com.ripple.deliverable.Doc.Section sec : d.sections) {
+                        for (com.ripple.deliverable.Doc.Image im : sec.images) {
+                            Path img = dir.resolve(com.ripple.deliverable.DocRenderer.IMAGE_DIR).resolve(im.fileName());
+                            Files.createDirectories(img.getParent());
+                            Files.write(img, im.bytes());
+                        }
+                    }
+                }
                 engine.decisions().record(java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' '), s.id, "EXPORT", "DELIVERABLE", p.getFileName().toString(), "",
                         b.length + " bytes");
-                System.out.printf("%s  사람이 채울 칸 %d · 작업 뒤 적을 칸 %d  → %s%n", com.ripple.deliverable.Deliverables.TYPES.get(t), d.countTbd(),
+                System.out.printf("%s  사람이 채울 칸 %d · 작업 뒤 적을 칸 %d  → %s%n", com.ripple.deliverable.Deliverables.nameOf(t), d.countTbd(),
                         d.countAfter(), p);
             }
         }
@@ -314,6 +394,10 @@ public final class Main {
                   candidates CR-001    정답 INTENT 로 그래프 영향 후보 출력(필수 후보 *)
                   knowledge [search "질의" | similar CR-001 | approve DOC-…]  지식 문서(RAG) 색인 확인·검색·승인
                   ingest <파일|폴더>   PDF·워드·엑셀·파워포인트·한글(hwpx)·CSV 를 지식 문서로 [--type doc] [--approve]
+                  usage <분석 번호>    AI 와 주고받은 양 (단계별 글자 수, API 방식은 실제 토큰 수)
+                  test-script <분석 번호>  화면 시험 스크립트 뼈대(Playwright) [--base-url URL] [--out 폴더]
+                  evidence <분석 번호> <결과 폴더>  시험 결과·화면 캡처 올리기 (검사 후 보관) → 테스트 결과서
+                  layout-from <양식 파일> --type cutover  회사 양식(워드·엑셀·한글·PDF)에서 양식 설정 초안 만들기
                   deliverable <분석 번호>  산출물 초안(요구사항 정의서·전환계획서·테스트 시나리오) [--type all] [--format xlsx|docx|md|all] [--out 폴더]
                   export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성
                   manifest [--write]   스펙 매니페스트 지문 확인/갱신

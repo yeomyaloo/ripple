@@ -48,6 +48,8 @@ public final class Doc {
         public String title;
         public final List<String> paragraphs = new ArrayList<>();
         public final List<Table> tables = new ArrayList<>();
+        /** 그림 (화면 캡처) — 워드에는 넣고, 마크다운은 파일로 잇고, 엑셀은 파일 이름만 적는다 */
+        public final List<Image> images = new ArrayList<>();
 
         Section(String key, String title) {
             this.key = key;
@@ -66,6 +68,10 @@ public final class Doc {
             tables.add(t);
             return t;
         }
+    }
+
+    /** 그림 하나: 설명, 파일 이름, 내용, 크기(픽셀) */
+    public record Image(String caption, String fileName, byte[] bytes, int width, int height) {
     }
 
     public static final class Table {
