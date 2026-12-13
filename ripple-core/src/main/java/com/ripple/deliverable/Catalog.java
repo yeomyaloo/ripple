@@ -56,14 +56,14 @@ public final class Catalog {
 
         st = stage(stages, "분석");
         doc(st, dv, s, Deliverables.REQUIREMENTS, available, templates, null);
-        item(st, "요구사항 추적표 (RTM)", "none", "요구사항 → 설계 → 테스트 연결표는 아직 만들지 못합니다", null);
+        doc(st, dv, s, ProjectDocs.RTM, available, templates, null);
 
         st = stage(stages, "설계");
         doc(st, dv, s, Deliverables.DESIGN, available, templates, "설계 내용(현행 → 변경)을 먼저 올려야 합니다 — ripple design");
 
         st = stage(stages, "개발");
-        item(st, "프로그램 변경 목록", "none", "'고칠 곳' 탭은 고칠 예정 목록입니다. 실제로 바꾼 소스 내역은 아직 만들지 못합니다", null);
-        item(st, "코드 리뷰 결과서", "none", "아직 만들지 못합니다", null);
+        doc(st, dv, s, ProjectDocs.PROGRAMS, available, templates, null);
+        doc(st, dv, s, ProjectDocs.CODE_REVIEW, available, templates, null);
 
         st = stage(stages, "테스트");
         doc(st, dv, s, Deliverables.TEST, available, templates, null);
@@ -76,18 +76,19 @@ public final class Catalog {
 
         st = stage(stages, "이행");
         doc(st, dv, s, Deliverables.CUTOVER, available, templates, null);
-        item(st, "배포 요청서 / 체크리스트", "none", "아직 만들지 못합니다", null);
-        item(st, "데이터 전환 결과서", "none", "아직 만들지 못합니다", null);
+        doc(st, dv, s, ProjectDocs.DEPLOY, available, templates, null);
+        doc(st, dv, s, ProjectDocs.DATA, available, templates, null);
 
         st = stage(stages, "종료");
-        item(st, "가동보고서", "none", "아직 만들지 못합니다 — 운영 반영 뒤의 사실이 필요합니다", null);
-        item(st, "매뉴얼 변경분 (사용자 / 운영자)", "none", "아직 만들지 못합니다", null);
-        item(st, "완료 보고서", "none", "아직 만들지 못합니다", null);
+        doc(st, dv, s, ProjectDocs.GO_LIVE, available, templates, null);
+        doc(st, dv, s, ProjectDocs.MANUAL, available, templates, null);
+        doc(st, dv, s, ProjectDocs.COMPLETION, available, templates, null);
         item(st, "검수 확인서", "human", "고객이 서명하는 문서입니다", null);
 
         st = stage(stages, "관리");
-        item(st, "중간 보고서", "none", "아직 만들지 못합니다", null);
-        item(st, "회의록, 이슈·리스크 관리대장", "none", "아직 만들지 못합니다", null);
+        doc(st, dv, s, ProjectDocs.PROGRESS, available, templates, null);
+        doc(st, dv, s, ProjectDocs.ISSUES, available, templates, null);
+        item(st, "회의록", "human", "회의에서 오간 말은 리플이 알지 못합니다 — 사람이 씁니다", null);
 
         o.set("test", test);
         return o;

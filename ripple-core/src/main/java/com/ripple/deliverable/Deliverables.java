@@ -38,16 +38,17 @@ public final class Deliverables {
         m.put(DESIGN, "분석설계서");
         m.put(CUTOVER, "전환계획서");
         m.put(TEST, "테스트 시나리오");
+        ProjectDocs.names(m);
         return m;
     }
 
-    private static final Map<String, String> KIND = Map.of(
+    static final Map<String, String> KIND = Map.of(
             "SCREEN", "화면", "SOURCE", "프로그램", "SQL", "SQL", "TABLE", "테이블", "CODE", "공통코드",
             "SERVER", "서버", "COMPONENT", "인프라 구성요소", "NETWORK", "방화벽 정책");
-    private static final Map<String, String> SCOPE = Map.of("IN_SCOPE", "범위 내", "CHANGE", "변경", "NEW", "신규");
+    static final Map<String, String> SCOPE = Map.of("IN_SCOPE", "범위 내", "CHANGE", "변경", "NEW", "신규");
 
     private final Spec spec;
-    private final ArtifactIndex index;
+    final ArtifactIndex index;
     /** 올려 둔 시험 결과·캡처 (없으면 결과서를 만들 수 없다) */
     private final EvidenceStore evidence;
 
@@ -62,11 +63,31 @@ public final class Deliverables {
     }
 
     /** 올려 둔 설계 내용 (없으면 분석설계서의 설계 칸이 [확인 필요] 로 남는다) */
-    private DesignStore designs;
+    DesignStore designs;
+    /** 작업 폴더 — 화면 시험 기록(work/screen-test/<분석 번호>/run)을 읽는다. 없으면 시험 기록 없이 만든다 */
+    private java.nio.file.Path workDir;
 
     public Deliverables designs(DesignStore designs) {
         this.designs = designs;
+        this.workDir = designs == null ? null : designs.workDir;
         return this;
+    }
+
+    /** 검사를 통과한 화면 시험 기록. 검사에 걸리면 기록은 싣지 않고 사유만 돌려준다. */
+    record Cases(List<JsonNode> list, List<String> errors) {
+    }
+
+    Cases cases(Session s) {
+        if (workDir == null || s.id == null || s.id.isBlank()) {
+            return new Cases(List.of(), List.of());
+        }
+        java.nio.file.Path run = workDir.resolve("screen-test").resolve(s.id).resolve("run");
+        if (!java.nio.file.Files.isDirectory(run.resolve("cases"))) {
+            return new Cases(List.of(), List.of());
+        }
+        List<String> errors = new ArrayList<>();
+        List<JsonNode> list = TestRunFiller.loadCases(run, TestScript.ids(s), errors);
+        return errors.isEmpty() ? new Cases(list, List.of()) : new Cases(List.of(), errors);
     }
 
     /** 양식 설정 — 따로 주지 않으면 저장소 최상위의 deliverables.yaml */
@@ -141,7 +162,11 @@ public final class Deliverables {
         return s.crId + "_" + nameOf(type).replace(" ", "") + "_" + st + "." + format;
     }
 
-    private Doc raw(Session s, String type) {
+    Doc raw(Session s, String type) {
+        Doc more = ProjectDocs.build(this, s, type);
+        if (more != null) {
+            return more;
+        }
         return switch (type) {
             case REQUIREMENTS -> requirements(s);
             case DESIGN -> design(s);
@@ -154,7 +179,7 @@ public final class Deliverables {
 
     // ---------------------------------------------------------------- 공통
 
-    private Doc cover(Session s, String type) {
+    Doc cover(Session s, String type) {
         JsonNode rv = review(s);
         String status = rv.path("status").asText("DRAFT");
         Doc d = new Doc(type, nameOf(type));
@@ -178,11 +203,11 @@ public final class Deliverables {
         return s.review == null ? Json.obj() : s.review;
     }
 
-    private static String scopeDecision(Session s) {
+    static String scopeDecision(Session s) {
         return review(s).path("scopeDecision").asText(tx(s.scope, "decision"));
     }
 
-    private static String join(String sep, String... parts) {
+    static String join(String sep, String... parts) {
         List<String> out = new ArrayList<>();
         for (String p : parts) {
             if (p != null && !p.isBlank()) {
@@ -202,7 +227,7 @@ public final class Deliverables {
     }
 
     /** 요청이 바꾸려는 것 — 의도 해석 단계의 값만 모은다. */
-    private static String gist(Session s) {
+    static String gist(Session s) {
         List<String> parts = new ArrayList<>();
         List<String> nv = Json.strings(s.intent, "newValues");
         if (!nv.isEmpty()) {
@@ -227,7 +252,7 @@ public final class Deliverables {
     }
 
     /** 없는 값은 빈 글자로 — Json.text 는 값이 없으면 null 을 준다. */
-    private static String tx(JsonNode n, String field) {
+    static String tx(JsonNode n, String field) {
         String v = n == null ? null : Json.text(n, field);
         return v == null ? "" : v;
     }
@@ -443,7 +468,7 @@ public final class Deliverables {
         return d;
     }
 
-    private static String designId(int n) {
+    static String designId(int n) {
         return "D-" + String.format("%02d", n);
     }
 
@@ -592,7 +617,7 @@ public final class Deliverables {
         return d;
     }
 
-    private static String range(String a, String b) {
+    static String range(String a, String b) {
         if (a.isBlank() && b.isBlank()) {
             return "";
         }

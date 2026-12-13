@@ -44,9 +44,12 @@ public final class DesignStore {
     private static final Set<String> INFRA_KINDS = Set.of("SERVER", "COMPONENT", "NETWORK");
 
     private final Path root;
+    /** 작업 폴더 — 산출물이 같은 폴더의 시험 기록을 읽을 때 쓴다 */
+    final Path workDir;
 
     public DesignStore(Path workDir) {
         this.root = workDir.resolve("design");
+        this.workDir = workDir;
     }
 
     private Path file(String sessionId) {
