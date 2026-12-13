@@ -23,7 +23,7 @@ import java.util.List;
 
 /** Ripple CLI 진입점. */
 public final class Main {
-    public static final String VERSION = "0.5.0";
+    public static final String VERSION = "0.6.0";
 
     private Main() {
     }
@@ -42,6 +42,24 @@ public final class Main {
             // 플러그인으로 설치하면 어느 폴더에서든 서버가 뜬다 — 준비 안 된 폴더에서는 죽지 않고 준비 방법을 안내한다
             System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8));
             McpServer.runSetupHelp(rootPath, VERSION, System.in, new FileOutputStream(FileDescriptor.out));
+            return;
+        }
+        if ("init".equals(cmd)) {
+            // 새 프로젝트 만들기 — 설정을 놓고 소스 폴더를 살펴 project.yaml 을 쓴다
+            String name = option(args, "--name");
+            String source = option(args, "--source");
+            String contract = option(args, "--contract");
+            String from = option(args, "--from");
+            if (args.isEmpty() || name == null || source == null) {
+                throw new IllegalArgumentException("사용법: ripple init <프로젝트 폴더> --name <프로젝트 이름> --source <소스 폴더> [--contract FIXED|CHANGE_ORDER] [--from <본뜰 ripple-spec 폴더>]");
+            }
+            com.ripple.spec.ProjectSetup.Result r = com.ripple.spec.ProjectSetup.create(Path.of(args.get(0)), name, source, contract, from == null ? null : Path.of(from));
+            new RippleEngine(new Spec(r.root())).index();   // 만든 설정으로 실제로 열리는지 확인
+            System.out.println("프로젝트를 만들었습니다: " + r.name() + " — " + r.root());
+            System.out.println("찾은 것");
+            r.found().forEach(x -> System.out.println("  " + x));
+            System.out.println("아직 없는 것 (사람이 채울 것)");
+            r.missing().forEach(x -> System.out.println("  " + x));
             return;
         }
         if ("manifest".equals(cmd)) {
@@ -248,7 +266,7 @@ public final class Main {
                 if ("list".equals(sub)) {
                     java.util.Map<String, String> es = com.ripple.deliverable.TemplateRegistry.load(engine.spec.root).entries();
                     if (es.isEmpty()) {
-                        System.out.println("등록한 양식이 없습니다 — ripple template add <양식.docx>");
+                        System.out.println("등록한 양식이 없습니다 — ripple template add <양식.docx|.xlsx>");
                     }
                     es.forEach((t, f) -> System.out.println(com.ripple.deliverable.Deliverables.nameOf(t) + " (" + t + ")  ←  " + f));
                 } else if ("add".equals(sub) && !args.isEmpty()) {
@@ -267,11 +285,20 @@ public final class Main {
                         type = gs.get(0).type();
                     }
                     boolean capture = com.ripple.deliverable.TemplateReader.wantsCapture(com.ripple.deliverable.TemplateReader.outline(x));
-                    com.ripple.deliverable.TemplateRegistry.register(engine.spec.root, type, src, capture);
+                    boolean excel = src.getFileName().toString().toLowerCase().endsWith(".xlsx");
+                    if (excel) {
+                        // 엑셀 양식은 구역·열 구성도 같이 뽑아 둔다 (워드·마크다운으로 뽑을 때 쓴다)
+                        String yaml = com.ripple.deliverable.TemplateReader.suggest(src.getFileName().toString(), com.ripple.deliverable.TemplateReader.outline(x), dv.skeleton(type));
+                        com.ripple.deliverable.TemplateRegistry.register(engine.spec.root, type, src, src.getFileName().toString(), capture, yaml);
+                    } else {
+                        com.ripple.deliverable.TemplateRegistry.register(engine.spec.root, type, src, capture);
+                    }
                     System.out.println("등록: " + com.ripple.deliverable.Deliverables.nameOf(type) + " (" + type + ")  ←  " + src.getFileName()
                             + (capture ? "  · 캡처 칸이 있어 이 프로젝트는 화면 캡처를 요구합니다" : ""));
                     // 미리 보기 — 내용 없는 뼈대로 채워 보아, 어느 표가 채워지고 어느 표가 남는지 알려 준다
-                    com.ripple.deliverable.TemplateFiller.Report rep = com.ripple.deliverable.TemplateFiller.fill(Files.readAllBytes(src), dv.skeleton(type)).report();
+                    com.ripple.deliverable.TemplateFiller.Report rep = excel
+                            ? com.ripple.deliverable.XlsxFiller.fill(Files.readAllBytes(src), dv.skeleton(type)).report()
+                            : com.ripple.deliverable.TemplateFiller.fill(Files.readAllBytes(src), dv.skeleton(type)).report();
                     System.out.println("이 양식에서 리플이 채울 곳");
                     rep.tables.forEach(t -> System.out.println("  " + t.replaceAll(" \\(\\d+행\\)$", "")));
                     if (!rep.untouched.isEmpty()) {
@@ -282,9 +309,9 @@ public final class Main {
                         System.out.println("채우지 못하는 열");
                         rep.unmappedColumns.forEach(t -> System.out.println("  " + t));
                     }
-                    System.out.println("이제 'ripple deliverable <분석 번호> --type " + type + " --format docx' 가 이 양식에 채웁니다");
+                    System.out.println("이제 'ripple deliverable <분석 번호> --type " + type + " --format " + (excel ? "xlsx" : "docx") + "' 가 이 양식에 채웁니다");
                 } else {
-                    throw new IllegalArgumentException("사용법: ripple template add <양식.docx> [--type requirements|design|cutover|test|testResult]  |  ripple template list");
+                    throw new IllegalArgumentException("사용법: ripple template add <양식.docx|.xlsx> [--type <산출물 종류>]  |  ripple template list");
                 }
             }
             case "fill" -> {
@@ -316,27 +343,38 @@ public final class Main {
                     break;
                 }
                 if (args.size() < 2 || type == null) {
-                    throw new IllegalArgumentException("사용법: ripple fill <분석 번호> <양식.docx> --type requirements|design|cutover|test|testResult [--out 파일.docx]");
+                    throw new IllegalArgumentException("사용법: ripple fill <분석 번호> <양식.docx|.xlsx> --type <산출물 종류> [--out 파일]");
                 }
                 Session s = engine.get(args.get(0));
                 Path tpl = Path.of(args.get(1));
-                if (!tpl.getFileName().toString().toLowerCase().endsWith(".docx")) {
-                    throw new IllegalArgumentException("지금은 워드 양식(.docx)만 채웁니다. 엑셀·한글 양식은 layout-from 으로 구역·열 구성만 맞출 수 있습니다");
+                String ext = tpl.getFileName().toString().toLowerCase().endsWith(".xlsx") ? "xlsx" : "docx";
+                if (!tpl.getFileName().toString().toLowerCase().endsWith("." + ext)) {
+                    throw new IllegalArgumentException("워드(.docx)·엑셀(.xlsx) 양식만 채웁니다. 한글·PDF 양식은 layout-from 으로 구역·열 구성만 맞출 수 있습니다");
                 }
                 com.ripple.deliverable.Doc d = new com.ripple.deliverable.Deliverables(engine.spec, engine.index(),
                         new com.ripple.deliverable.EvidenceStore(engine.workDir))
                         .designs(new com.ripple.deliverable.DesignStore(engine.workDir)).build(s, type);
-                com.ripple.deliverable.TemplateFiller.Result r = com.ripple.deliverable.TemplateFiller.fill(Files.readAllBytes(tpl), d);
+                byte[] filled;
+                com.ripple.deliverable.TemplateFiller.Report rep;
+                if ("xlsx".equals(ext)) {
+                    com.ripple.deliverable.XlsxFiller.Result xr = com.ripple.deliverable.XlsxFiller.fill(Files.readAllBytes(tpl), d);
+                    filled = xr.xlsx();
+                    rep = xr.report();
+                } else {
+                    com.ripple.deliverable.TemplateFiller.Result r = com.ripple.deliverable.TemplateFiller.fill(Files.readAllBytes(tpl), d);
+                    filled = r.docx();
+                    rep = r.report();
+                }
                 Path p = out != null ? Path.of(out) : engine.workDir.resolve("deliverables")
-                        .resolve(com.ripple.deliverable.Deliverables.fileName(s, type, "docx").replace(".docx", "_양식.docx"));
+                        .resolve(com.ripple.deliverable.Deliverables.fileName(s, type, ext).replace("." + ext, "_양식." + ext));
                 if (p.getParent() != null) {
                     Files.createDirectories(p.getParent());
                 }
-                Files.write(p, r.docx());
+                Files.write(p, filled);
                 engine.decisions().record(java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' '), s.id, "EXPORT", "TEMPLATE",
-                        p.getFileName().toString(), tpl.getFileName().toString(), "표 " + r.report().tables.size() + " · 항목 칸 " + r.report().labels.size());
+                        p.getFileName().toString(), tpl.getFileName().toString(), "표 " + rep.tables.size() + " · 항목 칸 " + rep.labels.size());
                 System.out.println(com.ripple.deliverable.Deliverables.nameOf(type) + " — 양식 '" + tpl.getFileName() + "' 에 채움 → " + p);
-                System.out.print(r.report().text());
+                System.out.print(rep.text());
             }
             case "layout-from" -> {
                 // 회사 양식 파일 → 양식 설정 초안 (deliverables.yaml 에 붙여 넣고 고친다)
@@ -544,7 +582,15 @@ public final class Main {
                     System.out.println("  등록한 양식 '" + tpl.getFileName() + "' 에 채움 — 표 " + fr.report().tables.size() + "개 · 항목 칸 "
                             + fr.report().labels.size() + "개 · 손대지 않은 표 " + fr.report().untouched.size() + "개");
                 } else {
-                    b = com.ripple.deliverable.DocRenderer.render(d, f);
+                    Path xl = "xlsx".equals(f) ? com.ripple.deliverable.TemplateRegistry.load(engine.spec.root).xlsxFor(t) : null;
+                    if (xl != null) {
+                        com.ripple.deliverable.XlsxFiller.Result xr = com.ripple.deliverable.XlsxFiller.fill(Files.readAllBytes(xl), d);
+                        b = xr.xlsx();
+                        System.out.println("  등록한 엑셀 양식 '" + xl.getFileName() + "' 에 채움 — 표 " + xr.report().tables.size() + "개 · 항목 칸 "
+                                + xr.report().labels.size() + "개 · 손대지 않은 표 " + xr.report().untouched.size() + "개");
+                    } else {
+                        b = com.ripple.deliverable.DocRenderer.render(d, f);
+                    }
                 }
                 Files.write(p, b);
                 if ("md".equals(f)) {
@@ -617,9 +663,10 @@ public final class Main {
                   fill <분석 번호> <양식.docx> --type cutover  회사 워드 양식에 직접 채우기 (표지·결재란·모양 그대로)
                   fill <분석 번호> <양식.docx> --run <시험 기록 폴더>  테스트케이스 블록 양식에 시험 결과·STEP·캡처 채우기
                   layout-from <양식 파일> --type cutover  회사 양식(워드·엑셀·한글·PDF)에서 양식 설정 초안 만들기
-                  deliverable <분석 번호>  산출물 초안(요구사항 정의서·전환계획서·테스트 시나리오) [--type all] [--format xlsx|docx|md|all] [--out 폴더]
+                  deliverable <분석 번호>  산출물 초안 14종(요구사항 정의서·분석설계서·테스트 시나리오·전환계획서·추적표·보고서 등) [--type all] [--format xlsx|docx|md|all] [--out 폴더]
                   export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성
-                  manifest [--write]   스펙 매니페스트 지문 확인/갱신
+                  init <폴더> --name <이름> --source <소스 폴더>   새 프로젝트 만들기 (설정을 놓고 소스 위치를 찾아 적는다)
+  manifest [--write]   스펙 매니페스트 지문 확인/갱신
                   dashboard [--port N] 대시보드 웹 화면 (기본 http://127.0.0.1:8787)
                   mcp                  MCP stdio 서버 (채팅 모드, API 키 불필요)
                   tool <도구> [json]   도구 하나 호출 (세션은 저장되어 이어짐)

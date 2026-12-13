@@ -247,15 +247,14 @@ public final class Linkage {
                     continue;
                 }
                 Doc d = dv.build(s, type);
-                Path tpl = reg.fileFor(type);
                 try {
                     Files.createDirectories(dir);
-                    byte[] docx = tpl != null ? TemplateFiller.fill(Files.readAllBytes(tpl), d).docx() : DocRenderer.render(d, "docx");
+                    byte[] docx = reg.render(d, type, "docx");
                     Path f = dir.resolve(Deliverables.fileName(s, type, "docx"));
                     Files.write(f, docx);
                     files.add(f.toString());
                     Path x = dir.resolve(Deliverables.fileName(s, type, "xlsx"));
-                    Files.write(x, DocRenderer.render(d, "xlsx"));
+                    Files.write(x, reg.render(d, type, "xlsx"));
                     files.add(x.toString());
                 } catch (IOException e) {
                     throw new java.io.UncheckedIOException(e);

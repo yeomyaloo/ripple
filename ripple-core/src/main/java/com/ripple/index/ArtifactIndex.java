@@ -126,6 +126,11 @@ public final class ArtifactIndex {
     }
 
     private static List<List<String>> rows(Spec spec, String key) {
+        // 기준 산출물을 아직 넣지 않은 프로젝트(새로 만든 프로젝트)도 열린다 — 없는 것은 빈 것으로 본다
+        String rel = com.ripple.util.Yaml.str(com.ripple.util.Yaml.map(spec.project, "artifacts"), key);
+        if (rel == null || !java.nio.file.Files.isRegularFile(spec.root.resolve(rel))) {
+            return List.of();
+        }
         List<List<String>> all = Xlsx.readFirstSheet(spec.artifact(key));
         List<List<String>> out = new ArrayList<>();
         for (int i = 1; i < all.size(); i++) {

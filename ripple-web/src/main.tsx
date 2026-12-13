@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import './toss.css';
-import { api, type Overview, type ProjectList } from './api';
+import { api, type Overview, type ProjectCreated, type ProjectList } from './api';
 import { HomePage } from './pages/HomePage';
 import { QualityPage } from './pages/QualityPage';
 import { CrListPage } from './pages/CrListPage';
@@ -101,6 +101,22 @@ function ProjectBox() {
       setBusy(false);
     }
   };
+  const [making, setMaking] = useState(false);
+  const [form, setForm] = useState({ root: '', name: '', source: '', contract: 'CHANGE_ORDER' });
+  const [created, setCreated] = useState<ProjectCreated | null>(null);
+  const create = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await api.projectCreate(form.root, form.name, form.source, form.contract);
+      // 서버는 이미 새 프로젝트로 바뀌었다 — 아직 없는 것을 먼저 보여 주고, 확인하면 화면을 다시 연다
+      setCreated(r.created);
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+    setBusy(false);
+  };
+  const enter = () => { window.location.hash = '#/'; window.location.reload(); };
   const forget = async (root: string) => {
     try { setList(await api.projectForget(root)); } catch (e) { setErr((e as Error).message); }
   };
@@ -127,6 +143,36 @@ function ProjectBox() {
             <input value={path} onChange={(e) => setPath(e.target.value)} placeholder="프로젝트 폴더 경로 붙여넣기" aria-label="프로젝트 폴더 경로" />
             <button className="btn sm" disabled={busy || !path.trim()}>{busy ? '여는 중…' : '열기'}</button>
           </form>
+          {!created && (
+            <button className="project-new" onClick={() => setMaking(!making)} aria-expanded={making} data-testid="project-new">
+              {making ? '새 프로젝트 만들기 닫기' : '+ 새 프로젝트 만들기'}
+            </button>
+          )}
+          {making && !created && (
+            <form className="project-create" data-testid="project-create" onSubmit={(e) => { e.preventDefault(); create(); }}>
+              <label>프로젝트 폴더<input value={form.root} onChange={(e) => setForm({ ...form, root: e.target.value })} placeholder="예: C:\work\my-project (없으면 만듭니다)" /></label>
+              <label>프로젝트 이름<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="산출물 표지에 들어갑니다" /></label>
+              <label>소스 폴더<input value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} placeholder="분석할 소스가 있는 폴더 (복사하지 않고 경로만 적습니다)" /></label>
+              <label>계약 방식
+                <select value={form.contract} onChange={(e) => setForm({ ...form, contract: e.target.value })}>
+                  <option value="CHANGE_ORDER">변경 건별 협의 (공수 산정)</option>
+                  <option value="FIXED">정액 (기능 맞교환)</option>
+                </select>
+              </label>
+              <p className="small muted">설정 파일만 만듭니다. 기준 산출물(요구사항·화면·프로그램 목록 등)은 만들어 내지 않고, 넣을 자리를 알려 드립니다.</p>
+              <button className="btn sm" disabled={busy || !form.root.trim() || !form.name.trim() || !form.source.trim()}>{busy ? '만드는 중…' : '만들기'}</button>
+            </form>
+          )}
+          {created && (
+            <div className="project-created" data-testid="project-created">
+              <b>{created.name} 을(를) 만들었습니다</b>
+              <small>{created.root}</small>
+              {created.found.length > 0 && (<><p className="small">소스에서 찾은 것</p><ul>{created.found.map((x) => <li key={x}>{x}</li>)}</ul></>)}
+              <p className="small">아직 없는 것 — 사람이 채워야 합니다</p>
+              <ul className="todo">{created.missing.map((x) => <li key={x}>{x}</li>)}</ul>
+              <button className="btn sm" onClick={enter}>이 프로젝트 열기</button>
+            </div>
+          )}
           {err && <p className="ng small">{err}</p>}
         </div>
       )}

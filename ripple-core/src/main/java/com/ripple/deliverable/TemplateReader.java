@@ -250,7 +250,10 @@ public final class TemplateReader {
                 if (usedKeys.contains(key)) {
                     continue;
                 }
-                double sc = score(h, t.headers.get(i), COLUMN_WORDS.getOrDefault(key, List.of()));
+                // 양식의 열 이름이 리플 열 이름을 품고 있으면 같은 열로 본다 ('이슈 내용' ⊃ '내용', '진행 상태' ⊃ '상태')
+                List<String> words = new ArrayList<>(COLUMN_WORDS.getOrDefault(key, List.of()));
+                words.add(t.headers.get(i));
+                double sc = score(h, t.headers.get(i), words);
                 if (sc > best) {
                     best = sc;
                     bestKey = key;

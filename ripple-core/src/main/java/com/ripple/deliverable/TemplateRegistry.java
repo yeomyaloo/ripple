@@ -62,6 +62,36 @@ public final class TemplateRegistry {
         return p.startsWith(root.normalize()) && Files.isRegularFile(p) && rel.toLowerCase().endsWith(".docx") ? p : null;
     }
 
+    /** 그 산출물에 등록한 엑셀 양식 파일 (없으면 null) — 엑셀로 뽑을 때 이 파일에 직접 채운다. */
+    public Path xlsxFor(String type) {
+        String rel = Yaml.str(config.get(type), "file");
+        if (rel == null || rel.isBlank() || !rel.toLowerCase().endsWith(".xlsx")) {
+            return null;
+        }
+        Path p = root.resolve(rel).normalize();
+        return p.startsWith(root.normalize()) && Files.isRegularFile(p) ? p : null;
+    }
+
+    /**
+     * 산출물을 파일로 만든다 — 그 형식의 양식이 이 프로젝트에 등록되어 있으면 그 양식에 채우고, 없으면 리플 기본 양식으로.
+     * 워드 양식은 워드로, 엑셀 양식은 엑셀로 뽑을 때만 쓴다.
+     */
+    public byte[] render(Doc d, String type, String format) {
+        try {
+            Path docx = "docx".equals(format) ? fileFor(type) : null;
+            if (docx != null) {
+                return TemplateFiller.fill(Files.readAllBytes(docx), d).docx();
+            }
+            Path xlsx = "xlsx".equals(format) ? xlsxFor(type) : null;
+            if (xlsx != null) {
+                return XlsxFiller.fill(Files.readAllBytes(xlsx), d).xlsx();
+            }
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return DocRenderer.render(d, format);
+    }
+
     /** 엑셀 양식을 등록할 때 뽑아 둔 구역·열 구성 (없으면 null). */
     public Path layoutFor(String type) {
         String rel = Yaml.str(config.get(type), "layout");

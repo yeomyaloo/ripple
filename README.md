@@ -99,13 +99,14 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.5
+### What's new — 0.3 to 0.6
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
 - **0.3 — deliverables.** Requirements, design, test scenario, unit/integration test report (real screen tests with captured evidence) and cutover plan, filled into your company's Word/Excel templates. Dashboard tabs by project stage, a test tab, and project switching.
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
+- **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
 
 Details are in the Korean section below (버전 기록).
 
@@ -287,6 +288,52 @@ bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검�
 
 ### 버전 기록
 
+#### 0.6.0 — 남은 산출물 10종, 엑셀 템플릿에 직접 채우기, 새 프로젝트 만들기
+
+0.5.0 까지 산출물 탭에 "아직 못 만듦"으로 남아 있던 10종을 만든다. 산출물 22종 가운데 리플이 내놓는 것이 18종(문서 15종 + 화면에 있는 3종)이 됐고, 남은 4종(변경 승인서, UAT 확인서, 검수 확인서, 회의록)은 사람이 쓰고 서명하는 문서라 만들지 않는다.
+
+| 새 산출물 (`--type`) | 무엇으로 채우나 | 비워 두는 것 |
+|---|---|---|
+| 요구사항 추적표 (`rtm`) | 요구사항 → 설계 번호 → 고칠 곳 → 시험 번호·결과. 기준선 추적표로 요구사항을 잇는다 | 설계·시험이 없으면 `미작성`·`미수행`으로 적고 빠진 연결을 센다 |
+| 프로그램 변경 목록 (`programs`) | 고칠 곳마다 프로그램 ID·신규/수정·근거, 고치지 않는 곳과 사유 | 담당·완료일은 `[수행 후 기재]` |
+| 코드 리뷰 결과서 (`codeReview`) | 대상별 변경 내용, 올린 설계, 분석이 낸 확인 항목 | 리뷰 결과·지적 사항 — 리뷰는 사람이 한다 |
+| 배포 요청서 (`deploy`) | 변경 항목, 서버별 작업 순서·방식, 사전 확인 목록 | 승인자·배포 시각·결과 |
+| 데이터 전환 결과서 (`dataMigration`) | 테이블·코드값 변경 대상과 현행 컬럼 | 전환 건수·검증 결과. 대상이 없으면 "전환 대상 없음"으로 나온다 |
+| 가동보고서 (`goLive`) | 계획값(반영일·범위·시험 결과 요약) | 실제 반영 결과·가동 후 이슈 |
+| 매뉴얼 변경분 (`manual`) | 바뀌는 화면·주소·변경 내용, 시험 캡처 유무, 함께 고칠 운영 문서 | 매뉴얼 문장 — 리플은 문장을 쓰지 않는다 |
+| 완료 보고서 (`completion`) | 요청·판정·공수 계획, 산출물 상태, 남은 확인 사항 | 실적·확인 서명 |
+| 중간 보고서 (`progress`) | 단계별 상태, 미결 사항, 다음 할 일 | 진척률·담당·기한 |
+| 이슈·리스크 관리대장 (`issues`) | 위험 요인·점수·근거, 확인 요청·일정 경고 | 담당·기한·조치 결과 |
+
+원칙은 그대로다. **분석 결과, 올린 설계, 검사를 통과한 시험 기록에 있는 것만 옮긴다.** AI 를 다시 부르지 않고, 모르는 칸은 `[확인 필요]`, 해 봐야 아는 칸은 `[수행 후 기재]`다. 가동·완료 보고서는 계획값이 채워진 뼈대이고, 실제 결과는 사람이 적는다.
+
+**엑셀 템플릿에 직접 채운다.** 0.5.0 까지 엑셀 양식은 구역·열 구성만 따랐다. 이제 워드 양식처럼 그 파일에 채운다 — 시트·서식·열 너비·결재란은 그대로 두고, 머리글 아래를 행으로 채우고(머리글 바로 아래 줄의 서식을 본으로), 항목 칸과 `{{표시}}`를 채운다. 줄이 모자라면 아래 내용과 병합 칸을 밀어 내린다. 이미 값이 적힌 표는 덮어쓰지 않는다. 등록(`template add`, 화면의 템플릿 올리기)해 두면 그 산출물을 **엑셀로 받을 때** 자동으로 쓰이고, 한 번만 채우려면 `fill <분석 번호> <양식.xlsx> --type …` 이다.
+
+```
+채운 표 1개
+  양식 시트 '이슈·확인 사항' 4행의 표 [No, 구분, 이슈 내용, 출처, 진행 상태, 담당자, 조치 기한] ← 리플 issues (5행)
+채운 항목 칸 2개: 프로젝트, 변경요청 번호
+  줄을 밀어 내린 곳에 수식이 있습니다 — 합계 같은 수식의 범위를 확인하세요 (리플은 수식을 고치지 않습니다)
+```
+
+- **수식은 고치지 않는다.** 밀린 줄에 수식이 있으면 위처럼 알린다. 차트·피벗·조건부 서식의 범위도 그대로다.
+- 머리글이 두 줄이거나 세로로 병합된 표는 맞추지 못하고 그대로 둔다. 무엇을 못 채웠는지는 워드 양식과 같은 형식으로 알려 준다.
+- 열 이름 맞추기가 넓어졌다 — 양식의 열 이름이 리플 열 이름을 품고 있으면 같은 열로 본다('이슈 내용' ⊃ '내용', '진행 상태' ⊃ '상태'). 워드 양식에도 적용된다.
+
+**새 프로젝트를 만든다.** 지금까지는 설정(`ripple-spec`)이 준비된 폴더만 열 수 있었다. 이제 화면 왼쪽 프로젝트 메뉴의 **새 프로젝트 만들기**(폴더·이름·소스 폴더·계약 방식)나 명령으로 만든다.
+
+```bash
+java -jar bin/ripple.jar init <프로젝트 폴더> --name "프로젝트 이름" --source <소스 폴더> [--contract FIXED|CHANGE_ORDER]
+```
+
+- 기본 분석 설정을 놓고(프로그램에 실려 있다), 소스 폴더에서 자바·SQL 매퍼·화면 템플릿·DDL·공통코드 위치를 찾아 `project.yaml` 에 적는다. 소스는 복사하지 않고 경로만 적는다.
+- **기준 산출물은 만들어 내지 않는다.** 요구사항·화면·프로그램 목록·테이블 정의·테스트 케이스·추적표를 넣을 자리(`artifacts/`)만 적고, 무엇이 아직 없는지 목록으로 돌려준다. 없는 동안에는 소스만으로 분석하고 요구사항·화면·프로그램 번호는 `[확인 필요]`로 남는다.
+- 단가·공수 기준·위험 규칙은 기본값이다. 그 프로젝트의 계약 기준으로 고쳐야 한다고 같이 알린다.
+- 플러그인으로 설치한 뒤 준비 안 된 폴더에서 열면 안내에 이 명령이 나온다.
+
+확인한 것: 테스트 136건 통과. 실제 프로젝트(Spring Boot)의 변경요청 하나로 10종을 엑셀·워드·마크다운으로 뽑아 워드에서 열었고, 엑셀로 만든 서식 있는 템플릿(병합·색·수식·결재란)에 채운 결과를 엑셀에서 열어 값·서식·밀린 줄을 확인했다. 새 프로젝트는 명령과 화면 양쪽에서 만들어 그 프로젝트에서 요청서 초안과 분석 시작까지 확인했다.
+확인하지 못한 것: 새로 만든 프로젝트에서 AI 가 분석을 끝까지 마치는 것(시작까지만 확인), 다른 회사의 실제 엑셀 양식, 10종을 실제 사업 문서로 써 본 것.
+
 #### 0.5.0 — 플러그인으로 설치한다
 
 0.4.0 까지는 AI 도구에서 쓰려면 MCP 서버를 직접 등록하고 스킬 파일을 직접 복사해야 했다. 0.5.0 은 이 저장소가 그대로 **Claude Code 플러그인**이다. 설치 한 번에 다음이 같이 들어온다.
@@ -338,7 +385,7 @@ bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검�
 | 화면 | 분석 상세 5개 탭 | + **산출물** 탭(단계별 22종의 상태), **테스트** 탭, 템플릿 올리기, 프로젝트 전환 |
 | 프로젝트 | 실행할 때 폴더 하나 고정 | 화면에서 프로젝트 폴더를 바꿔 가며 |
 
-**화면의 산출물 탭은 못 만드는 것도 그대로 보여 준다.** 22종 가운데 지금 받을 수 있는 것은 8종(문서 5종 + 화면에 있는 3종)이고, 사람이 서명하는 것 3종(승인서·UAT·검수 확인서)은 만들지 않으며, 나머지 11종(요구사항 추적표, 프로그램 변경 목록, 가동보고서, 완료·중간 보고서 등)은 아직 못 만든다.
+**화면의 산출물 탭은 못 만드는 것도 그대로 보여 준다.** 22종 가운데 지금 받을 수 있는 것은 8종(문서 5종 + 화면에 있는 3종)이고, 사람이 서명하는 것 3종(승인서·UAT·검수 확인서)은 만들지 않으며, 나머지 11종(요구사항 추적표, 프로그램 변경 목록, 가동보고서, 완료·중간 보고서 등)은 아직 못 만든다. *(0.6.0 에서 이 가운데 10종을 만들게 됐다 — 위 0.6.0 항목)*
 
 **달라지지 않은 원칙**
 

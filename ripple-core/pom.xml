@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.ripple</groupId>
     <artifactId>ripple-core</artifactId>
-    <version>0.5.0</version>
+    <version>0.6.0</version>
     <name>ripple-core</name>
     <description>Ripple — 변경요청(CR) 영향도 자동 분석 하네스</description>
 
@@ -37,6 +37,20 @@
 
     <build>
         <finalName>ripple</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- 새 프로젝트를 만들 때 놓는 기본 분석 설정 (ripple init / 화면의 '새 프로젝트') -->
+            <resource>
+                <directory>../ripple-spec</directory>
+                <targetPath>default-spec</targetPath>
+                <excludes>
+                    <exclude>project.yaml</exclude>
+                    <exclude>manifest.yaml</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

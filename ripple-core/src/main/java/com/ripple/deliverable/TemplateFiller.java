@@ -269,7 +269,7 @@ public final class TemplateFiller {
     }
 
     /** 빈 칸이거나 "…", "-" 같은 자리 표시 */
-    private static boolean placeholderLike(String s) {
+    static boolean placeholderLike(String s) {
         return s.isBlank() || s.strip().matches("[.…·\\-–—_ ]+");
     }
 

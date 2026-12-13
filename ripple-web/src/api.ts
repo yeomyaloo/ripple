@@ -353,6 +353,8 @@ export const api = {
   projects: () => call<ProjectList>('GET', '/api/projects'),
   projectSwitch: (root: string) => call<ProjectList>('POST', `/api/project?root=${q(root)}`),
   projectForget: (root: string) => call<ProjectList>('POST', `/api/project/remove?root=${q(root)}`),
+  projectCreate: (root: string, name: string, source: string, contract: string) =>
+    call<ProjectList & { created: ProjectCreated }>('POST', `/api/project/create?root=${q(root)}&name=${q(name)}&source=${q(source)}&contract=${q(contract)}`),
   link: (id: string) => call<LinkPlan>('GET', `/api/link?id=${q(id)}`),
   linkApply: (id: string, scope: string[]) => call<LinkResult>('POST', `/api/link/apply?id=${q(id)}&scope=${q(scope.join(','))}`),
   catalog: (id: string) => call<Catalog>('GET', `/api/catalog?id=${q(id)}`),
@@ -417,6 +419,9 @@ export interface Catalog {
 }
 
 /** 이 PC 에서 열어 본 프로젝트 폴더 */
+/** 새로 만든 프로젝트 — 찾아서 적은 것과 아직 없는 것(사람이 채울 것) */
+export interface ProjectCreated { root: string; name: string; found: string[]; missing: string[] }
+
 export interface ProjectList {
   current: string; currentName: string;
   projects: { root: string; name: string; current: boolean; ok: boolean }[];

@@ -84,6 +84,7 @@ public final class DashboardServer {
                 case "GET /api/projects" -> projects();
                 case "POST /api/project" -> switchProject(required(q, "root"));
                 case "POST /api/project/remove" -> forgetProject(required(q, "root"));
+                case "POST /api/project/create" -> createProject(required(q, "root"), required(q, "name"), required(q, "source"), q.get("contract"));
                 case "GET /api/guide" -> guide();
                 case "GET /api/crs" -> crs();
                 case "GET /api/sessions" -> sessions(q.get("cr"));
@@ -230,7 +231,7 @@ public final class DashboardServer {
         }
         if (!Files.isDirectory(root.resolve("ripple-spec"))) {
             throw new IllegalArgumentException("리플 프로젝트 폴더가 아닙니다 — " + root + " 에 ripple-spec 폴더(분석 설정)가 없습니다. "
-                    + "새 프로젝트는 설정·기준 산출물·소스 경로를 먼저 준비해야 합니다");
+                    + "처음 쓰는 프로젝트면 아래 '새 프로젝트 만들기' 로 만드세요");
         }
         RippleEngine next = new RippleEngine(new com.ripple.spec.Spec(root));   // 설정이 잘못됐으면 여기서 이유와 함께 실패하고, 지금 프로젝트는 그대로다
         next.index();
@@ -242,6 +243,22 @@ public final class DashboardServer {
         roots.add(0, next.spec.root.toString());
         saveProjects(roots);
         return projects();
+    }
+
+    /**
+     * 새 프로젝트를 만들고 그 프로젝트로 바꾼다. 설정을 놓고 소스 폴더를 살펴 project.yaml 을 쓴다 —
+     * 기준 산출물은 만들어 내지 않고, 무엇이 아직 없는지 돌려준다.
+     */
+    private synchronized JsonNode createProject(String rootText, String name, String source, String contract) throws IOException {
+        Path root = Path.of(rootText.strip().replace("\"", "")).toAbsolutePath().normalize();
+        com.ripple.spec.ProjectSetup.Result r = com.ripple.spec.ProjectSetup.create(root, name, source, contract, null);
+        ObjectNode o = (ObjectNode) switchProject(r.root().toString());
+        ObjectNode c = o.putObject("created");
+        c.put("root", r.root().toString());
+        c.put("name", r.name());
+        c.set("found", Json.valueToTree(r.found()));
+        c.set("missing", Json.valueToTree(r.missing()));
+        return o;
     }
 
     /** 목록에서만 뺀다 — 폴더는 건드리지 않는다. 지금 열린 프로젝트는 뺄 수 없다. */
@@ -695,10 +712,8 @@ public final class DashboardServer {
         com.ripple.deliverable.Doc d = new com.ripple.deliverable.Deliverables(engine.spec, engine.index(),
                 new com.ripple.deliverable.EvidenceStore(engine.workDir))
                 .designs(new com.ripple.deliverable.DesignStore(engine.workDir)).build(s, type);
-        // 워드는 이 프로젝트에 등록한 양식이 있으면 그 양식에 채운다
-        java.nio.file.Path tpl = "docx".equals(format) ? com.ripple.deliverable.TemplateRegistry.load(engine.spec.root).fileFor(type) : null;
-        byte[] b = tpl != null ? com.ripple.deliverable.TemplateFiller.fill(java.nio.file.Files.readAllBytes(tpl), d).docx()
-                : com.ripple.deliverable.DocRenderer.render(d, format);
+        // 그 형식(워드·엑셀)의 양식이 이 프로젝트에 등록되어 있으면 그 양식에 채운다
+        byte[] b = com.ripple.deliverable.TemplateRegistry.load(engine.spec.root).render(d, type, format);
         String name = com.ripple.deliverable.Deliverables.fileName(s, type, format);
         sendFile(ex, b, com.ripple.deliverable.DocRenderer.contentType(format), name);
         engine.decisions().record(nowText(), s.id, "EXPORT", "DELIVERABLE", name, "", b.length + " bytes");
@@ -876,7 +891,11 @@ public final class DashboardServer {
             String yaml = com.ripple.deliverable.TemplateReader.suggest(safe, outline, dv.skeleton(type));
             com.ripple.deliverable.TemplateRegistry.register(engine.spec.root, type, tmp, safe, capture, yaml);
             yaml.lines().filter(l -> l.strip().startsWith("- {key:") && l.contains("# 리플")).forEach(l -> fills.add(l.strip().replaceAll("^- \\{key: [^,}]+, title: \"(.*)\"\\}\\s*# 리플 '(.*)'$", "구역 \"$1\" ← $2")));
-            how = "엑셀 템플릿은 구역·열 구성(순서·제목)만 따릅니다. 파일 모양 그대로 채우는 것은 워드 템플릿만 됩니다";
+            com.ripple.deliverable.TemplateFiller.Report rep = com.ripple.deliverable.XlsxFiller.fill(data, dv.skeleton(type)).report();
+            rep.tables.forEach(t -> fills.add(t.replaceAll(" \\(\\d+행\\)$", "")));
+            untouched.addAll(rep.untouched);
+            untouched.addAll(rep.unmappedColumns);
+            how = "이 산출물을 엑셀로 받으면 이 템플릿에 채워 나옵니다 (시트·서식·결재란 그대로). 다른 형식은 이 템플릿의 구역·열 구성을 따릅니다";
         }
         Files.deleteIfExists(tmp);
         o.put("registered", true);
