@@ -103,6 +103,43 @@ public class LinkageTest {
     }
 
     @Test
+    public void 같은_화면을_파일_경로와_화면_번호로_다르게_적어도_같은_대상으로_본다() throws Exception {
+        RippleEngine e = TestSupport.engine();
+        Session old = Replayer.replay(e, "CR-001", "test");
+        Session cur = Replayer.replay(e, "CR-001", "test");
+        Set<String> usedTargets = new LinkedHashSet<>();
+        old.trace.path("impacts").forEach(im -> usedTargets.add(im.path("target").asText()));
+        // 이번 분석의 대상에 아직 없는 화면 하나
+        var screen = e.index().screens.values().stream().filter(x -> !usedTargets.contains(x.id()) && !x.template().isBlank()).findFirst().orElseThrow();
+        String path = "src/main/resources/templates/" + screen.template();
+        // 이전 분석은 템플릿 파일 경로로, 새 분석은 화면 번호로 같은 곳을 적었다
+        ObjectNode was = (ObjectNode) old.trace.path("impacts").get(0);
+        ObjectNode now = (ObjectNode) cur.trace.path("impacts").get(0);
+        was.put("target", path);
+        now.put("target", screen.id());
+        now.put("change", was.path("change").asText());
+
+        ObjectNode plan = Linkage.plan(e, cur, old);
+        JsonNode ch = plan.path("changes");
+        assertEquals(1, ch.path("renamed").size());
+        assertEquals(path, ch.path("renamed").get(0).path("from").asText());
+        assertEquals(screen.id(), ch.path("renamed").get(0).path("to").asText());
+        assertTrue(ch.path("renamed").get(0).path("note").asText().contains("같은 화면"));
+        assertFalse(Json.strings(ch, "added").contains(screen.id()));
+        assertFalse(Json.strings(ch, "removed").contains(path));
+        assertFalse(Json.strings(ch, "changed").contains(screen.id()));
+        // 설계 범위에서도 '새로 생긴 대상'이 아니다
+        for (JsonNode it : scope(plan, "design").path("items")) {
+            if (it.path("name").asText().equals(screen.id())) {
+                assertFalse(it.path("note").asText(), it.path("note").asText().contains("새로 생긴"));
+            }
+        }
+        // 화면설계서에 없는 경로는 잇지 않는다
+        was.put("target", "src/main/resources/templates/없는/화면.html");
+        assertEquals(0, Linkage.plan(e, cur, old).path("changes").path("renamed").size());
+    }
+
+    @Test
     public void 고른_범위만_갱신하고_모르는_범위는_거부한다() throws Exception {
         RippleEngine e = TestSupport.engine();
         Session old = Replayer.replay(e, "CR-001", "test");

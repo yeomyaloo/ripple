@@ -405,10 +405,11 @@ function LinkCard({ id }: { id: string }) {
       <p className="sub">
         이 변경요청은 다시 분석한 것입니다 (이전 분석 <span className="mono">{data.previousId}</span>).
         {' '}{ch.any
-          ? `달라진 것: ${ch.request.length ? `요청(${ch.request.join('·')}) · ` : ''}고칠 곳 추가 ${ch.added.length} · 빠짐 ${ch.removed.length} · 내용 바뀜 ${ch.changed.length}`
+          ? `달라진 것: ${ch.request.length ? `요청(${ch.request.join('·')}) · ` : ''}고칠 곳 추가 ${ch.added.length} · 빠짐 ${ch.removed.length} · 내용 바뀜 ${ch.changed.length}${ch.renamed?.length ? ` · 이름만 달라진 같은 화면 ${ch.renamed.length}` : ''}`
           : '분석 내용은 이전과 같습니다.'}
         {' '}갱신할 범위를 고르세요. 고르지 않은 범위는 건드리지 않습니다.
       </p>
+      {ch.renamed?.map((r) => <p key={r.from} className="small muted">{r.note}</p>)}
       {data.scopes.map((s) => (
         <div key={s.key} style={{ margin: '10px 0' }}>
           <label className="row" style={{ gap: 8, alignItems: 'flex-start' }}>

@@ -430,7 +430,7 @@ export interface ProjectList {
 /** 연계 갱신 계획 — 같은 변경요청을 다시 분석했을 때, 이전 산출물을 새 분석에 맞추려면 무엇을 하게 되는가 */
 export interface LinkPlan {
   sessionId: string; hasPrevious: boolean; note?: string; previousId?: string; previousAt?: string;
-  changes?: { any: boolean; request: string[]; added: string[]; removed: string[]; changed: string[] };
+  changes?: { any: boolean; request: string[]; added: string[]; removed: string[]; changed: string[]; renamed?: { from: string; to: string; note: string }[] };
   scopes?: { key: string; name: string; will: string; count: number; items: { name: string; state: string; note: string }[] }[];
   baseline?: { name: string; ids: string }[]; baselineNote?: string;
 }

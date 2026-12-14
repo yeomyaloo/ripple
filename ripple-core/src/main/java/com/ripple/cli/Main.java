@@ -190,7 +190,9 @@ public final class Main {
                 System.out.println("이전 분석 " + plan.path("previousId").asText() + " → 새 분석 " + s.id);
                 com.fasterxml.jackson.databind.JsonNode ch = plan.path("changes");
                 System.out.println("달라진 것: 요청 " + (ch.path("request").isEmpty() ? "같음" : ch.path("request")) + " · 고칠 곳 추가 " + ch.path("added").size()
-                        + " · 빠짐 " + ch.path("removed").size() + " · 내용 바뀜 " + ch.path("changed").size());
+                        + " · 빠짐 " + ch.path("removed").size() + " · 내용 바뀜 " + ch.path("changed").size()
+                        + (ch.path("renamed").isEmpty() ? "" : " · 이름만 달라진 같은 화면 " + ch.path("renamed").size()));
+                ch.path("renamed").forEach(r -> System.out.println("    " + r.path("note").asText()));
                 for (com.fasterxml.jackson.databind.JsonNode sc : plan.path("scopes")) {
                     System.out.println("[" + sc.path("key").asText() + "] " + sc.path("name").asText() + " — " + sc.path("will").asText());
                     sc.path("items").forEach(it -> System.out.println("    " + it.path("state").asText() + "  " + it.path("name").asText() + " — " + it.path("note").asText()));

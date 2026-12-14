@@ -96,8 +96,13 @@ public final class Linkage {
                 req.add(f[1]);
             }
         }
-        Map<String, JsonNode> was = impacts(prev);
         Map<String, JsonNode> now = impacts(s);
+        // 같은 화면을 한 번은 파일 경로로, 한 번은 화면 번호로 적었으면 같은 대상으로 본다 (프로젝트 화면설계서 기준)
+        Map<String, String> alias = samePlace(engine, impacts(prev).keySet(), now.keySet());
+        Map<String, JsonNode> was = rekey(impacts(prev), alias);
+        ArrayNode renamed = ch.putArray("renamed");
+        alias.forEach((from, to) -> renamed.addObject().put("from", from).put("to", to)
+                .put("note", "같은 화면입니다 — 이전 분석은 '" + from + "', 새 분석은 '" + to + "' 로 적었습니다"));
         ArrayNode added = ch.putArray("added");
         ArrayNode removed = ch.putArray("removed");
         ArrayNode changed = ch.putArray("changed");
@@ -143,7 +148,7 @@ public final class Linkage {
         // --- 설계
         ObjectNode design = scope(scopes, "design", "설계 내용 이어받기");
         DesignStore ds = new DesignStore(engine.workDir);
-        Map<String, JsonNode> oldDesigns = ds.load(prev.id);
+        Map<String, JsonNode> oldDesigns = rekey(ds.load(prev.id), alias);
         Map<String, JsonNode> newDesigns = ds.load(s.id);
         int carry = 0;
         int redo = 0;
@@ -268,7 +273,19 @@ public final class Linkage {
 
         if (scope.contains("design")) {
             DesignStore ds = new DesignStore(engine.workDir);
-            Map<String, JsonNode> old = ds.load(prev.id);
+            // 이름만 달라진 같은 화면의 설계는 새 이름으로 바꿔 이어받는다
+            Map<String, String> same = samePlace(engine, impacts(prev).keySet(), impacts(s).keySet());
+            Map<String, JsonNode> old = new LinkedHashMap<>();
+            ds.load(prev.id).forEach((t, d) -> {
+                String to = same.get(t);
+                if (to == null) {
+                    old.put(t, d);
+                } else {
+                    ObjectNode copy = d.deepCopy();
+                    copy.put("target", to);
+                    old.put(to, copy);
+                }
+            });
             ObjectNode doc = Json.obj();
             ArrayNode items = doc.putArray("items");
             List<String> skipped = new ArrayList<>();
@@ -352,6 +369,57 @@ public final class Linkage {
             }
         }
         return Json.obj();
+    }
+
+    /**
+     * 이전 분석의 대상 → 새 분석의 대상, 이름만 다르고 같은 화면인 것. 이전에만 있는 대상과 새로만 있는 대상 가운데
+     * 프로젝트 화면설계서로 같은 화면 번호에 닿는 짝만 잇는다 (화면 번호 ↔ 그 화면의 템플릿 파일). 짝이 여럿이면 잇지 않는다.
+     */
+    static Map<String, String> samePlace(RippleEngine engine, Set<String> oldTargets, Set<String> newTargets) {
+        Map<String, String> out = new LinkedHashMap<>();
+        com.ripple.index.ArtifactIndex index = engine.index();
+        Map<String, List<String>> newByScreen = new LinkedHashMap<>();
+        for (String n : newTargets) {
+            String sc = oldTargets.contains(n) ? null : screenOf(index, n);
+            if (sc != null) {
+                newByScreen.computeIfAbsent(sc, k -> new ArrayList<>()).add(n);
+            }
+        }
+        Map<String, List<String>> oldByScreen = new LinkedHashMap<>();
+        for (String t : oldTargets) {
+            String sc = newTargets.contains(t) ? null : screenOf(index, t);
+            if (sc != null) {
+                oldByScreen.computeIfAbsent(sc, k -> new ArrayList<>()).add(t);
+            }
+        }
+        oldByScreen.forEach((sc, olds) -> {
+            List<String> news = newByScreen.getOrDefault(sc, List.of());
+            if (olds.size() == 1 && news.size() == 1) {
+                out.put(olds.get(0), news.get(0));
+            }
+        });
+        return out;
+    }
+
+    /** 대상이 가리키는 화면 번호 — 화면 번호 그대로이거나, 화면설계서에 적힌 템플릿 파일의 경로일 때. 아니면 null. */
+    private static String screenOf(com.ripple.index.ArtifactIndex index, String target) {
+        if (index.screens.containsKey(target)) {
+            return target;
+        }
+        String path = target.replace('\\', '/');
+        for (Map.Entry<String, String> e : index.templateToScreen.entrySet()) {
+            String tpl = e.getKey() == null ? "" : e.getKey().replace('\\', '/');
+            if (!tpl.isBlank() && (path.equals(tpl) || path.endsWith("/" + tpl))) {
+                return e.getValue();
+            }
+        }
+        return null;
+    }
+
+    private static Map<String, JsonNode> rekey(Map<String, JsonNode> m, Map<String, String> same) {
+        Map<String, JsonNode> out = new LinkedHashMap<>();
+        m.forEach((k, v) -> out.put(same.getOrDefault(k, k), v));
+        return out;
     }
 
     private static Map<String, JsonNode> impacts(Session s) {
