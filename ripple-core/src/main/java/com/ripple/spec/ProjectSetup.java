@@ -87,7 +87,7 @@ public final class ProjectSetup {
             names.add(a[1] + "(" + a[2] + ")");
         }
         missing.add("기준 산출물 " + ARTIFACTS.length + "종이 없습니다 — " + root.resolve("artifacts") + " 에 넣으세요: " + String.join(", ", names)
-                + ". 없는 동안에는 소스만으로 분석하고, 요구사항·화면·프로그램 번호는 잇지 못해 [확인 필요] 로 남습니다. 열 구성은 리플 저장소 sample-artifacts 의 같은 이름 파일을 본뜨세요");
+                + ". 없는 동안에는 소스만으로 분석하고, 요구사항·화면·프로그램 번호는 잇지 못해 [확인 필요] 로 남습니다. 화면의 '기준 산출물' 메뉴나 `ripple baseline add <종류> <파일.xlsx>` 로 올리면 열 이름으로 맞춰 읽습니다 (열 순서는 달라도 됩니다)");
         missing.add("단가·공수 기준·위험 규칙(ripple-spec/rules)은 기본값입니다 — 이 프로젝트의 계약 기준으로 고치세요");
         if (type.equals("FIXED")) {
             missing.add("정액 계약이면 맞교환할 기능 목록(artifacts/backlog)과 계약 문서 번호(contract.fixedDoc)를 project.yaml 에 적어야 맞교환안이 나옵니다");

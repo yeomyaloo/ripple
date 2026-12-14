@@ -99,7 +99,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.1
+### What's new — 0.3 to 0.6.2
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -108,6 +108,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
 - **0.6.1 — JPA projects.** Impact candidates no longer depend on MyBatis mappers. Ripple follows one input field along its path — form input → controller method that receives it (and whether it is `@Valid`) → DTO field and its current validation — and marks that path as required candidates. Tables are read from `@Entity` classes when there is no DDL file. Candidates are ranked by relevance.
+- **0.6.2 — baseline documents from the UI.** The six baseline spreadsheets (requirements, screens, programs, tables, test cases, traceability) can be uploaded from the dashboard or `ripple baseline add`. Columns are matched by header name, not position; a file missing a required column is rejected with what was missing. Paths and IDs are cross-checked against the source.
 
 Details are in the Korean section below (버전 기록).
 
@@ -289,6 +290,40 @@ bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검�
 
 ### 버전 기록
 
+#### 0.6.2 — 기준 산출물을 화면에서 올린다
+
+지금까지 기준 산출물 6종(요구사항 정의서·화면 설계서·프로그램 목록·테이블 정의서·테스트 케이스·추적표)은 정해진 이름의 엑셀을 `artifacts/` 폴더에 손으로 넣어야 했고, **열 순서가 리플과 같아야** 했다 (리플은 열 순서로 읽는다). 회사 양식 그대로는 넣을 수 없었다.
+
+이제 화면 왼쪽의 **기준 산출물** 메뉴에서 종류마다 올린다. 명령으로도 된다.
+
+```bash
+java -jar bin/ripple.jar baseline --root <프로젝트 폴더>                                  # 6종의 지금 상태
+java -jar bin/ripple.jar baseline add requirements <요구사항.xlsx> --root <프로젝트 폴더>   # 올리기
+# 종류: requirements · screens · programs · tables · testcases · rtm
+```
+
+- **열 이름으로 맞춰 읽는다.** 열 순서가 달라도 되고, 제목·결재란이 머리글 위에 있어도 된다(위 20줄 안에서 머리글 줄을 찾는다). `요구사항 ID`·`업무 구분`처럼 흔히 쓰는 다른 이름도 받는다. 읽은 뒤 리플이 읽는 열 순서로 다시 적어 그 자리에 둔다.
+- **무엇을 어디서 가져왔는지 그대로 보여 준다.**
+
+```
+요구사항 정의서 (기준선) 16행 → artifacts/requirements-baseline.xlsx (머리글 4행)
+  요구사항ID ← 요구사항 ID
+  분류 ← 업무 구분
+  요구사항명 ← 요구사항명
+  요구사항 내용 ← 요구사항 내용
+  못 찾아 비운 열: [기준선 버전]
+  읽지 않은 열: [No, 담당 부서]
+```
+
+- **못 맞추면 받지 않는다.** 꼭 있어야 하는 열을 못 찾으면 아무것도 저장하지 않고, 못 찾은 열과 그 파일의 머리글을 돌려준다 — `꼭 있어야 하는 열 [프로그램ID, 프로그램명, 경로] 을(를) 찾지 못했습니다. 가장 가까운 줄(1행)의 머리글: [번호, 이름, 비고]`. 내용을 지어내 채우지 않는다. 없는 열은 빈 칸이다.
+- **소스와 맞는지 짚어 준다.** 화면 설계서의 템플릿, 프로그램 목록의 경로가 실제 소스에 있는 파일인지(안 맞으면 고칠 곳에 화면·프로그램 번호가 붙지 않는다), 추적표·테스트 케이스가 가리키는 요구사항·화면 번호가 있는 번호인지 센다 — `프로그램 목록의 경로 — 150건 가운데 소스에 있는 파일 150건`.
+- 받은 원본은 `artifacts/원본/` 에 그대로 두고, 전에 있던 파일은 지우지 않고 `artifacts/이전/` 으로 옮긴다. 종류마다 **빈 양식**(리플이 읽는 열 이름만 적힌 엑셀)을 내려받을 수 있다.
+- **이미 끝낸 분석은 바뀌지 않는다.** 올린 뒤 같은 CR 을 다시 분석하고 연계 갱신(`relink`)으로 산출물을 맞춘다.
+
+한계: 엑셀(.xlsx)의 첫 시트만 읽는다. 머리글이 두 줄이거나 병합된 표, 워드·한글로 된 요구사항 정의서는 읽지 못한다 — 빈 양식에 옮겨 적어야 한다. 화면 설계서의 '템플릿'은 화면 템플릿 폴더 아래 경로, 프로그램 목록의 '경로'는 소스 폴더 기준 경로여야 소스와 이어진다(리플이 추측해 잇지 않는다).
+
+확인한 것: 테스트 146건 통과(올리기 시험 4건 추가). 새로 만든 프로젝트의 화면에서 열 순서·이름을 바꾸고 제목 줄을 얹은 요구사항 정의서와 나머지 5종을 올려 0/6 → 6/6, 소스 대조 5항목 모두 맞음, 필수 열이 없는 파일이 거절되는 것을 확인했다. 화면 시험에서 파일 고르기 창은 스크립트로 대신 넣었다(창 자체는 자동으로 누를 수 없음). 확인하지 못한 것: 실제 사업의 회사 양식 엑셀.
+
 #### 0.6.1 — JPA 프로젝트에서도 고칠 곳을 찾는다
 
 0.6.0 까지 정적 분석은 MyBatis(SQL 매퍼) 기준이었다. 매퍼가 없는 JPA 프로젝트에서는 이름이 비슷한 파일만 후보로 나왔고 필수 후보가 하나도 없었다. 이제 **입력 항목 하나가 지나가는 길**을 따라간다.
@@ -340,8 +375,8 @@ java -jar bin/ripple.jar init <프로젝트 폴더> --name "프로젝트 이름"
 # 2) 화면 열기 — 요청을 글로 적으면 요청서 초안(CR-9xx)을 만들고 분석을 시작한다
 java -jar bin/ripple.jar dashboard --root <프로젝트 폴더>
 
-# 3) (있으면) 기준 산출물 6종을 <프로젝트 폴더>/artifacts/ 에 넣고 같은 CR 을 다시 분석한다
-#    requirements-baseline · screen-design · program-list · table-definition · test-cases · rtm (.xlsx)
+# 3) (있으면) 기준 산출물 6종을 올리고 같은 CR 을 다시 분석한다 — 화면의 '기준 산출물' 메뉴, 또는
+java -jar bin/ripple.jar baseline add requirements <요구사항.xlsx> --root <프로젝트 폴더>   # screens · programs · tables · testcases · rtm 도 같은 방식
 
 # 4) 다시 분석한 결과에 산출물을 맞춘다 — 계획을 먼저 보고, 범위를 골라 적용한다
 java -jar bin/ripple.jar relink <새 분석 번호> --root <프로젝트 폴더>

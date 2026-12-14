@@ -23,7 +23,7 @@ import java.util.List;
 
 /** Ripple CLI 진입점. */
 public final class Main {
-    public static final String VERSION = "0.6.1";
+    public static final String VERSION = "0.6.2";
 
     private Main() {
     }
@@ -260,6 +260,48 @@ public final class Main {
                     r.errors().forEach(e -> System.out.println("  " + e));
                     System.exit(1);
                 }
+            }
+            case "baseline" -> {
+                // 기준 산출물 6종 — 지금 상태 보기 · 엑셀 올리기 (열 이름으로 맞춰 읽고 그 자리에 둔다)
+                String sub = args.isEmpty() ? "list" : args.remove(0);
+                RippleEngine fresh = engine;
+                if ("add".equals(sub) && args.size() >= 2) {
+                    Path src = Path.of(args.get(1));
+                    String stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+                    com.fasterxml.jackson.databind.node.ObjectNode r = com.ripple.index.BaselineArtifacts.add(engine.spec, args.get(0),
+                            src.getFileName().toString(), java.nio.file.Files.readAllBytes(src), stamp);
+                    System.out.println(r.path("label").asText() + " " + r.path("rows").asInt() + "행 → " + r.path("file").asText()
+                            + " (머리글 " + r.path("headerRow").asInt() + "행)");
+                    r.path("mapped").forEach(m -> System.out.println("  " + m.path("column").asText() + " ← " + m.path("from").asText()));
+                    if (r.path("empty").size() > 0) {
+                        System.out.println("  못 찾아 비운 열: " + Json.strings(r, "empty"));
+                    }
+                    if (r.path("unused").size() > 0) {
+                        System.out.println("  읽지 않은 열: " + Json.strings(r, "unused"));
+                    }
+                    if (r.path("skipped").asInt() > 0) {
+                        System.out.println("  번호 칸이 비어 읽지 않은 줄 " + r.path("skipped").asInt() + "개");
+                    }
+                    if (r.has("replaced")) {
+                        System.out.println("  전에 있던 파일은 " + r.path("replaced").asText() + " 로 옮겼습니다");
+                    }
+                    System.out.println("이미 끝낸 분석은 바뀌지 않습니다 — 다시 분석한 뒤 relink 로 산출물을 맞추세요");
+                    fresh = new RippleEngine(new Spec(engine.spec.root));
+                } else if (!"list".equals(sub)) {
+                    throw new IllegalArgumentException("사용법: ripple baseline  |  ripple baseline add <종류> <파일.xlsx>  — 종류: "
+                            + com.ripple.index.BaselineArtifacts.KINDS.stream().map(k -> k.key()).toList());
+                }
+                com.fasterxml.jackson.databind.node.ObjectNode st = com.ripple.index.BaselineArtifacts.status(fresh.spec, fresh.index());
+                System.out.println("기준 산출물 " + st.path("have").asInt() + "/" + st.path("total").asInt());
+                st.path("items").forEach(it -> System.out.println("  " + (it.path("exists").asBoolean() ? "있음" : "없음") + "  " + it.path("key").asText()
+                        + "  " + it.path("label").asText() + (it.path("exists").asBoolean() ? "  " + it.path("rows").asInt() + "행" : "") + "  (" + it.path("file").asText() + ")"));
+                st.path("checks").forEach(c -> {
+                    System.out.println("  " + (c.path("ok").asBoolean() ? "맞음" : "확인") + "  " + c.path("text").asText());
+                    c.path("examples").forEach(e -> System.out.println("        " + e.asText()));
+                    if (c.path("more").asInt() > 0) {
+                        System.out.println("        … 외 " + c.path("more").asInt() + "건");
+                    }
+                });
             }
             case "template" -> {
                 // 프로젝트에 산출물 양식 등록 — 한 번 등록하면 그 종류를 워드로 뽑을 때 자동으로 그 양식에 채운다
@@ -667,7 +709,8 @@ public final class Main {
                   layout-from <양식 파일> --type cutover  회사 양식(워드·엑셀·한글·PDF)에서 양식 설정 초안 만들기
                   deliverable <분석 번호>  산출물 초안 14종(요구사항 정의서·분석설계서·테스트 시나리오·전환계획서·추적표·보고서 등) [--type all] [--format xlsx|docx|md|all] [--out 폴더]
                   export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성
-                  init <폴더> --name <이름> --source <소스 폴더>   새 프로젝트 만들기 (설정을 놓고 소스 위치를 찾아 적는다)
+                  baseline [add <종류> <파일.xlsx>]  기준 산출물 6종 상태 보기 · 올리기 (열 이름으로 맞춰 읽는다)
+                init <폴더> --name <이름> --source <소스 폴더>   새 프로젝트 만들기 (설정을 놓고 소스 위치를 찾아 적는다)
   manifest [--write]   스펙 매니페스트 지문 확인/갱신
                   dashboard [--port N] 대시보드 웹 화면 (기본 http://127.0.0.1:8787)
                   mcp                  MCP stdio 서버 (채팅 모드, API 키 불필요)

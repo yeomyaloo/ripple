@@ -13,6 +13,7 @@ import { GuidePage } from './pages/GuidePage';
 import { ReportPage } from './pages/ReportPage';
 import { KnowledgePage } from './pages/KnowledgePage';
 import { AiRunsPage } from './pages/AiRunsPage';
+import { BaselinePage } from './pages/BaselinePage';
 import { ConnectionBanner } from './components/ui';
 
 /** 해시 라우팅 — 서버는 정적 파일만 내려주면 되고, 새로고침해도 화면이 유지된다. */
@@ -45,6 +46,7 @@ const NAV = [
   { id: '', label: '요청함' },
   { id: 'crs', label: 'CR 목록' },
   { id: 'intake', label: '새 변경 요청' },
+  { id: 'baseline', label: '기준 산출물' },
   { id: 'knowledge', label: '지식 문서' },
   { id: 'ai', label: '실제 AI 분석' },
 ];
@@ -171,6 +173,7 @@ function ProjectBox() {
               <p className="small">아직 없는 것 — 사람이 채워야 합니다</p>
               <ul className="todo">{created.missing.map((x) => <li key={x}>{x}</li>)}</ul>
               <button className="btn sm" onClick={enter}>이 프로젝트 열기</button>
+              <button className="btn sm" data-testid="project-created-baseline" onClick={() => { window.location.hash = '#/baseline'; window.location.reload(); }}>기준 산출물 올리기</button>
             </div>
           )}
           {err && <p className="ng small">{err}</p>}
@@ -220,6 +223,7 @@ function App() {
         {page === 'guide' && <GuidePage />}
         {page === 'knowledge' && <KnowledgePage docId={arg} />}
         {page === 'ai' && <AiRunsPage />}
+        {page === 'baseline' && <BaselinePage />}
       </main>
     </div>
   );

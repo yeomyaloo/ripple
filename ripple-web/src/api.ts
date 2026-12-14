@@ -323,6 +323,20 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: BodyInit, co
 
 const q = encodeURIComponent;
 
+export interface BaselineItem {
+  key: string; label: string; usedFor: string; file: string; exists: boolean; rows: number; note?: string;
+  columns: { name: string; required: boolean }[];
+}
+export interface BaselineStatus {
+  have: number; total: number; items: BaselineItem[];
+  checks: { ok: boolean; text: string; examples: string[]; more: number }[];
+}
+export interface BaselineAdded {
+  key: string; label: string; file: string; rows: number; headerRow: number; skipped: number;
+  mapped: { column: string; from: string }[]; empty: string[]; unused: string[];
+  replaced?: string; original: string; status: BaselineStatus;
+}
+
 export const api = {
   overview: () => call<Overview>('GET', '/api/overview'),
   guide: () => call<Guide>('GET', '/api/guide'),
@@ -355,6 +369,9 @@ export const api = {
   projectForget: (root: string) => call<ProjectList>('POST', `/api/project/remove?root=${q(root)}`),
   projectCreate: (root: string, name: string, source: string, contract: string) =>
     call<ProjectList & { created: ProjectCreated }>('POST', `/api/project/create?root=${q(root)}&name=${q(name)}&source=${q(source)}&contract=${q(contract)}`),
+  baseline: () => call<BaselineStatus>('GET', '/api/baseline'),
+  baselineAdd: (key: string, file: File) => call<BaselineAdded>('POST', `/api/baseline?key=${q(key)}&name=${q(file.name)}`, file),
+  baselineFormUrl: (key: string) => `/api/baseline/form?key=${q(key)}`,
   link: (id: string) => call<LinkPlan>('GET', `/api/link?id=${q(id)}`),
   linkApply: (id: string, scope: string[]) => call<LinkResult>('POST', `/api/link/apply?id=${q(id)}&scope=${q(scope.join(','))}`),
   catalog: (id: string) => call<Catalog>('GET', `/api/catalog?id=${q(id)}`),

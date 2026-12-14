@@ -85,6 +85,14 @@ public final class DashboardServer {
                 case "POST /api/project" -> switchProject(required(q, "root"));
                 case "POST /api/project/remove" -> forgetProject(required(q, "root"));
                 case "POST /api/project/create" -> createProject(required(q, "root"), required(q, "name"), required(q, "source"), q.get("contract"));
+                case "GET /api/baseline" -> com.ripple.index.BaselineArtifacts.status(engine.spec, engine.index());
+                case "POST /api/baseline" -> baselineAdd(ex, required(q, "key"), required(q, "name"));
+                case "GET /api/baseline/form" -> {
+                    String key = required(q, "key");
+                    sendFile(ex, com.ripple.index.BaselineArtifacts.form(key), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            com.ripple.index.BaselineArtifacts.kind(key).label().replaceAll("[ ()]+", "_").replaceAll("_$", "") + "_양식.xlsx");
+                    yield NO_BODY;
+                }
                 case "GET /api/guide" -> guide();
                 case "GET /api/crs" -> crs();
                 case "GET /api/sessions" -> sessions(q.get("cr"));
@@ -259,6 +267,23 @@ public final class DashboardServer {
         c.set("found", Json.valueToTree(r.found()));
         c.set("missing", Json.valueToTree(r.missing()));
         return o;
+    }
+
+    /**
+     * 기준 산출물 하나를 올린다 — 열 이름으로 맞춰 읽고 그 자리에 둔 뒤, 프로젝트를 다시 읽는다.
+     * 이미 끝낸 분석은 바뀌지 않는다 (다시 분석해야 새 기준으로 판정한다).
+     */
+    private synchronized JsonNode baselineAdd(HttpExchange ex, String key, String name) throws IOException {
+        byte[] data = readBody(ex, MAX_UPLOAD);
+        String stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        ObjectNode r = com.ripple.index.BaselineArtifacts.add(engine.spec, key, name, data, stamp);
+        RippleEngine next = new RippleEngine(new com.ripple.spec.Spec(engine.spec.root));
+        next.index();
+        this.engine = next;
+        this.knowledge = new KnowledgeApi(next);
+        this.qualityCache = null;
+        r.set("status", com.ripple.index.BaselineArtifacts.status(next.spec, next.index()));
+        return r;
     }
 
     /** 목록에서만 뺀다 — 폴더는 건드리지 않는다. 지금 열린 프로젝트는 뺄 수 없다. */

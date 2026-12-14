@@ -598,3 +598,18 @@ table.inbox td { vertical-align: middle; padding: 10px; }
 .project-created p { margin: 6px 0 0; font-weight: 600; }
 .project-created ul { margin: 0; padding-left: 16px; display: grid; gap: 3px; font-size: 11px; line-height: 1.45; }
 .project-created ul.todo li { color: var(--warn, #b45309); }
+/* 기준 산출물 */
+.baseline-count { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.baseline-count b { font-size: 22px; color: var(--ink); }
+.baseline-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
+.baseline-item { border-left: 3px solid var(--border); }
+.baseline-item.has { border-left-color: var(--good); }
+.baseline-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.baseline-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.baseline-actions a.btn { text-decoration: none; }
+.baseline-cols { margin: 10px 0 0; color: var(--ink-2, var(--ink)); }
+.req { color: var(--critical); font-weight: 700; }
+.baseline-err { white-space: normal; margin: 10px 0 0; font-weight: 500; line-height: 1.55; }
+.baseline-result { margin-top: 10px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; }
+.baseline-result ul { margin: 6px 0; padding-left: 18px; columns: 2; }
+.baseline-result p { margin: 4px 0 0; }
