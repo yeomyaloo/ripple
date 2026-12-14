@@ -294,13 +294,17 @@ public final class RippleTools {
     private JsonNode search(String q) {
         ArrayNode arr = Json.arr();
         Path root = engine.spec.sourceRoot();
+        int total = 0;
         try (Stream<Path> s = Files.walk(root)) {
-            for (Path p : s.filter(Files::isRegularFile).filter(x -> !Files2.slash(root.relativize(x)).startsWith("target/"))
+            for (Path p : s.filter(Files::isRegularFile).filter(x -> !Files2.slash(root.relativize(x)).matches("(target|build|out|node_modules|\\.git|\\.gradle|\\.idea)/.*"))
                     .filter(x -> !x.toString().endsWith("data.sql")).sorted().toList()) {
                 List<String> lines = Files2.lines(p);
-                for (int i = 0; i < lines.size() && arr.size() < 50; i++) {
+                for (int i = 0; i < lines.size(); i++) {
                     if (lines.get(i).contains(q)) {
-                        arr.add(Files2.slash(root.relativize(p)) + ":" + (i + 1) + "  " + lines.get(i).trim());
+                        total++;
+                        if (arr.size() < 50) {
+                            arr.add(Files2.slash(root.relativize(p)) + ":" + (i + 1) + "  " + lines.get(i).trim());
+                        }
                     }
                 }
             }
@@ -312,6 +316,11 @@ public final class RippleTools {
         ObjectNode o = Json.obj();
         o.put("query", q);
         o.put("count", arr.size());
+        if (total > arr.size()) {
+            o.put("truncated", true);
+            o.put("total", total);
+            o.put("note", "모두 " + total + "건 가운데 앞 50건만 보여 줍니다 — 더 구체적인 낱말로 다시 찾으세요");
+        }
         o.set("hits", arr);
         return o;
     }

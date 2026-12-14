@@ -99,7 +99,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.3
+### What's new — 0.3 to 0.6.4
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -107,6 +107,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.4 — chat flow, checked end to end.** A fresh AI given only the plugin's own guidance took one sentence from a user to a finished report over the real MCP protocol. The first run was rejected once on a field the instructions never named; after fixing the instructions and tools the second run finished with no rejection. `ripple_get_screen` now follows the form's POST to the controller, service implementation and JPA tables; code search reports when it was cut off.
 - **0.6.3 — Excel templates, properly.** Inserting rows now adjusts formulas (including references from other sheets), conditional formatting, data validation, chart ranges, print areas and Excel tables, the way inserting rows in Excel does; computed columns are filled down; two-row (merged) headers are matched.
 - **0.6.1 — JPA projects.** Impact candidates no longer depend on MyBatis mappers. Ripple follows one input field along its path — form input → controller method that receives it (and whether it is `@Valid`) → DTO field and its current validation — and marks that path as required candidates. Tables are read from `@Entity` classes when there is no DDL file. Candidates are ranked by relevance.
 - **0.6.2 — baseline documents from the UI.** The six baseline spreadsheets (requirements, screens, programs, tables, test cases, traceability) can be uploaded from the dashboard or `ripple baseline add`. Columns are matched by header name, not position; a file missing a required column is rejected with what was missing. Paths and IDs are cross-checked against the source.
@@ -290,6 +291,48 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.4 — 채팅(플러그인) 흐름을 끝까지 돌려 보고, 막힌 곳을 고쳤다
+
+플러그인으로 설치해 채팅으로 쓰는 길은 0.5.0 부터 있었지만, 새 프로젝트(JPA, 기준 산출물을 화면으로 올린 것)에서 사람 문장 하나로 분석서까지 가는지는 확인한 적이 없었다. 이번에 돌려 봤다.
+
+**어떻게 돌렸나.** 리플을 본 적 없는 새 AI(Claude)에게 플러그인이 주는 것만 줬다 — 서버 안내, 도구 설명, 단계 지시문, 스킬 문서 하나. 리플 소스·README·이전 기록과 분석 대상 소스를 직접 읽는 것은 막았다. 도구는 플러그인이 띄우는 것과 같은 명령(`java -jar bin/ripple.jar mcp`)에 실제 MCP 통신으로 불렀고, 모든 호출을 기록했다. 요청 문장은 "회원가입할 때 비밀번호를 10자 이상에 특수문자를 꼭 넣도록 바꿔 달라는 요청이 왔어. 어디가 바뀌는지 영향도 분석해줘."
+
+| | 고치기 전 (0.6.3) | 고친 뒤 (0.6.4) |
+|---|---|---|
+| 끝까지 갔나 | 분석서까지 감 | 분석서까지 감 |
+| 도구 호출 | 34번 | 27번 |
+| 거부 | 1번 — `SCOPE.boundary.rewrite.requirementId 필수 항목이 없습니다` | 0번 |
+| 영향 항목 | 7건 (화면과 그 화면의 파일을 둘 다 넣어 공수가 두 번 잡힘) | 4건 |
+| 참고 공수 | 2.97~8.88 MD | 2.15~6.18 MD |
+
+두 번 모두 판정은 '변경(유상 협의)', 근거 REQ-MBR-001, 위험도 하. 요청 부서·희망 완료일·허용 특수문자처럼 요청 문장에 없는 것은 지어내지 않고 `[확인 필요]` 로 남겼다.
+
+**고친 것** — 첫 실행에서 AI 가 추측해야 했던 곳들이다.
+
+| 막힌 곳 | 고친 내용 |
+|---|---|
+| 범위 판정의 `rewrite` 안에 무엇을 적는지 지시문에 없어 거부됨 | 세 답의 형식과 '해당 없음'을 적는 법(`false`·`null`)을 지시문에 적음 |
+| 제한이 아예 없던 입력에 규칙을 새로 넣는 요청의 변경 유형이 모호 | 상수가 없으면 화면·입력 변경으로 낸다고 명시. 키워드에 항목 이름과 입력 이름을 함께 넣으라고 안내 (그래야 필수 후보가 나온다) |
+| 화면과 그 화면의 템플릿 파일을 둘 다 넣어 공수가 두 번 잡힘 | 화면 번호가 있으면 화면 하나로 적는다고 명시. 테스트 코드, 수정은 없지만 동작이 바뀌는 곳을 적는 법도 추가 |
+| `ripple_get_screen` 이 화면을 여는 메서드만 보여 주고 서비스·테이블이 비어 있음 | 폼이 보내는 요청을 받는 메서드 → 인터페이스의 구현체 → JPA 리포지토리가 다루는 테이블까지 잇는다. 입력 칸과 지금 걸린 제한도 함께 준다 |
+| `ripple_search_code` 가 50건에서 말없이 끊김 | 끊겼으면 `truncated`·전체 건수를 돌려준다. `build`·`node_modules`·`.git` 은 찾지 않는다 |
+| 도구 설명이 '샘플 프로젝트' 로 적혀 있음 | '분석 대상 프로젝트의 소스 폴더' 로 고침 |
+| 확인 사항에 `[확인 필요]` 가 두 번 찍힘 | 한 번만 찍는다 |
+
+확인한 것: 테스트 149건 통과(화면 단면 시험 1건 추가), `verify` 통과, 위 두 번의 실행(호출 기록으로 거부 횟수·완료 확인), Claude Code 가 플러그인의 MCP 서버를 새 프로젝트 폴더에서 연결하고 도구 17개를 잡는 것.
+
+확인하지 못한 것:
+- **Claude Code 화면에서 사람이 직접 말해 끝까지 가는 것.** 시험한 PC 의 Claude 명령줄 로그인이 만료돼 실제 채팅 세션은 돌리지 못했다. 위 시험은 같은 서버·같은 통신·같은 지시문이지만, 스킬이 자동으로 불리는지와 도구 승인 창은 거치지 않았다.
+- 화면 켜기(`ripple_open_dashboard`)는 이 시험에서 건너뛰었다.
+- 두 번째 실행의 지시문 예시(`password`, `signUp`)가 시험한 요청과 같은 낱말이다 — 다른 요청에서도 필수 후보가 잘 나오는지는 따로 봐야 한다.
+- 확인 사항이 한 번만 찍히는 것은 코드만 고쳤고 새 분석서로 다시 보지는 않았다.
+
+남은 한계:
+- 추적 단계에서 새로 생긴 확인 사항은 분석서 9장이 아니라 개선 제안에 들어간다.
+- 후보 43건 가운데 필수 5건을 뺀 나머지는 이름이 비슷하다는 정도의 후보가 많다. 테스트 코드는 후보에 나오지 않아 AI 가 검색으로 찾는다.
+- 안 쓰이는 조각 화면도 입력 칸이 있으면 필수 후보로 나온다 (넣을지 뺄지는 사유와 함께 AI 가 정한다).
+- 소스 폴더에 빌드 파일이 없으면 라이브러리 의존성은 확인할 수 없다.
 
 #### 0.6.3 — 엑셀 템플릿: 줄을 넣을 때 수식·범위를 함께 맞추고, 두 줄 머리글을 읽는다
 

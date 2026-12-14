@@ -774,7 +774,38 @@ public final class GraphQueries {
                 }
             }
         }
+        // 이 화면의 폼이 보내는 요청을 받는 곳 — 화면을 여는 메서드와 다른 메서드일 때가 많다 (GET /signup 과 POST /register)
+        List<String> inputs = new ArrayList<>();
+        if (t != null) {
+            Set<String> actions = new LinkedHashSet<>();
+            for (CodeGraph.FormInput in : t.inputs) {
+                inputs.add(t.path + ":" + in.line() + " name=" + in.name() + (in.attrs().isBlank() ? "" : " (" + in.attrs() + ")")
+                        + (in.action() == null ? "" : " → " + in.method() + " " + in.action()));
+                if (in.action() != null) {
+                    actions.add(in.method() + " " + in.action());
+                }
+            }
+            for (JavaClass c : g.classes.values()) {
+                if (!c.isController()) {
+                    continue;
+                }
+                for (Map.Entry<String, List<String>> e : c.methodMappings.entrySet()) {
+                    for (String mp : e.getValue()) {
+                        String http = mp.substring(0, mp.indexOf(' '));
+                        String path = GraphBuilder.normalizePath(mp.substring(mp.indexOf(' ') + 1));
+                        boolean hit = actions.stream().anyMatch(a -> a.substring(a.indexOf(' ') + 1).equals(path)
+                                && (http.equals("ANY") || a.startsWith(http + " ")));
+                        String line = c.path + ":" + methodLine(c, e.getKey()) + " " + c.name + "." + base(e.getKey()) + " — 폼이 보내는 " + mp + " 를 받음";
+                        if (hit && !controllers.contains(line)) {
+                            controllers.add(line);
+                            reached.addAll(forwardReach(c.name + "#" + base(e.getKey())));
+                        }
+                    }
+                }
+            }
+        }
         out.put("controllers", controllers);
+        out.put("inputs", inputs);
         List<String> services = new ArrayList<>();
         List<String> sqls = new ArrayList<>();
         Set<String> tables = new LinkedHashSet<>();
@@ -791,7 +822,18 @@ public final class GraphQueries {
                     tables.addAll(s.tables);
                 }
             } else if (!jc.isController()) {
-                services.add(jc.name + "." + p[1] + " (" + jc.path + ":" + methodLine(jc, p[1]) + ")");
+                // 소스에 적힌 메서드만 (롬복이 만드는 getter·builder 는 고칠 곳이 아니다). 리포지토리의 물려받은 메서드(save)는 남긴다
+                boolean declared = p.length > 1 && jc.methods.keySet().stream().anyMatch(m -> base(m).equals(p[1]));
+                if (declared || !jc.superTypeArgs.isEmpty()) {
+                    services.add(jc.name + "." + p[1] + " (" + jc.path + ":" + methodLine(jc, p[1]) + ")");
+                }
+                // JPA 리포지토리면 다루는 엔티티의 테이블 (JpaRepository<Member, Long> → members)
+                for (List<String> targs : jc.superTypeArgs.values()) {
+                    JavaClass entity = targs.isEmpty() ? null : g.classes.get(targs.get(0));
+                    if (entity != null && entity.isEntity()) {
+                        tables.add((entity.tableName != null ? entity.tableName : GraphBuilder.snake(entity.name)).toUpperCase(Locale.ROOT));
+                    }
+                }
             }
         }
         out.put("services", services);
@@ -827,6 +869,12 @@ public final class GraphQueries {
             for (CallEdge e : g.calls) {
                 if (e.fromClass().equals(p[0]) && e.fromMethod().equals(p[1])) {
                     q.add(e.toClass() + "#" + e.toMethod());
+                }
+            }
+            // 인터페이스의 메서드면 구현체의 같은 메서드로 이어 간다 (memberService.signUp → MemberServiceImpl#signUp)
+            for (JavaClass c : g.classes.values()) {
+                if (c.superTypes.contains(p[0]) && p.length > 1 && c.methods.keySet().stream().anyMatch(m -> base(m).equals(p[1]))) {
+                    q.add(c.name + "#" + p[1]);
                 }
             }
         }

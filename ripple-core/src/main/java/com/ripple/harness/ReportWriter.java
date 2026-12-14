@@ -238,7 +238,8 @@ public final class ReportWriter {
         if (qs.isEmpty()) {
             md.append("- 없음\n");
         } else {
-            qs.forEach(q -> md.append("- ").append(BLANK).append(' ').append(q).append('\n'));
+            // 제출한 문장에 이미 [확인 필요] 가 붙어 있으면 두 번 찍지 않는다
+            qs.forEach(q -> md.append("- ").append(BLANK).append(' ').append(q.replace(BLANK, "").replaceAll("\\s+", " ").trim()).append('\n'));
         }
         md.append('\n');
 

@@ -427,7 +427,7 @@ public final class GraphBuilder {
         return joinPath("", s);
     }
 
-    static String snake(String camel) {
+    public static String snake(String camel) {
         return camel.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toUpperCase(Locale.ROOT);
     }
 

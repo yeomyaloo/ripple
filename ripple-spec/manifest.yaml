@@ -3,7 +3,7 @@
 protocolVersion: "1.0"
 supportedProtocols: ["1.0"]
 name: ripple-spec
-specHash: "9d7cae2e3c21cf72"
+specHash: "f1ef17b417c893d3"
 files:
   - path: api.yaml
     sha256: de9a02aebecc0f1b9297ede98b6fbdd5c2af9483e6f62761d41e180b6110f1d9
@@ -16,13 +16,13 @@ files:
   - path: prompts/improve.md
     sha256: 77d919b919c6f88613d761590cfba566002f07c091cf974a7850c87bd8988a7f
   - path: prompts/intent.md
-    sha256: 22d42f76e9a6e0707cbd9d8d059262de6cbad196e322a4e2b7b9ea88803176ec
+    sha256: d53c6cfb42d90e43d38e9d066393cef25f3141765ee2de95030083933f163f7a
   - path: prompts/scope.md
-    sha256: b8fdd9f4dcc0b8d001bcf42fa2158f4571cd44b85edfd05038564b580e3a200a
+    sha256: d83dda5ce72199fd06e41ae0bbc5dfdac45e45df4b6308f65eac0b9f63c1810b
   - path: prompts/system.md
     sha256: 807af0970b67f9a88e0e06b99bb7d2314d94e9c61e330b9b895f53cfb9bce975
   - path: prompts/trace.md
-    sha256: dc80f29d559db6eb5f27bc848ce3fc06ab05c63cac28681ca68d59aa9e92bccb
+    sha256: 445fada7f2e959ef644d68b6702d608f7773836506e529e74ea90bc7cb58f1a5
   - path: rules/effort-reference.yaml
     sha256: c51267cc605b2d801a8a86ae726580e606c79535d8dcd14f1717116618719375
   - path: rules/rate-card.yaml
@@ -36,6 +36,6 @@ files:
   - path: taxonomy.yaml
     sha256: 52ab367cd27a36716fc517ad6b3b0c9d7f353c295b5be5123105bef2822ffb73
   - path: tools.yaml
-    sha256: 8e2853f61d8c08eaa62cccb310eb8d4bf06be6e0b80f4b72ba82adfe4ea9089e
+    sha256: 741fbfaebff1d1b35a05fcae4d744c6322198f9bc2e54d30d3d1673f7e87d241
   - path: workflow.yaml
     sha256: f737a3921e79d2d49bb40ab7052371fa945f3c9b41ed5dc1416df98ae1fa8c19

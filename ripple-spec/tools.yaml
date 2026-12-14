@@ -54,18 +54,18 @@ tools:
         screenId: {type: string}
       required: [screenId]
   - name: ripple_search_code
-    description: 샘플 프로젝트에서 문자열을 검색해 파일:줄과 내용을 돌려준다(최대 50건).
+    description: 분석 대상 프로젝트의 소스 폴더 전체(빌드 파일 포함)에서 문자열을 검색해 파일:줄과 내용을 돌려준다. 50건에서 끊고, 끊겼으면 truncated=true 를 함께 돌려준다 — 더 구체적인 낱말로 다시 찾는다.
     input:
       type: object
       properties:
         query: {type: string}
       required: [query]
   - name: ripple_read_file
-    description: 샘플 프로젝트 파일을 줄 번호와 함께 읽는다.
+    description: 분석 대상 프로젝트의 파일을 줄 번호와 함께 읽는다 (한 번에 200줄, fromLine·toLine 으로 범위 지정).
     input:
       type: object
       properties:
-        path: {type: string, description: "sample-project 기준 상대 경로"}
+        path: {type: string, description: "소스 폴더 기준 상대 경로"}
         fromLine: {type: integer}
         toLine: {type: integer}
       required: [path]

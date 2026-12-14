@@ -229,6 +229,25 @@ public class JpaCandidatesTest {
     }
 
     @Test
+    public void 화면_단면은_폼이_보내는_요청을_받는_곳과_그_뒤의_서비스_테이블까지_잇는다() throws Exception {
+        // 화면 설계서를 올린 같은 소스의 새 프로젝트
+        Path root = Files.createTempDirectory("jpa-root2").resolve("p");
+        ProjectSetup.create(root, "JPA 화면", engine.spec.sourceRoot().toString(), null, TestSupport.engine().spec.root.resolve("ripple-spec"));
+        com.ripple.util.XlsxWriter w = new com.ripple.util.XlsxWriter();
+        w.sheet("화면").row("화면ID", "화면명", "URL", "템플릿").row("SCR-001", "회원가입", "/auth/signup", "auth/signup.html");
+        com.ripple.index.BaselineArtifacts.add(new Spec(root), "screens", "s.xlsx", w.toBytes(), "s");
+        java.util.Map<String, Object> slice = new RippleEngine(new Spec(root)).queries().screenSlice("SCR-001");
+        String text = slice.toString();
+        // 화면을 여는 메서드(GET /auth/signup)와 폼을 받는 메서드(POST /auth/register) 둘 다
+        assertTrue(text, text.contains("AuthController.form"));
+        assertTrue(text, text.contains("AuthController.register — 폼이 보내는 POST /auth/register 를 받음"));
+        // 인터페이스로 부른 서비스의 구현체, 그 뒤의 리포지토리가 다루는 엔티티의 테이블
+        assertTrue(text, text.contains("MemberServiceImpl.signUp"));
+        assertTrue(slice.get("tables").toString(), slice.get("tables").toString().contains("MEMBERS"));
+        assertTrue(slice.get("inputs").toString(), slice.get("inputs").toString().contains("name=password (required minlength=4) → POST /auth/register"));
+    }
+
+    @Test
     public void 경로는_견줄_수_있게_다듬는다() {
         assertEquals("/auth/register", GraphBuilder.normalizePath("@{/auth/register}"));
         assertEquals("/api/members/update/*", GraphBuilder.normalizePath("/api/members/update/{id}"));
