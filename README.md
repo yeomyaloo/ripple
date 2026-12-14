@@ -99,7 +99,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6
+### What's new — 0.3 to 0.6.1
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -107,6 +107,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.1 — JPA projects.** Impact candidates no longer depend on MyBatis mappers. Ripple follows one input field along its path — form input → controller method that receives it (and whether it is `@Valid`) → DTO field and its current validation — and marks that path as required candidates. Tables are read from `@Entity` classes when there is no DDL file. Candidates are ranked by relevance.
 
 Details are in the Korean section below (버전 기록).
 
@@ -288,6 +289,73 @@ bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검�
 
 ### 버전 기록
 
+#### 0.6.1 — JPA 프로젝트에서도 고칠 곳을 찾는다
+
+0.6.0 까지 정적 분석은 MyBatis(SQL 매퍼) 기준이었다. 매퍼가 없는 JPA 프로젝트에서는 이름이 비슷한 파일만 후보로 나왔고 필수 후보가 하나도 없었다. 이제 **입력 항목 하나가 지나가는 길**을 따라간다.
+
+```
+화면의 입력 칸 (<form action> 안의 name / th:field)
+  → 그 요청을 받는 컨트롤러 메서드 (@PostMapping 경로, @Valid 로 검증하는지)
+  → 입력 항목 정의 (DTO 필드와 지금 걸린 검증 @Size·@NotBlank …)
+```
+
+실제 Spring Boot + JPA + Thymeleaf 프로젝트에 "회원가입 비밀번호 길이 제한" 요청을 넣은 결과 (같은 요청, 같은 낱말):
+
+| | 0.6.0 | 0.6.1 |
+|---|---|---|
+| 후보 | 34건, 필수 0건 | 43건, 필수 5건 |
+| 맨 위에 나오는 것 | 낱말 `password`·`member` 가 이름에 든 파일 (찾은 순서대로) | 가입 입력이 지나는 곳 5건 |
+| 근거 | 클래스 첫 줄 | 그 필드·메서드·입력 칸의 줄 |
+
+필수 5건은 이렇게 나온다.
+
+```
+* AuthController.java:72        입력을 받는 곳 AuthController#register (POST /auth/register) — SignUpRequestDTO 을 검증 없이 받음(@Valid 없음)
+* RestMemberController.java:64  입력을 받는 곳 RestMemberController#signUp (POST /api/members/signUp) — SignUpRequestDTO 을 @Valid 로 검증해 받음
+* SignUpRequestDTO.java:21      입력 항목 SignUpRequestDTO.password — 지금 검증 없음
+* SCR-MBR-001 (signup.html:68)  입력 칸 name=password (지금 제한 required) → POST /auth/register
+* signup-fragment.html:9        입력 칸 name=password (지금 제한 required) → POST /auth/register
+```
+
+같은 입력을 받는 곳이 둘이고 한쪽은 검증 없이 받는다는 것 — 한 곳만 고치면 다른 길로 제한을 피해 가입할 수 있다 — 까지 후보 단계에서 드러난다. 0.6.0 에서는 AI 가 소스를 읽다가 찾아야 했던 것이다.
+
+- **필수가 되는 조건.** 요청의 낱말에 입력 항목 이름(`password`)과 그 입력을 가리키는 구체적인 낱말(`signUp`)이 함께 있을 때만 필수다. `password` 만 있으면 그 이름의 입력 항목이 모두 후보로 올라오되 필수는 아니다. 필수 후보는 지금까지처럼 영향 범위에 넣거나 제외 사유를 적어야 통과한다.
+- **관련도 순으로 보여 준다.** 필수 → 입력 흐름 → 구체적인 이름 일치 → 흔한 낱말 일치. '회원(member)'처럼 어디에나 있는 낱말로만 걸린 파일은 뒤로 간다. AI 에게 넘기는 목록(필수 + 8건)도 이 순서다.
+- **테이블 정의 파일이 없어도 분석한다.** 0.6.0 은 DDL 파일이 없으면 멈췄다. 이제 DDL 에 없는 테이블은 엔티티(`@Entity`·`@Table`·`@Column`·`@JoinColumn`)에서 읽고, 근거 줄은 엔티티 파일의 줄이다. DDL 이 있으면 DDL 이 먼저다. 소문자로 쓴 DDL, 한 줄에 컬럼을 여럿 적은 DDL 도 읽는다.
+- **인터페이스로 부른 호출도 거슬러 간다.** `memberService.signUp()` 처럼 인터페이스로 부르면 구현체(`MemberServiceImpl`)에서 컨트롤러·화면까지 이어지지 않던 것을 이었다.
+- MyBatis 프로젝트의 결과는 그대로다 (`verify` 의 후보·게이트 지표 통과).
+
+아직 따라가지 못하는 것: 자바스크립트(fetch·ajax)로 보내는 요청과 화면의 연결, 메서드 이름으로 만드는 조회(`findByLoginId`)·QueryDSL 이 건드리는 컬럼, 컨트롤러가 받은 값을 엔티티에 옮겨 담는 곳(빌더·매퍼). 이런 곳은 이름 일치 후보로만 나온다.
+
+확인한 것: 테스트 142건 통과(JPA 프로젝트 시험 5건 추가), `verify` 통과, 위 실제 프로젝트에서 같은 요청으로 전후 비교. 확인하지 못한 것: 다른 JPA 프로젝트, 이 후보로 AI 가 채팅에서 분석을 끝까지 마치는 것.
+
+##### 새 프로젝트에서 처음부터 끝까지 쓰는 순서
+
+0.6.0 에서 "확인하지 못한 것"으로 남겼던 흐름을 실제 프로젝트 하나로 끝까지 돌려 봤다. 순서는 이렇다.
+
+```bash
+# 1) 프로젝트 만들기 — 소스는 복사하지 않고 경로만 적는다. 무엇을 찾았고 무엇이 없는지 돌려준다
+java -jar bin/ripple.jar init <프로젝트 폴더> --name "프로젝트 이름" --source <소스 폴더>
+
+# 2) 화면 열기 — 요청을 글로 적으면 요청서 초안(CR-9xx)을 만들고 분석을 시작한다
+java -jar bin/ripple.jar dashboard --root <프로젝트 폴더>
+
+# 3) (있으면) 기준 산출물 6종을 <프로젝트 폴더>/artifacts/ 에 넣고 같은 CR 을 다시 분석한다
+#    requirements-baseline · screen-design · program-list · table-definition · test-cases · rtm (.xlsx)
+
+# 4) 다시 분석한 결과에 산출물을 맞춘다 — 계획을 먼저 보고, 범위를 골라 적용한다
+java -jar bin/ripple.jar relink <새 분석 번호> --root <프로젝트 폴더>
+java -jar bin/ripple.jar relink <새 분석 번호> --scope docs,design,tests --apply --root <프로젝트 폴더>
+
+# 5) 산출물 받기 — 등록한 회사 양식(워드·엑셀)이 있으면 그 양식에 채운다
+java -jar bin/ripple.jar deliverable <분석 번호> --type all --format xlsx --root <프로젝트 폴더>
+```
+
+- **기준 산출물이 없을 때와 있을 때 결과가 다르다.** 같은 요청이 기준 산출물 없이는 `신규`(견줄 요구사항이 없음)로, 넣고 나서는 `변경`(기준 요구사항 원문 인용)으로 판정됐고, 요구사항·화면·프로그램·시험 번호가 `[확인 필요]`에서 실제 번호로 바뀌었다. 기준 산출물은 리플이 만들어 내지 않는다.
+- 초안으로 만든 CR 은 번호(`CR-901`)만으로 다시 시작할 수 있다.
+- 기준 산출물을 넣으면 같은 화면이 파일 경로에서 화면 번호로 이름만 바뀐다. 연계 갱신은 이것을 "이름만 달라진 같은 화면"으로 알아보고 빠짐·추가로 세지 않으며, 올린 설계도 새 이름으로 이어 싣는다.
+- 채팅(플러그인)으로 쓸 때는 1) 뒤에 그 폴더에서 Claude Code 를 열고 요청을 말하면 된다.
+
 #### 0.6.0 — 남은 산출물 10종, 엑셀 템플릿에 직접 채우기, 새 프로젝트 만들기
 
 0.5.0 까지 산출물 탭에 "아직 못 만듦"으로 남아 있던 10종을 만든다. 산출물 22종 가운데 리플이 내놓는 것이 18종(문서 15종 + 화면에 있는 3종)이 됐고, 남은 4종(변경 승인서, UAT 확인서, 검수 확인서, 회의록)은 사람이 쓰고 서명하는 문서라 만들지 않는다.
@@ -436,7 +504,7 @@ java -jar ripple-core/target/ripple.jar usage <분석 번호>
 - **회사 워드 양식에 직접 채운다.** 양식을 프로젝트에 한 번 등록하면(`template add`) 그 산출물을 워드로 뽑을 때 자동으로 그 양식에 채운다. 표지·로고·결재란·글꼴·표 모양은 그대로 두고, 표는 머리글로, 항목 칸은 이름으로 맞춰 빈 칸만 채운다. 어느 산출물의 양식인지는 파일 이름·제목·구역·표 머리글로 먼저 맞춰 보고, 뚜렷하지 않으면 등록하지 않고 묻는다. 못 맞춘 표는 손대지 않고 알려 준다. 엑셀·한글 양식은 아직 구역·열 구성만 맞춘다(`layout-from`).
 - **테스트케이스 블록 양식도 채운다.** 테스트케이스마다 블록을 복사하고 STEP 마다 실행 화면·요청·응답 캡처를 붙이는 결과서 양식은 시험 기록 폴더와 함께 준다(`fill <분석 번호> <양식.docx> --run <시험 기록 폴더>`). 블록과 STEP 을 시험 수만큼 복사해 채우고 요약·목록·판정 표시까지 맞춘다. 분석의 시험 항목과 이어지지 않는 기록, 캡처 없는 성공은 받지 않는다.
 - **"○○ 만들어줘"로 시킨다.** [`ripple-deliverables` 스킬](skills/ripple-deliverables/SKILL.md)을 AI 도구(Claude Code 등)에 넣으면 "요구사항 정의서 만들어줘", "단위 테스트 해줘", "이 양식에 채워줘"를 받아 위 명령들을 끝까지 잇는다. 단위 테스트는 앱이 떠 있어야 하고, AI 가 적은 테스트케이스는 사람이 한 번 봐야 한다.
-- **실제 프로젝트 한 곳에서 끝까지 돌려 봤다.** Spring Boot + JPA + Thymeleaf 프로젝트에 가상 변경요청을 분석 → 구현 → 화면 시험 4건(캡처) → 테스트 결과서·분석설계서까지. 그 과정에서 드러난 약점(JPA 프로젝트는 고칠 곳 후보가 이름 일치뿐, DDL 파일이 없으면 멈춤)은 [docs/deliverables.md](docs/deliverables.md#아직-안-되는-것) 에 적었다.
+- **실제 프로젝트 한 곳에서 끝까지 돌려 봤다.** Spring Boot + JPA + Thymeleaf 프로젝트에 가상 변경요청을 분석 → 구현 → 화면 시험 4건(캡처) → 테스트 결과서·분석설계서까지. 그 과정에서 드러난 약점(JPA 프로젝트는 고칠 곳 후보가 이름 일치뿐, DDL 파일이 없으면 멈춤)은 0.6.1 에서 고쳤다.
 - 가동보고서, 중간·완료 보고서는 아직 만들지 않는다.
 
 ### 플러그인으로 설치

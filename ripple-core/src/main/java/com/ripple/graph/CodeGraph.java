@@ -21,6 +21,21 @@ public final class CodeGraph {
         public final List<EnumConst> enumConsts = new ArrayList<>();
         public final Map<String, ConstDef> constants = new LinkedHashMap<>();
         public final Map<String, List<String>> methodTemplates = new LinkedHashMap<>();
+        /** 상속·구현한 타입 이름 (인터페이스 → 구현체, 리포지토리 → 엔티티를 잇는 데 쓴다) */
+        public final List<String> superTypes = new ArrayList<>();
+        /** 상위 타입의 타입 인자 — JpaRepository<Member, Long> 이면 "JpaRepository" → [Member, Long] */
+        public final Map<String, List<String>> superTypeArgs = new LinkedHashMap<>();
+        public final Map<String, Integer> fieldLines = new LinkedHashMap<>();
+        /** 필드에 붙은 애너테이션 원문 — "@Size(min = 8)" */
+        public final Map<String, List<String>> fieldAnnotations = new LinkedHashMap<>();
+        public final Map<String, List<Param>> methodParams = new LinkedHashMap<>();
+        /** 메서드가 받는 요청 — "POST /auth/register" (클래스의 @RequestMapping 을 앞에 붙인 경로) */
+        public final Map<String, List<String>> methodMappings = new LinkedHashMap<>();
+        public String mappingPrefix = "";
+        /** JPA 엔티티의 @Table(name) — 없으면 null */
+        public String tableName;
+        /** 필드 → @Column·@JoinColumn 의 name */
+        public final Map<String, String> columnOf = new LinkedHashMap<>();
         public int line;
         public int lineCount;
 
@@ -31,6 +46,18 @@ public final class CodeGraph {
         public boolean isMapper() {
             return annotations.contains("Mapper");
         }
+
+        public boolean isEntity() {
+            return annotations.contains("Entity");
+        }
+    }
+
+    /** 메서드 매개변수 — 타입(단순 이름), 이름, 애너테이션 이름(Valid, RequestBody …) */
+    public record Param(String type, String name, List<String> annotations) {
+    }
+
+    /** 화면의 입력 칸 — 어느 폼(action)에 속하고 어떤 제한(required·minlength·pattern …)이 걸려 있는가 */
+    public record FormInput(String name, int line, String action, String method, String attrs) {
     }
 
     public record EnumConst(String name, String label, int line) {
@@ -69,6 +96,7 @@ public final class CodeGraph {
         public String screenId;
         public List<String> lines = new ArrayList<>();
         public final Set<String> fields = new LinkedHashSet<>();
+        public final List<FormInput> inputs = new ArrayList<>();
     }
 
     public record Check(String name, String table, String column, List<String> values, int line) {
@@ -77,6 +105,8 @@ public final class CodeGraph {
     public static final class Table {
         public String name;
         public int line;
+        /** 정의가 있는 파일 — null 이면 DDL 파일. DDL 에 없어 JPA 엔티티에서 읽은 테이블이면 그 엔티티 파일 */
+        public String file;
         public final Map<String, Integer> columns = new LinkedHashMap<>();
         public final List<Check> checks = new ArrayList<>();
     }
@@ -122,6 +152,24 @@ public final class CodeGraph {
     public String ddlPath;
     public String codeDataPath;
     public long buildMillis;
+
+    /** 테이블 정의가 있는 파일 (DDL 또는 엔티티) */
+    public String tableFile(Table t) {
+        return t.file != null ? t.file : ddlPath;
+    }
+
+    /** 이 타입과 그 상위 타입들 (인터페이스·부모 클래스) */
+    public Set<String> selfAndSupers(String className) {
+        Set<String> out = new LinkedHashSet<>();
+        List<String> todo = new ArrayList<>(List.of(className));
+        while (!todo.isEmpty()) {
+            String n = todo.remove(0);
+            if (out.add(n) && classes.containsKey(n)) {
+                todo.addAll(classes.get(n).superTypes);
+            }
+        }
+        return out;
+    }
 
     public int methodCount() {
         return classes.values().stream().mapToInt(c -> c.methods.size()).sum();

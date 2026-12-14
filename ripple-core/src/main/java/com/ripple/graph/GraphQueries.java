@@ -35,6 +35,8 @@ public final class GraphQueries {
         public boolean enforced;
         public final List<String> reasons = new ArrayList<>();
         public String evidence;
+        /** 관련도 — 높을수록 먼저 보여 준다 (필수 > 입력 흐름 > 구체적인 이름 일치 > 흔한 낱말 일치) */
+        public int score;
 
         public Candidate(String key) {
             this.key = key;
@@ -166,7 +168,7 @@ public final class GraphQueries {
             for (String tk : tokens) {
                 String st = squash(tk);
                 if (st.length() >= 4 && (n.contains(st) || t.columns.keySet().stream().anyMatch(c -> squash(c).equals(st)))) {
-                    add(out, "tables:" + t.name, false, "테이블·컬럼 일치(" + tk + ")", g.ddlPath + ":" + t.line);
+                    add(out, "tables:" + t.name, false, "테이블·컬럼 일치(" + tk + ")", g.tableFile(t) + ":" + t.line);
                 }
             }
         }
@@ -177,6 +179,8 @@ public final class GraphQueries {
                 }
             }
         }
+
+        inputFlow(out, tokens);
 
         // ---------------- 호출자 → 화면 역추적
         List<Candidate> snapshot = new ArrayList<>(out.values());
@@ -210,7 +214,125 @@ public final class GraphQueries {
             }
         }
         companions(out);
-        return new ArrayList<>(out.values());
+        return ranked(out, tokens);
+    }
+
+    // ================================================================== 입력 흐름 (화면 입력 칸 → 받는 곳 → 입력 항목 정의)
+
+    private static final Set<String> VALIDATIONS = Set.of("Size", "Length", "NotNull", "NotBlank", "NotEmpty", "Pattern", "Min", "Max", "Email",
+            "Range", "Digits", "Positive", "PositiveOrZero", "Negative", "Past", "Future", "DecimalMin", "DecimalMax");
+
+    /** 낱말이 구체적인가 — 그 낱말이 이름에 든 클래스가 몇 개 안 될 때. '회원(member)'처럼 어디에나 있는 낱말은 구체적이지 않다. */
+    private boolean specific(String token) {
+        String st = stem(token);
+        long n = g.classes.values().stream().filter(c -> c.name.toLowerCase(Locale.ROOT).contains(st)).count();
+        return n >= 1 && n <= 6;
+    }
+
+    /**
+     * 입력 항목 하나가 지나가는 길을 후보로 올린다 — MyBatis 가 아닌 프로젝트(JPA)에서도 고칠 곳이 나오게 한다.
+     * 컨트롤러가 받는 입력 타입(DTO)에 요청의 낱말과 같은 이름의 필드가 있으면:
+     *   ① 그 필드 정의 (지금 걸린 검증 포함) ② 그 타입을 받는 컨트롤러 메서드 전부 (@Valid 로 검증하는지 포함)
+     *   ③ 그 요청으로 보내는 화면의 같은 이름 입력 칸 (지금 걸린 제한 포함)
+     * 요청에 그 타입을 가리키는 구체적인 낱말(signup 등)이 함께 있으면 필수 후보다 — 받는 곳 하나만 고치고 다른 길을 빠뜨리는 것을 막는다.
+     */
+    private void inputFlow(Map<String, Candidate> out, Set<String> tokens) {
+        if (tokens.isEmpty()) {
+            return;
+        }
+        // 입력 타입 → 받는 곳 [컨트롤러, 메서드, 검증 여부]
+        Map<String, List<String[]>> receivers = new LinkedHashMap<>();
+        for (JavaClass ctl : g.classes.values()) {
+            if (!ctl.isController()) {
+                continue;
+            }
+            ctl.methodParams.forEach((m, ps) -> ps.forEach(p -> {
+                JavaClass type = g.classes.get(p.type());
+                if (type != null && !"enum".equals(type.kind) && !type.isController()) {
+                    boolean valid = p.annotations().contains("Valid") || p.annotations().contains("Validated");
+                    receivers.computeIfAbsent(p.type(), k -> new ArrayList<>()).add(new String[] {ctl.name, m, valid ? "Y" : "N"});
+                }
+            }));
+        }
+        for (Map.Entry<String, List<String[]>> e : receivers.entrySet()) {
+            JavaClass dto = g.classes.get(e.getKey());
+            for (String f : dto.fieldTypes.keySet()) {
+                if (f.startsWith("local:") || tokens.stream().noneMatch(t -> squash(t).equals(squash(f)))) {
+                    continue;
+                }
+                String dn = dto.name.toLowerCase(Locale.ROOT);
+                boolean named = tokens.stream().anyMatch(t -> !squash(t).equals(squash(f)) && dn.contains(stem(t)) && specific(t));
+                List<String> rules = new ArrayList<>();
+                for (String a : dto.fieldAnnotations.getOrDefault(f, List.of())) {
+                    String an = a.replaceAll("^@(\\w+).*$", "$1");
+                    if (VALIDATIONS.contains(an)) {
+                        rules.add(a);
+                    }
+                }
+                flow(out, "sources:" + dto.path, named, "입력 항목 " + dto.name + "." + f + " — 지금 검증 " + (rules.isEmpty() ? "없음" : String.join(" ", rules)),
+                        dto.path + ":" + dto.fieldLines.getOrDefault(f, dto.line));
+                Set<String> paths = new LinkedHashSet<>();
+                for (String[] r : e.getValue()) {
+                    JavaClass ctl = g.classes.get(r[0]);
+                    List<String> maps = ctl.methodMappings.getOrDefault(r[1], List.of());
+                    maps.forEach(mp -> paths.add(GraphBuilder.normalizePath(mp.substring(mp.indexOf(' ') + 1))));
+                    flow(out, "sources:" + ctl.path, named, "입력을 받는 곳 " + ctl.name + "#" + base(r[1]) + (maps.isEmpty() ? "" : " (" + String.join(", ", maps) + ")")
+                            + " — " + dto.name + " 을 " + ("Y".equals(r[2]) ? "@Valid 로 검증해 받음" : "검증 없이 받음(@Valid 없음)"), ctl.path + ":" + methodLine(ctl, r[1]));
+                }
+                for (Template t : g.templates.values()) {
+                    for (CodeGraph.FormInput in : t.inputs) {
+                        if (in.action() != null && paths.contains(in.action()) && squash(in.name()).equals(squash(f))) {
+                            flow(out, t.screenId != null ? "screens:" + t.screenId : "sources:" + t.path, named,
+                                    "입력 칸 name=" + in.name() + " (지금 제한 " + (in.attrs().isBlank() ? "없음" : in.attrs()) + ") → " + in.method() + " " + in.action(),
+                                    t.path + ":" + in.line());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** 입력 흐름 후보 — 이유를 맨 앞에 두고 근거를 그 줄로 맞춘다. */
+    private static void flow(Map<String, Candidate> out, String key, boolean enforced, String reason, String evidence) {
+        Candidate c = out.computeIfAbsent(key, Candidate::new);
+        boolean hadFlow = !c.reasons.isEmpty() && c.reasons.get(0).startsWith("입력");
+        c.reasons.remove(reason);
+        c.reasons.add(hadFlow ? 1 : 0, reason);
+        if (!hadFlow && !c.enforced) {
+            c.evidence = evidence;
+        }
+        if (enforced) {
+            c.enforced = true;
+        }
+    }
+
+    /** 관련도 순으로 — 필수, 입력 흐름, 구체적인 이름 일치, 흔한 낱말 일치 순. 같은 점수는 찾은 순서 그대로. */
+    private List<Candidate> ranked(Map<String, Candidate> out, Set<String> tokens) {
+        Map<String, Boolean> spec = new LinkedHashMap<>();
+        tokens.forEach(t -> spec.put(t, specific(t)));
+        Pattern tok = Pattern.compile("\\(([^)]*)\\)$");
+        for (Candidate c : out.values()) {
+            int s = c.enforced ? 1000 : 0;
+            for (String r : c.reasons) {
+                Matcher m = tok.matcher(r);
+                boolean sp = m.find() && spec.getOrDefault(m.group(1), true);
+                if (r.startsWith("입력")) {
+                    s += 300;
+                } else if (r.startsWith("클래스명 일치") || r.startsWith("SQL 구문")) {
+                    s += sp ? 40 : 5;
+                } else if (r.startsWith("화면명 일치") || r.startsWith("템플릿 일치") || r.startsWith("테이블·컬럼") || r.startsWith("공통코드")) {
+                    s += sp ? 30 : 8;
+                } else if (r.startsWith("필드명 일치")) {
+                    s += sp ? 15 : 3;
+                } else {
+                    s += 10;
+                }
+            }
+            c.score = s;
+        }
+        List<Candidate> list = new ArrayList<>(out.values());
+        list.sort((a, b) -> Integer.compare(b.score, a.score));
+        return list;
     }
 
     // ================================================================== 함께 바뀌는 파일 (실제 코드 검증에서 드러난 빈틈)
@@ -485,8 +607,10 @@ public final class GraphQueries {
             if (depth >= 5) {
                 continue;
             }
+            // 인터페이스로 부르는 호출도 구현체에 닿은 것으로 본다 (memberService.signUp → MemberServiceImpl#signUp)
+            Set<String> names = g.selfAndSupers(p[0]);
             for (CallEdge e : g.calls) {
-                if (e.toClass().equals(p[0]) && e.toMethod().equals(p[1]) && !e.fromClass().equals(p[0])) {
+                if (names.contains(e.toClass()) && e.toMethod().equals(p[1]) && !e.fromClass().equals(p[0])) {
                     String from = e.fromClass() + "#" + e.fromMethod();
                     if (seen.add(from)) {
                         q.add(new String[]{from, String.valueOf(depth + 1)});
@@ -583,7 +707,7 @@ public final class GraphQueries {
         String up = sym.toUpperCase(Locale.ROOT);
         Table t = g.tables.get(up);
         if (t != null) {
-            out.add(new Ref("tables:" + t.name, g.ddlPath + ":" + t.line, "테이블 정의"));
+            out.add(new Ref("tables:" + t.name, g.tableFile(t) + ":" + t.line, "테이블 정의"));
             for (SqlStmt s : g.sql.values()) {
                 if (s.tables.contains(t.name)) {
                     out.add(new Ref("sql:" + s.key(), s.file + ":" + s.line, s.type + " 에서 사용"));
@@ -594,7 +718,7 @@ public final class GraphQueries {
         for (Table tb : g.tables.values()) {
             Integer ln = tb.columns.get(up);
             if (ln != null) {
-                out.add(new Ref("tables:" + tb.name, g.ddlPath + ":" + ln, "컬럼 " + tb.name + "." + up));
+                out.add(new Ref("tables:" + tb.name, g.tableFile(tb) + ":" + ln, "컬럼 " + tb.name + "." + up));
                 for (SqlStmt s : g.sql.values()) {
                     if (s.columns.contains(tb.name + "." + up)) {
                         out.add(new Ref("sql:" + s.key(), s.file + ":" + s.line, s.type + " 에서 컬럼 사용"));

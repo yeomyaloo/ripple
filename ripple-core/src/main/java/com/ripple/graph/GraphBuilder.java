@@ -92,6 +92,7 @@ public final class GraphBuilder {
         parseJava();
         resolveMemberRefs();
         parseDdl();
+        entityTables();
         parseCodes();
         parseMappers();
         parseTemplates();
@@ -194,8 +195,16 @@ public final class GraphBuilder {
                 default -> c.kind = "class";
             }
             for (AnnotationTree a : node.getModifiers().getAnnotations()) {
-                c.annotations.add(simple(a.getAnnotationType().toString()));
+                String an = simple(a.getAnnotationType().toString());
+                c.annotations.add(an);
+                if (an.equals("RequestMapping")) {
+                    c.mappingPrefix = firstString(a);
+                } else if (an.equals("Table")) {
+                    c.tableName = named(a, "name");
+                }
             }
+            addSuper(c, node.getExtendsClause());
+            node.getImplementsClause().forEach(t -> addSuper(c, t));
             g.classes.putIfAbsent(c.name, c);
             classStack.push(c);
             String saved = method;
@@ -211,8 +220,35 @@ public final class GraphBuilder {
             return null;
         }
 
+        private void addSuper(JavaClass c, Tree t) {
+            if (t == null) {
+                return;
+            }
+            if (t instanceof ParameterizedTypeTree pt) {
+                String raw = simple(pt.getType().toString());
+                c.superTypes.add(raw);
+                List<String> args = new ArrayList<>();
+                pt.getTypeArguments().forEach(a -> args.add(simple(a.toString())));
+                c.superTypeArgs.put(raw, args);
+            } else {
+                c.superTypes.add(simple(t.toString()));
+            }
+        }
+
         private void visitField(JavaClass c, VariableTree vt) {
             String name = vt.getName().toString();
+            c.fieldLines.putIfAbsent(name, line(vt));
+            for (AnnotationTree a : vt.getModifiers().getAnnotations()) {
+                String text = a.toString().replaceAll("@(?:\\w+\\.)+", "@").replaceAll("\\s+", " ");
+                c.fieldAnnotations.computeIfAbsent(name, k -> new ArrayList<>()).add(text);
+                String an = simple(a.getAnnotationType().toString());
+                if (an.equals("Column") || an.equals("JoinColumn")) {
+                    String col = named(a, "name");
+                    if (col != null) {
+                        c.columnOf.put(name, col);
+                    }
+                }
+            }
             ExpressionTree init = vt.getInitializer();
             if ("enum".equals(c.kind) && init instanceof NewClassTree nc
                     && simple(nc.getIdentifier().toString()).equals(c.name)) {
@@ -252,6 +288,21 @@ public final class GraphBuilder {
                     key = method + "~" + n++;
                 }
                 c.methods.put(key, new int[]{line(node), endLine(node)});
+                List<CodeGraph.Param> params = new ArrayList<>();
+                for (VariableTree p : node.getParameters()) {
+                    List<String> ans = new ArrayList<>();
+                    p.getModifiers().getAnnotations().forEach(a -> ans.add(simple(a.getAnnotationType().toString())));
+                    String type = typeName(p.getType());
+                    params.add(new CodeGraph.Param(type == null ? "" : type, p.getName().toString(), ans));
+                }
+                c.methodParams.put(key, params);
+                for (AnnotationTree a : node.getModifiers().getAnnotations()) {
+                    String an = simple(a.getAnnotationType().toString());
+                    if (an.endsWith("Mapping")) {
+                        String http = an.equals("RequestMapping") ? "ANY" : an.replace("Mapping", "").toUpperCase(Locale.ROOT);
+                        c.methodMappings.computeIfAbsent(key, k -> new ArrayList<>()).add(http + " " + joinPath(c.mappingPrefix, firstString(a)));
+                    }
+                }
             }
             super.visitMethod(node, v);
             method = saved;
@@ -338,6 +389,48 @@ public final class GraphBuilder {
         }
     }
 
+    private static final Pattern ANN_STRING = Pattern.compile("\"([^\"]*)\"");
+
+    /** 애너테이션의 첫 문자열 인자 — @PostMapping("/register"), @RequestMapping(value = "/auth") */
+    private static String firstString(AnnotationTree a) {
+        Matcher m = ANN_STRING.matcher(a.toString());
+        return m.find() ? m.group(1) : "";
+    }
+
+    /** 애너테이션의 이름 붙은 문자열 인자 — @Table(name = "members") 의 name. 없으면 null */
+    private static String named(AnnotationTree a, String key) {
+        Matcher m = Pattern.compile("\\b" + key + "\\s*=\\s*\"([^\"]*)\"").matcher(a.toString());
+        return m.find() ? m.group(1) : null;
+    }
+
+    static String joinPath(String prefix, String path) {
+        String p = ("/" + (prefix == null ? "" : prefix) + "/" + (path == null ? "" : path)).replaceAll("/+", "/");
+        return p.length() > 1 && p.endsWith("/") ? p.substring(0, p.length() - 1) : p;
+    }
+
+    /** 경로를 견줄 수 있게 — 경로 변수({id}, ${x})는 * 로, 타임리프 @{…}(…) 는 벗긴다 */
+    public static String normalizePath(String raw) {
+        String s = raw == null ? "" : raw.strip();
+        if (s.startsWith("@{") && s.endsWith("}")) {
+            s = s.substring(2, s.length() - 1);
+        }
+        // 경로 변수의 값 목록 "(id=${x})" 은 경로가 아니다
+        s = s.replaceAll("\\$?\\{[^}]*}", "*");
+        int cut = s.indexOf('(');
+        if (cut >= 0) {
+            s = s.substring(0, cut);
+        }
+        cut = s.indexOf('?');
+        if (cut >= 0) {
+            s = s.substring(0, cut);
+        }
+        return joinPath("", s);
+    }
+
+    static String snake(String camel) {
+        return camel.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toUpperCase(Locale.ROOT);
+    }
+
     private static String simple(String s) {
         int i = s.lastIndexOf('.');
         return i < 0 ? s : s.substring(i + 1);
@@ -380,12 +473,13 @@ public final class GraphBuilder {
     private void parseDdl() {
         Path ddl = g.sourceRoot.resolve(spec.projectPath("ddl"));
         g.ddlPath = rel(ddl);
-        List<String> lines = Files2.lines(ddl);
+        // DDL 파일이 없는 프로젝트(JPA 가 테이블을 만드는 경우)도 분석한다 — 테이블은 엔티티에서 읽는다 (entityTables)
+        List<String> lines = Files.isRegularFile(ddl) ? Files2.lines(ddl) : List.of();
         Table cur = null;
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i).trim();
             int no = i + 1;
-            Matcher ct = Pattern.compile("CREATE TABLE (\\w+)", Pattern.CASE_INSENSITIVE).matcher(line);
+            Matcher ct = Pattern.compile("CREATE TABLE\\s+(?:IF NOT EXISTS\\s+)?[`\"]?(\\w+)", Pattern.CASE_INSENSITIVE).matcher(line);
             if (ct.find()) {
                 cur = new Table();
                 cur.name = ct.group(1).toUpperCase(Locale.ROOT);
@@ -396,7 +490,7 @@ public final class GraphBuilder {
             if (cur == null) {
                 continue;
             }
-            if (line.startsWith(");")) {
+            if (line.startsWith(")")) {
                 cur = null;
                 continue;
             }
@@ -413,12 +507,47 @@ public final class GraphBuilder {
                 }
                 continue;
             }
-            if (!line.isEmpty() && !line.startsWith("CONSTRAINT") && !line.startsWith("PRIMARY") && !line.startsWith("--")) {
-                String col = line.split("\\s+")[0];
-                if (col.matches("[A-Z_0-9]+")) {
-                    cur.columns.put(col, no);
+            if (!line.isEmpty() && !line.startsWith("--")) {
+                // 소문자로 쓴 DDL, 한 줄에 컬럼 여러 개도 읽는다
+                for (String seg : line.split(",(?![^(]*\\))")) {
+                    String col = seg.trim().split("\\s+")[0].replace("`", "").replace("\"", "").toUpperCase(Locale.ROOT);
+                    if (col.matches("[A-Z_][A-Z_0-9]*") && !DDL_WORDS.contains(col)) {
+                        cur.columns.putIfAbsent(col, no);
+                    }
                 }
             }
+        }
+    }
+
+    private static final Set<String> DDL_WORDS = Set.of("CONSTRAINT", "PRIMARY", "FOREIGN", "UNIQUE", "KEY", "INDEX", "CHECK", "CREATE", "REFERENCES", "ON");
+    private static final Set<String> NOT_COLUMN = Set.of("OneToMany", "ManyToMany", "Transient");
+
+    /**
+     * JPA 엔티티에서 테이블을 읽는다 — DDL 에 그 테이블이 없을 때만 (DDL 이 있으면 DDL 이 정본).
+     * 이름은 @Table(name)·@Column(name) 을 따르고, 없으면 클래스·필드 이름을 밑줄 표기로 바꾼 것. 근거 줄은 엔티티 파일의 줄이다.
+     */
+    private void entityTables() {
+        for (JavaClass c : g.classes.values()) {
+            if (!c.isEntity()) {
+                continue;
+            }
+            String name = (c.tableName != null ? c.tableName : snake(c.name)).toUpperCase(Locale.ROOT);
+            if (g.tables.containsKey(name)) {
+                continue;
+            }
+            Table t = new Table();
+            t.name = name;
+            t.line = c.line;
+            t.file = c.path;
+            for (String f : c.fieldTypes.keySet()) {
+                if (f.startsWith("local:") || c.constants.containsKey(f)
+                        || c.fieldAnnotations.getOrDefault(f, List.of()).stream().anyMatch(a -> NOT_COLUMN.stream().anyMatch(n -> a.startsWith("@" + n)))) {
+                    continue;
+                }
+                String col = c.columnOf.containsKey(f) ? c.columnOf.get(f) : snake(f);
+                t.columns.putIfAbsent(col.toUpperCase(Locale.ROOT), c.fieldLines.getOrDefault(f, c.line));
+            }
+            g.tables.put(name, t);
         }
     }
 
@@ -426,7 +555,7 @@ public final class GraphBuilder {
         Path data = g.sourceRoot.resolve(spec.projectPath("commonCodeData"));
         g.codeDataPath = rel(data);
         String codeTable = spec.projectPath("commonCodeTable");
-        List<String> lines = Files2.lines(data);
+        List<String> lines = Files.isRegularFile(data) ? Files2.lines(data) : List.of();
         for (int i = 0; i < lines.size(); i++) {
             Matcher m = CODE_INSERT.matcher(lines.get(i));
             if (m.find() && m.group(1).equalsIgnoreCase(codeTable)) {
@@ -561,8 +690,39 @@ public final class GraphBuilder {
             t.screenId = index.screenOfTemplate(t.rel);
             t.lines = Files2.lines(p);
             String key = t.screenId != null ? "screens:" + t.screenId : "sources:" + t.path;
+            String action = null;
+            String formMethod = "GET";
             for (int i = 0; i < t.lines.size(); i++) {
                 String line = t.lines.get(i);
+                // 폼과 입력 칸 — 어느 요청으로 보내는 어떤 이름의 칸인가
+                if (line.contains("<form")) {
+                    StringBuilder tag = new StringBuilder(line.substring(line.indexOf("<form")));
+                    for (int j = i + 1; j < t.lines.size() && j <= i + 5 && tag.indexOf(">") < 0; j++) {
+                        tag.append(' ').append(t.lines.get(j));
+                    }
+                    Matcher a = FORM_ACTION.matcher(tag);
+                    action = a.find() ? normalizePath(a.group(1)) : null;
+                    Matcher fm = FORM_METHOD.matcher(tag);
+                    formMethod = fm.find() ? fm.group(1).toUpperCase(Locale.ROOT) : "GET";
+                }
+                Matcher in = INPUT_TAG.matcher(line);
+                while (in.find()) {
+                    String attrs = in.group(1);
+                    Matcher nm = INPUT_NAME.matcher(attrs);
+                    if (nm.find()) {
+                        String name = nm.group(1) != null ? nm.group(1) : nm.group(2);
+                        List<String> limits = new ArrayList<>();
+                        Matcher lm = INPUT_LIMIT.matcher(attrs);
+                        while (lm.find()) {
+                            limits.add(lm.group(2) == null ? lm.group(1) : lm.group(1) + "=" + lm.group(2));
+                        }
+                        t.inputs.add(new CodeGraph.FormInput(name, i + 1, action, formMethod, String.join(" ", limits)));
+                    }
+                }
+                if (line.contains("</form>")) {
+                    action = null;
+                    formMethod = "GET";
+                }
                 Matcher m = TPL_VALUE.matcher(line);
                 while (m.find()) {
                     String v = m.group(1) != null ? m.group(1) : m.group(2);
@@ -576,6 +736,12 @@ public final class GraphBuilder {
             g.templates.put(t.rel, t);
         }
     }
+
+    private static final Pattern FORM_ACTION = Pattern.compile("(?:th:)?action\\s*=\\s*\"([^\"]*)\"");
+    private static final Pattern FORM_METHOD = Pattern.compile("\\bmethod\\s*=\\s*\"(\\w+)\"");
+    private static final Pattern INPUT_TAG = Pattern.compile("<(?:input|select|textarea)\\b([^>]*)");
+    private static final Pattern INPUT_NAME = Pattern.compile("(?:\\bname\\s*=\\s*\"([^\"]+)\")|(?:th:field\\s*=\\s*\"\\*\\{(\\w+)}\")");
+    private static final Pattern INPUT_LIMIT = Pattern.compile("\\b(required|minlength|maxlength|pattern|min|max)\\b(?:\\s*=\\s*\"([^\"]*)\")?");
 
     /** 템플릿 한 줄에서 태그를 걷어낸 화면 문구. */
     public static String visibleText(String line) {
