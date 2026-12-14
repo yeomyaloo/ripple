@@ -58,7 +58,7 @@ ripple deliverable <분석 번호> --type requirements --format docx   # xlsx ·
 ripple template add <양식.docx|.xlsx>    # 이 프로젝트에 등록 — 어느 산출물 양식인지 리플이 맞춰 본다
 ripple deliverable <분석 번호> --type cutover --format docx   # 등록된 양식에 채워 나온다 (엑셀 양식이면 --format xlsx)
 # 또는 등록하지 않고 한 번만:  ripple fill <분석 번호> <양식.docx|.xlsx> --type cutover
-# 엑셀 양식에서 줄을 밀어 내린 곳에 수식이 있으면 리플이 알려 준다 — 수식 범위는 고치지 않으니 사용자에게 그대로 전한다
+# 엑셀 양식에서 줄을 끼워 넣으면 수식·조건부 서식·차트·인쇄 영역 범위를 함께 맞추고 '함께 맞춘 것'으로 알려 준다 — 그대로 전한다 (피벗 표는 고치지 않는다)
 ```
 
 - `template add` 가 "어느 산출물인지 뚜렷하지 않다"고 하면 후보를 사용자에게 보여 주고 `--type` 을 정해 다시 한다.

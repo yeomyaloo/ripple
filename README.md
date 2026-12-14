@@ -99,7 +99,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.2
+### What's new — 0.3 to 0.6.3
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -107,6 +107,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.3 — Excel templates, properly.** Inserting rows now adjusts formulas (including references from other sheets), conditional formatting, data validation, chart ranges, print areas and Excel tables, the way inserting rows in Excel does; computed columns are filled down; two-row (merged) headers are matched.
 - **0.6.1 — JPA projects.** Impact candidates no longer depend on MyBatis mappers. Ripple follows one input field along its path — form input → controller method that receives it (and whether it is `@Valid`) → DTO field and its current validation — and marks that path as required candidates. Tables are read from `@Entity` classes when there is no DDL file. Candidates are ranked by relevance.
 - **0.6.2 — baseline documents from the UI.** The six baseline spreadsheets (requirements, screens, programs, tables, test cases, traceability) can be uploaded from the dashboard or `ripple baseline add`. Columns are matched by header name, not position; a file missing a required column is rejected with what was missing. Paths and IDs are cross-checked against the source.
 
@@ -290,6 +291,41 @@ bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검�
 
 ### 버전 기록
 
+#### 0.6.3 — 엑셀 템플릿: 줄을 넣을 때 수식·범위를 함께 맞추고, 두 줄 머리글을 읽는다
+
+0.6.0 의 엑셀 템플릿 채우기에는 한계가 셋 있었다 — 줄을 밀어 내려도 수식 범위는 그대로였고(합계가 `=COUNTA(C5:C5)` 로 남음), 차트·조건부 서식 범위도 그대로였고, 머리글이 두 줄이거나 세로로 병합된 표는 채우지 못했다. 셋 다 고쳤다.
+
+**줄을 끼워 넣으면 엑셀에서 줄을 넣은 것처럼 함께 맞춘다.**
+
+| 무엇 | 어떻게 |
+|---|---|
+| 수식 | 넣은 줄 아래를 가리키던 칸은 내리고, 채운 표를 끝까지 가리키던 범위는 넣은 줄까지 넓힌다 (`COUNTA(C6:C6)` → `COUNTA(C6:C10)`). 다른 시트에서 이 시트를 가리키는 수식도 맞춘다 |
+| 조건부 서식·입력 제한(드롭다운) | 본 줄에 걸린 범위를 채운 줄까지 넓힌다. 규칙의 기준 칸(`$B6`)은 그대로 |
+| 차트 자료 범위 | 채운 줄까지 넓힌다 |
+| 이름 정의 | 인쇄 영역은 늘리고 인쇄 제목 줄은 그대로 |
+| 엑셀 '표'(목록)·자동 필터 | 범위를 넓힌다 |
+| 본 줄의 가로 병합 | 새 줄에도 같게 병합한다 |
+| 본 줄의 계산 열 | 수식이 적힌 열(`=LEN(C6)`)은 새 줄에도 이어 채운다 — `$` 로 고정한 칸은 그대로 |
+
+```
+채운 표 1개
+  양식 시트 '이슈·확인 사항' 4~5행의 표 [No, 구분, 이슈 내용, 출처, 진행 상태, 담당자, 조치 기한, 글자 수] ← 리플 issues (5행)
+함께 맞춘 것
+  양식 … 의 수식 열 1개를 아래 줄에도 이어 채웠습니다
+  줄 4개를 끼워 넣으면서 아래 내용·병합 칸을 내리고 수식 3개, 조건부 서식·입력 제한 등 범위 2개, 이름 정의(인쇄 영역 등) 1개, 차트 자료 범위 2개를 맞췄습니다
+  수식 값은 엑셀에서 열 때 다시 계산됩니다 (저장돼 있던 값은 채우기 전의 값이라 지웠습니다)
+```
+
+- **수식 값은 리플이 계산하지 않는다.** 저장돼 있던 값은 채우기 전의 값이라 지우고, 엑셀이 열 때 다시 계산하게 표시해 둔다. 엑셀이 아닌 뷰어로 열면 수식 칸이 비어 보일 수 있다.
+- **수식은 지우지 않는다.** 리플 값이 들어갈 열에 수식이 적혀 있으면 그 표는 채우지 않는다. 수식만 있는 줄(합계)은 빈 줄로 보지 않는다.
+- 글자 안의 `"C6"`, 함수 이름(`LOG10`), 다른 시트·다른 파일의 칸은 건드리지 않는다.
+
+**두 줄 머리글을 읽는다.** 세로로 병합한 칸(`No`, `구분`)과 묶음 제목 아래 작은 제목(`이슈` 아래 `이슈 내용`·`출처`)이 섞인 머리글은 열마다 맨 아래 제목을 열 이름으로 본다. 아래 제목이 겹치면(계획·실적 아래 `시작일`이 둘) 묶음 제목을 앞에 붙여 가린다. 머리글은 세 줄까지 본다.
+
+아직 안 되는 것: 피벗 표의 원본 범위(있으면 알린다), 넣은 곳을 걸쳐 세로로 병합한 칸, 본 줄에서 세로로 병합해 여러 줄을 묶는 표, 줄 높이 자동 맞춤(본 줄의 높이를 그대로 쓴다 — 글이 길면 잘려 보인다).
+
+확인한 것: 테스트 148건 통과. 엑셀로 직접 만든 템플릿(두 줄 머리글·세로/가로 병합·합계 수식·조건부 서식·드롭다운·계산 열·인쇄 영역·다른 시트의 참조·차트)에 실제 분석을 채워 엑셀에서 열었다 — 건수 5, 계산 열 5줄, 조건부 서식 `$A$6:$G$10`, 드롭다운 B6~B10, 인쇄 영역 `$A$1:$G$14`, 요약 시트의 참조와 차트 5점이 모두 맞았다. 확인하지 못한 것: 다른 회사의 실제 엑셀 양식, 엑셀 '표'·피벗이 든 실제 파일(표 범위는 테스트로만 확인).
+
 #### 0.6.2 — 기준 산출물을 화면에서 올린다
 
 지금까지 기준 산출물 6종(요구사항 정의서·화면 설계서·프로그램 목록·테이블 정의서·테스트 케이스·추적표)은 정해진 이름의 엑셀을 `artifacts/` 폴더에 손으로 넣어야 했고, **열 순서가 리플과 같아야** 했다 (리플은 열 순서로 읽는다). 회사 양식 그대로는 넣을 수 없었다.
@@ -416,11 +452,11 @@ java -jar bin/ripple.jar deliverable <분석 번호> --type all --format xlsx --
 채운 표 1개
   양식 시트 '이슈·확인 사항' 4행의 표 [No, 구분, 이슈 내용, 출처, 진행 상태, 담당자, 조치 기한] ← 리플 issues (5행)
 채운 항목 칸 2개: 프로젝트, 변경요청 번호
-  줄을 밀어 내린 곳에 수식이 있습니다 — 합계 같은 수식의 범위를 확인하세요 (리플은 수식을 고치지 않습니다)
+  줄을 밀어 내린 곳에 수식이 있습니다 — 합계 같은 수식의 범위를 확인하세요 (0.6.3 부터는 수식·범위를 함께 맞춘다)
 ```
 
-- **수식은 고치지 않는다.** 밀린 줄에 수식이 있으면 위처럼 알린다. 차트·피벗·조건부 서식의 범위도 그대로다.
-- 머리글이 두 줄이거나 세로로 병합된 표는 맞추지 못하고 그대로 둔다. 무엇을 못 채웠는지는 워드 양식과 같은 형식으로 알려 준다.
+- ~~수식은 고치지 않는다.~~ 0.6.3 에서 수식·조건부 서식·차트·인쇄 영역 범위를 함께 맞추게 됐다 (피벗 표만 그대로).
+- ~~머리글이 두 줄이거나 세로로 병합된 표는 맞추지 못한다.~~ 0.6.3 에서 읽게 됐다. 무엇을 못 채웠는지는 워드 양식과 같은 형식으로 알려 준다.
 - 열 이름 맞추기가 넓어졌다 — 양식의 열 이름이 리플 열 이름을 품고 있으면 같은 열로 본다('이슈 내용' ⊃ '내용', '진행 상태' ⊃ '상태'). 워드 양식에도 적용된다.
 
 **새 프로젝트를 만든다.** 지금까지는 설정(`ripple-spec`)이 준비된 폴더만 열 수 있었다. 이제 화면 왼쪽 프로젝트 메뉴의 **새 프로젝트 만들기**(폴더·이름·소스 폴더·계약 방식)나 명령으로 만든다.

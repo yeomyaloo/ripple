@@ -50,6 +50,7 @@ public final class TemplateFiller {
         public final List<String> untouched = new ArrayList<>();     // 못 맞춰 그대로 둔 표
         public final List<String> unknownMarks = new ArrayList<>();  // 모르는 표시
         public final List<String> unmappedColumns = new ArrayList<>();
+        public final List<String> adjusted = new ArrayList<>();      // 줄을 넣으면서 함께 맞춘 것 (엑셀: 수식·조건부 서식·차트 범위)
         public int images;
 
         public String text() {
@@ -62,6 +63,10 @@ public final class TemplateFiller {
             }
             if (images > 0) {
                 b.append("넣은 캡처 ").append(images).append("장\n");
+            }
+            if (!adjusted.isEmpty()) {
+                b.append("함께 맞춘 것\n");
+                adjusted.forEach(t -> b.append("  ").append(t).append('\n'));
             }
             if (!unmappedColumns.isEmpty()) {
                 b.append("채우지 못한 열 (리플에 맞는 값 없음 — 비워 둠)\n");
