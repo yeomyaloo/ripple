@@ -32,6 +32,11 @@ public class FreeTextPromptTest {
         assertTrue(Json.strings(s.cr, "missingFields").contains("요청 부서"));
         assertEquals("INTENT", s.phase);
         assertEquals("CR-902", e.startFromText(REQUEST, Map.of("department", "마케팅팀"), "test").crId);
+        // 초안은 번호만으로 다시 분석을 시작할 수 있다 (재분석 → 연계 갱신의 전제)
+        Session again = e.start("CR-901", "test");
+        assertEquals("CR-901", again.crId);
+        assertTrue(again.cr.path("draft").asBoolean());
+        assertTrue(!again.id.equals(s.id));
         try {
             e.startFromText("VIP", Map.of(), "test");
             throw new AssertionError("짧은 문장은 거부되어야 함");

@@ -143,6 +143,14 @@ public final class RippleEngine {
     // ------------------------------------------------------------------ 세션
 
     public Session start(String crRef, String mode) {
+        // 자유 문장으로 만든 초안(CR-901~)은 요청서 폴더가 아니라 work/drafts 에 있다 — 번호만으로 다시 분석할 수 있게 거기서도 찾는다
+        if (crRef != null && crRef.matches("CR-\\d{3}")
+                && !Files.exists(spec.crPath("cases").resolve(crRef + ".json")) && !Files.exists(spec.crPath("cases").resolve(crRef + ".xlsx"))) {
+            Path draft = workDir.resolve("drafts").resolve(crRef + ".json");
+            if (Files.exists(draft)) {
+                crRef = draft.toAbsolutePath().toString();
+            }
+        }
         JsonNode cr = crValidator.load(crRef);
         List<String> errors = crValidator.validate(cr);
         String crId = Json.text(cr, "crId");
