@@ -97,12 +97,12 @@ public final class Linkage {
             }
         }
         Map<String, JsonNode> now = impacts(s);
-        // 같은 화면을 한 번은 파일 경로로, 한 번은 화면 번호로 적었으면 같은 대상으로 본다 (프로젝트 화면설계서 기준)
+        // 같은 곳을 한 번은 파일 경로로, 한 번은 화면 번호·프로그램 번호로 적었으면 같은 대상으로 본다 (프로젝트 화면설계서·프로그램 목록 기준)
         Map<String, String> alias = samePlace(engine, impacts(prev).keySet(), now.keySet());
         Map<String, JsonNode> was = rekey(impacts(prev), alias);
         ArrayNode renamed = ch.putArray("renamed");
         alias.forEach((from, to) -> renamed.addObject().put("from", from).put("to", to)
-                .put("note", "같은 화면입니다 — 이전 분석은 '" + from + "', 새 분석은 '" + to + "' 로 적었습니다"));
+                .put("note", placeNote(engine, from, to)));
         ArrayNode added = ch.putArray("added");
         ArrayNode removed = ch.putArray("removed");
         ArrayNode changed = ch.putArray("changed");
@@ -273,7 +273,7 @@ public final class Linkage {
 
         if (scope.contains("design")) {
             DesignStore ds = new DesignStore(engine.workDir);
-            // 이름만 달라진 같은 화면의 설계는 새 이름으로 바꿔 이어받는다
+            // 이름만 달라진 같은 대상(화면·프로그램·파일)의 설계는 새 이름으로 바꿔 이어받는다
             Map<String, String> same = samePlace(engine, impacts(prev).keySet(), impacts(s).keySet());
             Map<String, JsonNode> old = new LinkedHashMap<>();
             ds.load(prev.id).forEach((t, d) -> {
@@ -375,25 +375,25 @@ public final class Linkage {
      * 이전 분석의 대상 → 새 분석의 대상, 이름만 다르고 같은 화면인 것. 이전에만 있는 대상과 새로만 있는 대상 가운데
      * 프로젝트 화면설계서로 같은 화면 번호에 닿는 짝만 잇는다 (화면 번호 ↔ 그 화면의 템플릿 파일). 짝이 여럿이면 잇지 않는다.
      */
-    static Map<String, String> samePlace(RippleEngine engine, Set<String> oldTargets, Set<String> newTargets) {
+    public static Map<String, String> samePlace(RippleEngine engine, Set<String> oldTargets, Set<String> newTargets) {
         Map<String, String> out = new LinkedHashMap<>();
         com.ripple.index.ArtifactIndex index = engine.index();
-        Map<String, List<String>> newByScreen = new LinkedHashMap<>();
+        Map<String, List<String>> newByPlace = new LinkedHashMap<>();
         for (String n : newTargets) {
-            String sc = oldTargets.contains(n) ? null : screenOf(index, n);
-            if (sc != null) {
-                newByScreen.computeIfAbsent(sc, k -> new ArrayList<>()).add(n);
+            String place = oldTargets.contains(n) ? null : placeOf(index, n);
+            if (place != null) {
+                newByPlace.computeIfAbsent(place, k -> new ArrayList<>()).add(n);
             }
         }
-        Map<String, List<String>> oldByScreen = new LinkedHashMap<>();
+        Map<String, List<String>> oldByPlace = new LinkedHashMap<>();
         for (String t : oldTargets) {
-            String sc = newTargets.contains(t) ? null : screenOf(index, t);
-            if (sc != null) {
-                oldByScreen.computeIfAbsent(sc, k -> new ArrayList<>()).add(t);
+            String place = newTargets.contains(t) ? null : placeOf(index, t);
+            if (place != null) {
+                oldByPlace.computeIfAbsent(place, k -> new ArrayList<>()).add(t);
             }
         }
-        oldByScreen.forEach((sc, olds) -> {
-            List<String> news = newByScreen.getOrDefault(sc, List.of());
+        oldByPlace.forEach((place, olds) -> {
+            List<String> news = newByPlace.getOrDefault(place, List.of());
             if (olds.size() == 1 && news.size() == 1) {
                 out.put(olds.get(0), news.get(0));
             }
@@ -401,7 +401,50 @@ public final class Linkage {
         return out;
     }
 
-    /** 대상이 가리키는 화면 번호 — 화면 번호 그대로이거나, 화면설계서에 적힌 템플릿 파일의 경로일 때. 아니면 null. */
+    /** 같은 곳을 가리키는 두 이름을 사람이 읽을 말로 — "같은 화면입니다 (SCR-001)" */
+    static String placeNote(RippleEngine engine, String from, String to) {
+        String place = placeOf(engine.index(), to);
+        String what = place == null ? "같은 대상" : place.startsWith("screen:") ? "같은 화면" : place.startsWith("program:") ? "같은 프로그램" : "같은 파일";
+        String id = place == null || place.startsWith("file:") ? "" : " (" + place.substring(place.indexOf(':') + 1) + ")";
+        return what + "입니다" + id + " — 이전 분석은 '" + from + "', 새 분석은 '" + to + "' 로 적었습니다";
+    }
+
+    /**
+     * 대상이 가리키는 곳 — 화면 번호, 프로그램 번호, 파일 순서로 본다. 프로젝트의 화면설계서·프로그램 목록에 적힌 것만 잇고 추측하지 않는다.
+     * SQL 구문(Mapper.구문)은 잇지 않는다 — 같은 매퍼 파일의 다른 구문을 같은 곳으로 보면 안 된다.
+     */
+    public static String placeOf(com.ripple.index.ArtifactIndex index, String target) {
+        String sc = screenOf(index, target);
+        if (sc != null) {
+            return "screen:" + sc;
+        }
+        if (target == null || target.isBlank()) {
+            return null;
+        }
+        if (index.programs.containsKey(target.strip())) {
+            return "program:" + target.strip();
+        }
+        String path = com.ripple.index.ArtifactIndex.normPath(target);
+        if (!path.contains("/") && !path.contains(".")) {
+            return null;
+        }
+        String pgm = index.programOf(path);
+        if (pgm == null && path.contains("/")) {
+            // 프로그램 목록은 소스 기준 경로, 대상은 그보다 앞이 더 붙은 경로(또는 그 반대)일 때 — 폴더 경계에서 끝이 같아야 한다
+            for (com.ripple.index.ArtifactIndex.Program p : index.programs.values()) {
+                String pp = com.ripple.index.ArtifactIndex.normPath(p.path());
+                if (pp.contains("/") && (path.endsWith("/" + pp) || pp.endsWith("/" + path))) {
+                    if (pgm != null && !pgm.equals(p.id())) {
+                        pgm = null;   // 둘 이상에 닿으면 잇지 않는다
+                        break;
+                    }
+                    pgm = p.id();
+                }
+            }
+        }
+        return pgm != null ? "program:" + pgm : "file:" + path;
+    }
+
     private static String screenOf(com.ripple.index.ArtifactIndex index, String target) {
         if (index.screens.containsKey(target)) {
             return target;

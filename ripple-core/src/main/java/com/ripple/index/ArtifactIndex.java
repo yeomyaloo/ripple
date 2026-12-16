@@ -33,6 +33,24 @@ public final class ArtifactIndex {
     public final Map<String, String> templateToScreen = new LinkedHashMap<>();
     public final Map<String, Program> programs = new LinkedHashMap<>();
     public final Map<String, String> pathToProgram = new LinkedHashMap<>();
+
+    /** 경로를 견줄 수 있게 — 역슬래시는 슬래시로, 앞의 ./ 와 / 는 뗀다. 내용을 추측해 바꾸지는 않는다. */
+    public static String normPath(String path) {
+        String p = path == null ? "" : path.strip().replace('\\', '/');
+        while (p.startsWith("./") || p.startsWith("/")) {
+            p = p.substring(p.startsWith("./") ? 2 : 1);
+        }
+        return p;
+    }
+
+    /** 소스 경로 → 프로그램 번호. 프로그램 목록에 역슬래시나 ./ 로 적혀 있어도 같은 파일이면 찾는다. 없으면 null. */
+    public String programOf(String path) {
+        if (path == null) {
+            return null;
+        }
+        String id = pathToProgram.get(path);
+        return id != null ? id : pathToProgram.get(normPath(path));
+    }
     public final Map<String, Set<String>> tables = new LinkedHashMap<>();
     public final Map<String, TestCase> testCases = new LinkedHashMap<>();
     public final Map<String, RtmRow> rtm = new LinkedHashMap<>();
@@ -79,6 +97,7 @@ public final class ArtifactIndex {
             Program p = new Program(c(r, 0), c(r, 1), c(r, 2), c(r, 3));
             programs.put(p.id(), p);
             pathToProgram.put(p.path(), p.id());
+            pathToProgram.putIfAbsent(normPath(p.path()), p.id());
         }
         for (List<String> r : rows(spec, "tables")) {
             tables.computeIfAbsent(c(r, 0), k -> new LinkedHashSet<>()).add(c(r, 2));

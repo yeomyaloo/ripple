@@ -186,7 +186,7 @@ final class ProjectDocs {
     /** 이 대상이 기준선 추적표에서 어느 요구사항에 달려 있는가 — 이 변경요청의 요구사항 안에서. 못 찾으면 빈 목록. */
     private static List<String> requirementsOf(Deliverables dv, JsonNode im, Set<String> crReqs) {
         String target = tx(im, "target");
-        String pgm = dv.index.pathToProgram.get(target);
+        String pgm = dv.index.programOf(target);
         List<String> out = new ArrayList<>();
         ArtifactIndex.Screen sc = dv.index.screens.get(target);
         if (sc != null && crReqs.contains(sc.requirementId())) {
@@ -284,7 +284,7 @@ final class ProjectDocs {
         int n = 1;
         for (JsonNode im : impacts(s)) {
             String target = tx(im, "target");
-            t.row(String.valueOf(n++), kind(im), dash(dv.index.pathToProgram.get(target)), target, im.path("newItem").asBoolean(false) ? "신규" : "수정",
+            t.row(String.valueOf(n++), kind(im), dash(dv.index.programOf(target)), target, im.path("newItem").asBoolean(false) ? "신규" : "수정",
                     tx(im, "change"), Doc.AFTER, Doc.AFTER, Doc.AFTER);
         }
         t.empty("변경 대상 없음");

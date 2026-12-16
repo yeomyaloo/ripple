@@ -33,13 +33,13 @@ public final class ArtifactMapper {
             if ("SCREEN".equals(kind)) {
                 screens.add(target);
             } else if ("SOURCE".equals(kind)) {
-                String pid = index.pathToProgram.get(target);
+                String pid = index.programOf(target);
                 if (pid != null) {
                     programs.add(pid);
                 }
             } else if ("SQL".equals(kind)) {
                 String mapperFile = "src/main/resources/mapper/" + target.substring(0, target.indexOf('.')) + ".xml";
-                String pid = index.pathToProgram.get(mapperFile);
+                String pid = index.programOf(mapperFile);
                 if (pid != null) {
                     programs.add(pid);
                 }

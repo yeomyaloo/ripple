@@ -99,7 +99,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.6
+### What's new — 0.3 to 0.6.7
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -107,6 +107,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.7 — linked update recognizes the same program.** When two analyses name the same place differently — a program ID in one, its file path in the other, or the same path with backslashes or `./` — `relink` treats them as one item instead of "removed + added", and carries the design over under the new name. Program IDs also attach when the program list writes paths with backslashes.
 - **0.6.6 — design and test runs from the dashboard.** Write the design ("how to change it") per impacted item in the session's deliverables tab, with the same reject-all checks as the CLI. In the test tab: create the Playwright kit, edit the script, install, and run it against a running app — results appear in the tab. Ripple only runs fixed commands; pass/fail comes from the script's own assertions.
 - **0.6.5 — UI test caught up.** The browser test now covers the screens added since 0.3 (deliverables, tests, baseline documents, project switcher, real AI runs): 58 scenarios, all passing, screenshots regenerated. It found and fixed a mobile overflow on the baseline screen.
 - **0.6.4 — chat flow, checked end to end.** A fresh AI given only the plugin's own guidance took one sentence from a user to a finished report over the real MCP protocol. The first run was rejected once on a field the instructions never named; after fixing the instructions and tools the second run finished with no rejection. `ripple_get_screen` now follows the form's POST to the controller, service implementation and JPA tables; code search reports when it was cut off.
@@ -297,6 +298,33 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.7 — 연계 갱신이 프로그램 번호와 파일 경로를 같은 대상으로 잇는다
+
+연계 갱신(`relink`)은 이전 분석과 새 분석의 '고칠 곳'을 대상 이름으로 견준다. 같은 곳을 다르게 적으면 "하나 빠지고 하나 생겼다"로 나왔고, 올려 둔 설계도 이어지지 않았다. 0.6.0 에서 화면(화면 번호 ↔ 템플릿 파일)만 고쳤고, 프로그램은 그대로였다.
+
+**이제 같은 대상으로 보는 것**
+
+| 이전 분석 | 새 분석 | 판단 기준 |
+|---|---|---|
+| 화면 번호 `SCR-001` | 그 화면의 템플릿 파일 | 화면 설계서 (0.6.0 부터) |
+| 프로그램 번호 `PGM-030` | 그 프로그램의 파일 경로 | 프로그램 목록 |
+| `.\src\main\…\Foo.java` | `src/main/…/Foo.java` | 역슬래시·앞의 `./` 만 다른 같은 경로 |
+| 앞이 더 붙은 경로 | 프로그램 목록에 적힌 소스 기준 경로 | 폴더 경계에서 끝이 같고, 닿는 프로그램이 하나일 때 |
+
+```
+달라진 것: 요청 같음 · 고칠 곳 추가 0 · 빠짐 0 · 내용 바뀜 0 · 이름만 달라진 같은 대상 2
+    같은 프로그램입니다 (PGM-030) — 이전 분석은 'PGM-030', 새 분석은 'src/main/java/com/example/shop/member/MemberGrade.java' 로 적었습니다
+    같은 프로그램입니다 (PGM-027) — 이전 분석은 '.\src\main\java\…\GradeService.java', 새 분석은 'src/main/java/…/GradeService.java' 로 적었습니다
+```
+
+- 이전 이름으로 올린 설계는 새 이름의 설계로 이어진다.
+- **추측해서 잇지 않는다.** 프로젝트의 화면 설계서·프로그램 목록에 적힌 것만 잇는다. 한 곳에 닿는 이름이 한쪽에 둘 이상이면 어느 것인지 모르므로 잇지 않는다. SQL 구문(`Mapper.구문`)은 잇지 않는다 — 같은 매퍼의 다른 구문을 같은 곳으로 보면 안 된다.
+- 함께 고친 것: 프로그램 목록의 경로가 역슬래시나 `./` 로 적혀 있어도 고칠 곳에 프로그램 번호가 붙는다(전에는 글자가 똑같아야 붙었다).
+
+확인한 것: 테스트 155건 통과(2건 추가), `verify` 통과, 같은 CR 을 두 번 분석한 자료에서 이전 분석의 대상 둘을 프로그램 번호·역슬래시 경로로 바꿔 `ripple relink` 를 돌려 위 출력이 나오는 것.
+
+확인하지 못한 것: 실제 AI 가 프로그램 번호를 대상 이름으로 적은 분석. 지금 검사 규칙으로는 이미 있는 소스 대상은 실제 파일 경로여야 통과하므로, 이 경우는 새로 만드는 대상(`newItem`)이나 예전 방식으로 만든 분석에서 생긴다.
 
 #### 0.6.6 — 화면에서 설계를 적고, 화면에서 시험을 돌린다
 
@@ -538,7 +566,7 @@ java -jar bin/ripple.jar deliverable <분석 번호> --type all --format xlsx --
 
 - **기준 산출물이 없을 때와 있을 때 결과가 다르다.** 같은 요청이 기준 산출물 없이는 `신규`(견줄 요구사항이 없음)로, 넣고 나서는 `변경`(기준 요구사항 원문 인용)으로 판정됐고, 요구사항·화면·프로그램·시험 번호가 `[확인 필요]`에서 실제 번호로 바뀌었다. 기준 산출물은 리플이 만들어 내지 않는다.
 - 초안으로 만든 CR 은 번호(`CR-901`)만으로 다시 시작할 수 있다.
-- 기준 산출물을 넣으면 같은 화면이 파일 경로에서 화면 번호로 이름만 바뀐다. 연계 갱신은 이것을 "이름만 달라진 같은 화면"으로 알아보고 빠짐·추가로 세지 않으며, 올린 설계도 새 이름으로 이어 싣는다.
+- 기준 산출물을 넣으면 같은 화면이 파일 경로에서 화면 번호로 이름만 바뀐다. 연계 갱신은 이것을 "이름만 달라진 같은 화면"으로 알아보고 빠짐·추가로 세지 않으며, 올린 설계도 새 이름으로 이어 싣는다. (0.6.7 부터 프로그램 번호 ↔ 파일 경로도 같다.)
 - 채팅(플러그인)으로 쓸 때는 1) 뒤에 그 폴더에서 Claude Code 를 열고 요청을 말하면 된다.
 
 #### 0.6.0 — 남은 산출물 10종, 엑셀 템플릿에 직접 채우기, 새 프로젝트 만들기

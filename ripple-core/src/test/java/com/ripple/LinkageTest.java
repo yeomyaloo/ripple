@@ -103,6 +103,62 @@ public class LinkageTest {
     }
 
     @Test
+    public void 같은_프로그램을_프로그램_번호와_파일_경로로_다르게_적어도_같은_대상으로_본다() throws Exception {
+        RippleEngine e = TestSupport.engine();
+        Session old = Replayer.replay(e, "CR-001", "test");
+        Session cur = Replayer.replay(e, "CR-001", "test");
+        // 화면 템플릿이 아닌 소스 대상 둘 — 프로그램 목록에 있는 것
+        java.util.List<ObjectNode[]> pairs = new java.util.ArrayList<>();
+        for (int i = 0; i < old.trace.path("impacts").size(); i++) {
+            ObjectNode was = (ObjectNode) old.trace.path("impacts").get(i);
+            if ("SOURCE".equals(was.path("kind").asText()) && e.index().programOf(was.path("target").asText()) != null) {
+                pairs.add(new ObjectNode[] {was, (ObjectNode) cur.trace.path("impacts").get(i)});
+            }
+        }
+        assertTrue("프로그램 목록에 있는 소스 대상이 둘 이상", pairs.size() >= 2);
+        String path1 = pairs.get(0)[0].path("target").asText();
+        String pgm1 = e.index().programOf(path1);
+        String path2 = pairs.get(1)[0].path("target").asText();
+        // ① 이전은 프로그램 번호로, 새 분석은 파일 경로로  ② 이전은 역슬래시·./ 로, 새 분석은 슬래시로
+        pairs.get(0)[0].put("target", pgm1);
+        pairs.get(1)[0].put("target", ".\\" + path2.replace('/', '\\'));
+        new DesignStore(e.workDir).importText(old, "{\"by\":\"김설계\",\"items\":[{\"target\":\"" + pgm1 + "\",\"toBe\":\"상수를 더한다\"}]}", e.spec, "2026-01-01 00:00:00");
+
+        ObjectNode plan = Linkage.plan(e, cur, old);
+        JsonNode ch = plan.path("changes");
+        assertEquals(ch.toString(), 2, ch.path("renamed").size());
+        String notes = ch.path("renamed").toString();
+        assertTrue(notes, notes.contains("같은 프로그램입니다 (" + pgm1 + ")"));
+        assertTrue(notes, notes.contains("'" + pgm1 + "', 새 분석은 '" + path1 + "'"));
+        assertTrue(Json.strings(ch, "added").toString(), Json.strings(ch, "added").isEmpty());
+        assertTrue(Json.strings(ch, "removed").toString(), Json.strings(ch, "removed").isEmpty());
+        // 프로그램 번호로 올린 설계가 새 이름(파일 경로)의 설계로 잡힌다 — '새로 생긴 대상'이 아니고 이어받을 설계다
+        boolean found = false;
+        for (JsonNode it : scope(plan, "design").path("items")) {
+            if (it.path("name").asText().equals(path1)) {
+                found = true;
+                assertFalse(it.toString(), it.path("note").asText().contains("새로 생긴"));
+                assertEquals(it.toString(), "carry", it.path("state").asText());
+            }
+        }
+        assertTrue(scope(plan, "design").toString(), found);
+    }
+
+    @Test
+    public void 같은_매퍼의_다른_구문이나_닿는_곳이_여럿인_이름은_잇지_않는다() {
+        RippleEngine e = TestSupport.engine();
+        var index = e.index();
+        // SQL 구문은 프로그램으로 잇지 않는다 — 구문 하나가 빠지고 다른 하나가 생긴 것을 같은 곳으로 보면 안 된다
+        assertEquals(null, Linkage.placeOf(index, "MemberMapper"));
+        assertTrue(Linkage.samePlace(e, Set.of("OrderMapper.selectOld"), Set.of("OrderMapper.selectNew")).isEmpty());
+        // 프로그램 목록에 없는 파일은 파일로만 견준다 (역슬래시·./ 차이는 같은 파일)
+        assertEquals("file:docs/없는/파일.md", Linkage.placeOf(index, ".\\docs\\없는\\파일.md"));
+        // 같은 프로그램에 닿는 새 대상이 둘이면 어느 쪽인지 모르므로 잇지 않는다
+        var p = index.programs.values().iterator().next();
+        assertTrue(Linkage.samePlace(e, Set.of(p.id()), Set.of(p.path(), "./" + p.path())).isEmpty());
+    }
+
+    @Test
     public void 같은_화면을_파일_경로와_화면_번호로_다르게_적어도_같은_대상으로_본다() throws Exception {
         RippleEngine e = TestSupport.engine();
         Session old = Replayer.replay(e, "CR-001", "test");
