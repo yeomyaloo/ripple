@@ -49,7 +49,7 @@ java -Dfile.encoding=UTF-8 -jar <리플 jar> <명령> … --root <프로젝트 �
 ## A. 분석만으로 나오는 산출물
 
 ```bash
-ripple deliverable <분석 번호> --type requirements --format docx   # xlsx · md · all 도 된다
+ripple deliverable <분석 번호> --type requirements --format docx   # xlsx · hwpx(한글) · pdf · md · all 도 된다 — 한글은 글과 표만, PDF 는 이 PC 의 Edge·Chrome 필요
 ```
 
 사용자가 양식(워드 docx · 엑셀 xlsx)을 줬으면 — 워드 양식은 워드로, 엑셀 양식은 엑셀로 뽑을 때 그 파일에 채워진다:

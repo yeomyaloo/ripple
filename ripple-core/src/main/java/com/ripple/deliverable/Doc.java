@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 산출물 한 건 — 파일 형식과 무관한 내용. 엑셀·워드·마크다운이 같은 Doc 을 그린다.
+ * 산출물 한 건 — 파일 형식과 무관한 내용. 엑셀·워드·한글·PDF·마크다운이 같은 Doc 을 그린다.
  * 분석 결과에 없는 칸은 지어내지 않고 {@link #TBD} 로 남기고, 작업 뒤에야 생기는 칸은 {@link #AFTER} 로 남긴다.
  */
 public final class Doc {

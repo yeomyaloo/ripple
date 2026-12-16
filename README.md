@@ -99,7 +99,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.8
+### What's new — 0.3 to 0.6.9
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -107,6 +107,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.9 — Hangul (.hwpx) and PDF export.** Deliverable drafts now download as `.hwpx` (written directly as OWPML, no libraries; text and tables only) and PDF (landscape A4, printed through the local Edge/Chrome like the client report). Not verified: opening the `.hwpx` in Hancom Office — it was not installed on the build machine.
 - **0.6.8 — rates and effort units from the dashboard.** A new "단가·공수 기준" page edits the contract rate reference, per-item effort ranges, artifact/regression units, management buffer and role split. Any invalid value rejects the whole save with reasons; a save keeps the previous files, bumps the spec hash and applies to new analyses only.
 - **0.6.7 — linked update recognizes the same program.** When two analyses name the same place differently — a program ID in one, its file path in the other, or the same path with backslashes or `./` — `relink` treats them as one item instead of "removed + added", and carries the design over under the new name. Program IDs also attach when the program list writes paths with backslashes.
 - **0.6.6 — design and test runs from the dashboard.** Write the design ("how to change it") per impacted item in the session's deliverables tab, with the same reject-all checks as the CLI. In the test tab: create the Playwright kit, edit the script, install, and run it against a running app — results appear in the tab. Ripple only runs fixed commands; pass/fail comes from the script's own assertions.
@@ -301,6 +302,24 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.9 — 산출물을 한글(.hwpx)과 PDF 로도 내려받는다
+
+산출물 초안은 엑셀·워드·마크다운으로만 나왔다. 이제 **한글(.hwpx)** 과 **PDF** 가 더해져 다섯 형식이다. 화면의 산출물 탭에 [한글] [PDF] 단추가 생겼고, 명령은 `--format hwpx`, `--format pdf` (`all` 에도 들어간다).
+
+| 형식 | 모양 | 만드는 방법 |
+|---|---|---|
+| 한글 `.hwpx` | 세로 A4 — 제목·표지 표·구역 제목·문단·표 | 리플이 직접 쓴다 (한글 표준 개방형 문서, 외부 라이브러리 없음) |
+| PDF | 가로 A4 — 워드와 같은 내용, 화면 캡처 포함, 표 머리 쪽마다 반복 | 이 PC 의 Edge·Chrome 으로 인쇄한다 (고객 보고서 PDF 와 같은 방식) |
+
+- **PDF 는 브라우저가 있어야 한다.** Edge·Chrome 을 못 찾으면 사유와 함께 만들지 않는다 (`--format all` 에서는 PDF 만 건너뛴다). 다른 위치의 브라우저는 환경변수 `RIPPLE_BROWSER` 로 알려 준다. 글꼴은 그 PC 의 것(윈도우는 맑은 고딕)이 파일 안에 들어간다.
+- **한글 파일에는 그림을 넣지 않는다.** 화면 캡처가 있는 문서는 설명과 파일 이름만 적는다. 캡처가 들어가야 하면 워드나 PDF 로 받는다.
+- **옛 한글 형식(`.hwp`)은 만들지 않는다.** `.hwpx` 는 한글 2014 이후 버전에서 열고, 거기서 `.hwp` 로 저장할 수 있다.
+- **회사 양식에 채우는 것은 여전히 워드·엑셀만이다.** 한글·PDF 는 등록한 양식이 있어도 리플 기본 모양으로 나온다.
+
+확인한 것: 테스트 161건 통과(4건 추가), `verify` 통과, 화면 테스트 65/65(한글·PDF 내려받기 2건 추가). 한글 파일은 꾸러미 구조(mimetype 이 맨 앞·압축 없음, 필요한 XML 7개), 표의 칸 주소와 폭 합, 본문이 쓰는 모양 번호가 모두 정의되어 있는지를 검사했고, 리플의 한글 읽기로 다시 읽어 산출물 14종의 제목·구역·표 내용이 그대로 나오는 것을 봤다. PDF 는 실제 분석으로 분석설계서 9쪽·요구사항 정의서 3쪽을 만들어 가로 A4·한글 글꼴 포함을 확인했고, 다시 읽어 글자가 그대로 뽑히는 것을 봤다. 만드는 중에 표 안 코드의 줄바꿈이 사라지는 문제를 찾아 고쳤다.
+
+**확인하지 못한 것: 한글 프로그램에서 실제로 열리는지.** 이 PC 에는 한글이 없어서 열어 보지 못했다. 구조는 규격대로 썼지만 한글이 까다롭게 보는 부분이 있을 수 있다 — 고객에게 내기 전에 한글에서 한 번 열어 확인해야 한다. 안 열리면 워드(.docx)를 한글에서 열어 저장하는 길이 있다. PDF 는 맥·리눅스에서 만들어 보지 않았다.
 
 #### 0.6.8 — 화면에서 단가와 공수 기준을 고친다
 
@@ -714,7 +733,7 @@ java -jar bin/ripple.jar init <프로젝트 폴더> --name "프로젝트 이름"
 | **테스트 결과서** | 테스트 시나리오 전부 | **시험 결과와 화면 캡처** — 모르는 시험 번호, 그림이 아닌 파일은 거부. 양식이 캡처를 요구하면 캡처 없는 통과도 거부 |
 
 ```bash
-# 산출물 초안 — 엑셀·워드·마크다운 (대시보드 분석 상세의 '산출물' 탭에서도 내려받는다)
+# 산출물 초안 — 엑셀·워드·한글(.hwpx)·PDF·마크다운 (대시보드 분석 상세의 '산출물' 탭에서도 내려받는다)
 java -jar ripple-core/target/ripple.jar deliverable <분석 번호> --format all --out 폴더
 
 # 분석설계서의 설계 칸 채우기 — 설계를 써서 올리면 검사 후 싣는다

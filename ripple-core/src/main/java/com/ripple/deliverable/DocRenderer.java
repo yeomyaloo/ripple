@@ -16,7 +16,7 @@ import java.util.zip.ZipOutputStream;
  * 세 형식 모두 같은 Doc 을 그리므로 내용은 같고 모양만 다르다.
  */
 public final class DocRenderer {
-    public static final List<String> FORMATS = List.of("xlsx", "docx", "md");
+    public static final List<String> FORMATS = List.of("xlsx", "docx", "hwpx", "pdf", "md");
 
     private DocRenderer() {
     }
@@ -26,6 +26,8 @@ public final class DocRenderer {
             case "xlsx" -> xlsx(d);
             case "docx" -> docx(d);
             case "md" -> markdown(d).getBytes(StandardCharsets.UTF_8);
+            case "hwpx" -> HwpxWriter.write(d);
+            case "pdf" -> pdf(d);
             default -> throw new IllegalArgumentException("지원하지 않는 형식: " + format + " (가능: " + String.join(", ", FORMATS) + ")");
         };
     }
@@ -34,8 +36,92 @@ public final class DocRenderer {
         return switch (format) {
             case "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             case "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            case "hwpx" -> "application/hwp+zip";
+            case "pdf" -> "application/pdf";
             default -> "text/markdown; charset=utf-8";
         };
+    }
+
+    // ---------------------------------------------------------------- PDF (이 PC 의 Edge·Chrome 으로 인쇄)
+
+    /** 가로 A4 PDF — 같은 내용을 HTML 로 그려 이 PC 의 브라우저(Edge·Chrome)로 인쇄한다. 브라우저가 없으면 사유와 함께 거부한다. */
+    public static byte[] pdf(Doc d) {
+        try {
+            byte[] b = com.ripple.web.PdfRenderer.renderHtml(html(d));
+            if (b == null) {
+                throw new IllegalStateException("PDF 를 만들 브라우저(Edge·Chrome)를 찾지 못했습니다 — 워드(.docx)로 받아 'PDF 로 저장' 하거나, "
+                        + "환경변수 RIPPLE_BROWSER 에 브라우저 실행 파일 경로를 적으세요");
+            }
+            return b;
+        } catch (IOException e) {
+            throw new IllegalStateException("PDF 를 만들지 못했습니다 — " + e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("PDF 만들기가 중단되었습니다");
+        }
+    }
+
+    /** 인쇄용 HTML — 그림은 파일 안에 넣는다 (바깥 파일·주소를 부르지 않는다). */
+    public static String html(Doc d) {
+        StringBuilder b = new StringBuilder("<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"utf-8\"><title>").append(hesc(d.heading())).append("</title><style>")
+                .append("@page{size:A4 landscape;margin:14mm 12mm}")
+                .append("body{font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','Noto Sans CJK KR','NanumGothic',sans-serif;font-size:10pt;line-height:1.5;color:#000;margin:0}")
+                .append("h1{font-size:17pt;margin:0 0 10pt}h2{font-size:12.5pt;margin:16pt 0 6pt;break-after:avoid}")
+                .append("p{margin:0 0 5pt;white-space:pre-wrap}p.cap{font-weight:700;margin-top:8pt;break-after:avoid}")
+                .append("table{border-collapse:collapse;width:100%;margin:0 0 10pt;font-size:9pt}")
+                .append("th,td{border:.6pt solid #444;padding:3pt 5pt;vertical-align:top;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}")
+                .append("th{background:#e7e9ee;text-align:center}thead{display:table-header-group}tr{break-inside:avoid}")
+                .append("table.kv th:first-child,table.kv td:first-child{width:24%}")
+                .append("table.meta{width:60%}table.meta td:first-child{width:28%;background:#f3f4f7;font-weight:700}")
+                .append("figure{margin:6pt 0 10pt;break-inside:avoid}figure img{max-width:100%;max-height:150mm;border:.6pt solid #888}figcaption{font-size:9pt}")
+                .append("</style></head><body><h1>").append(hesc(d.heading())).append("</h1>");
+        if (!d.meta.isEmpty()) {
+            b.append("<table class=\"meta\"><tbody>");
+            for (String[] m : d.meta) {
+                b.append("<tr><td>").append(hesc(m[0])).append("</td><td>").append(hesc(m[1])).append("</td></tr>");
+            }
+            b.append("</tbody></table>");
+        }
+        for (Doc.Section s : d.sections) {
+            b.append("<h2>").append(hesc(s.title)).append("</h2>");
+            for (String p : s.paragraphs) {
+                b.append("<p>").append(hesc(p)).append("</p>");
+            }
+            for (Doc.Table t : s.tables) {
+                if (t.caption != null && !t.caption.isBlank()) {
+                    b.append("<p class=\"cap\">").append(hesc(t.caption)).append("</p>");
+                }
+                if (t.rows.isEmpty()) {
+                    b.append("<p>").append(hesc(t.emptyNote)).append("</p>");
+                    continue;
+                }
+                b.append(t.headers.size() == 2 ? "<table class=\"kv\"><thead><tr>" : "<table><thead><tr>");
+                t.headers.forEach(h -> b.append("<th>").append(hesc(h)).append("</th>"));
+                b.append("</tr></thead><tbody>");
+                for (List<String> r : t.rows) {
+                    b.append("<tr>");
+                    r.forEach(c -> b.append("<td>").append(hesc(c)).append("</td>"));
+                    b.append("</tr>");
+                }
+                b.append("</tbody></table>");
+            }
+            for (Doc.Image im : s.images) {
+                String mime = im.fileName().toLowerCase().endsWith(".jpg") || im.fileName().toLowerCase().endsWith(".jpeg") ? "image/jpeg" : "image/png";
+                b.append("<figure><img alt=\"\" src=\"data:").append(mime).append(";base64,").append(java.util.Base64.getEncoder().encodeToString(im.bytes()))
+                        .append("\"><figcaption>").append(hesc(im.caption())).append("</figcaption></figure>");
+            }
+        }
+        return b.append("</body></html>").toString();
+    }
+
+    private static String hesc(String s) {
+        // esc 는 줄바꿈을 버린다(워드는 줄을 따로 나눠 쓴다) — 여기서는 줄바꿈을 살려야 코드·여러 줄 칸이 그대로 보인다
+        StringBuilder b = new StringBuilder();
+        String[] lines = (s == null ? "" : s).replace("\r", "").split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            b.append(i == 0 ? "" : "\n").append(esc(lines[i]).replace("\"", "&quot;"));
+        }
+        return b.toString();
     }
 
     // ---------------------------------------------------------------- 마크다운

@@ -101,8 +101,11 @@ public class DesignTest {
             }
             i++;
         }
-        // 세 형식 모두 만들어진다
+        // 모든 형식이 만들어진다 (PDF 는 브라우저가 필요해 ExportFormatsTest 에서 따로 본다)
         for (String f : DocRenderer.FORMATS) {
+            if ("pdf".equals(f)) {
+                continue;
+            }
             assertTrue(DocRenderer.render(d, f).length > 0);
         }
     }

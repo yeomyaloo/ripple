@@ -302,7 +302,7 @@ function TabExport({ id, tab }: { id: string; tab: Tab }) {
   );
 }
 
-const FORMAT_LABEL: Record<string, string> = { xlsx: '엑셀', docx: '워드', md: '마크다운' };
+const FORMAT_LABEL: Record<string, string> = { xlsx: '엑셀', docx: '워드', hwpx: '한글', pdf: 'PDF', md: '마크다운' };
 
 const STATE_LABEL: Record<CatalogItem['state'], string> = { ready: '내려받기', input: '더 필요', view: '화면에 있음', none: '아직 못 만듦', human: '사람이 작성' };
 const STATE_CLASS: Record<CatalogItem['state'], string> = { ready: 'ev-L3', input: 'ev-L2', view: '', none: 'ev-L1', human: '' };

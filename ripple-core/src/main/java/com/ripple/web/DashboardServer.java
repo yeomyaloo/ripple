@@ -741,7 +741,7 @@ public final class DashboardServer {
         return o;
     }
 
-    /** 산출물 초안 한 건을 파일로 (엑셀·워드·마크다운). */
+    /** 산출물 초안 한 건을 파일로 (엑셀·워드·한글·PDF·마크다운). */
     private void exportDeliverable(HttpExchange ex, String id, String type, String format) throws IOException {
         Session s = engine.get(id);
         com.ripple.deliverable.Doc d = new com.ripple.deliverable.Deliverables(engine.spec, engine.index(),

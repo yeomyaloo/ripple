@@ -61,6 +61,22 @@ public final class PdfRenderer {
         return c.stream().filter(Files::isRegularFile).findFirst().orElse(null);
     }
 
+    /** HTML 글을 PDF 로 (쪽 크기·방향은 HTML 의 @page 를 따른다). 브라우저가 없으면 null. */
+    public static byte[] renderHtml(String html) throws IOException, InterruptedException {
+        if (findBrowser() == null) {
+            return null;
+        }
+        Path dir = Files.createTempDirectory("ripple-doc");
+        Path file = dir.resolve("doc.html");
+        try {
+            Files.writeString(file, html, java.nio.charset.StandardCharsets.UTF_8);
+            return render(file.toUri().toString());
+        } finally {
+            Files.deleteIfExists(file);
+            Files.deleteIfExists(dir);
+        }
+    }
+
     /** url 을 A4 PDF 로. 브라우저가 없으면 null. */
     public static byte[] render(String url) throws IOException, InterruptedException {
         Path browser = findBrowser();

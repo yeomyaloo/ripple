@@ -561,6 +561,34 @@ class Run:
             return f"{name} ({size:,}바이트)"
         self.check("UI-22b", "산출물", "산출물 내려받기 (워드)", catalog_download)
 
+        def catalog_hwpx():
+            import zipfile
+            btn = page.get_by_test_id("catalog").locator("button.btn.xs", has_text="한글").first
+            with page.expect_download(timeout=20000) as dl:
+                btn.click()
+            name = dl.value.suggested_filename
+            assert name.endswith(".hwpx"), name
+            with zipfile.ZipFile(dl.value.path()) as z:
+                names = z.namelist()
+                assert names[0] == "mimetype" and z.read("mimetype") == b"application/hwp+zip", names[:2]
+                body = z.read("Contents/section0.xml").decode("utf-8")
+            assert "<hp:tbl" in body and "CR-" in body, body[:200]
+            return f"{name} — 꾸러미 {len(names)}개 파일, 표 {body.count('<hp:tbl')}개 (한글 프로그램으로 여는 것은 이 시험이 보지 못함)"
+        self.check("UI-22f", "산출물", "산출물 내려받기 (한글 .hwpx)", catalog_hwpx)
+
+        def catalog_pdf():
+            btn = page.get_by_test_id("catalog").locator("button.btn.xs", has_text="PDF").first
+            with page.expect_download(timeout=120000) as dl:
+                btn.click()
+            name = dl.value.suggested_filename
+            data = Path(dl.value.path()).read_bytes()
+            assert name.endswith(".pdf") and data[:4] == b"%PDF", name
+            import re
+            pages = len(re.findall(rb"/Type\s*/Page[^s]", data))
+            assert pages >= 1 and b"842" in data or b"841.9" in data, "가로 A4 가 아님"
+            return f"{name} — {pages}쪽, {len(data):,}바이트 (가로 A4)"
+        self.check("UI-22g", "산출물", "산출물 내려받기 (PDF)", catalog_pdf)
+
         def design():
             card = page.get_by_test_id("design")
             card.scroll_into_view_if_needed()

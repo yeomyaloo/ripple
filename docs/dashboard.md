@@ -53,6 +53,6 @@ pip install playwright && python -m playwright install chromium   # 처음 한 �
 python ripple-web/ui-test/run_ui_test.py                          # Windows: scripts\ui-test.bat
 ```
 
-- 임시 작업 폴더에 정답셋 20건을 재생해 데이터를 만들고 → `with_server.py` 로 대시보드를 띄운 뒤 → `ui_checks.py` 가 63개 시나리오를 실행 (요청함·CR 목록·분석 상세 7개 탭·고객 보고서·인프라·새 변경 요청·기준 산출물·지식 문서·프로젝트·실제 AI 분석·모바일)
+- 임시 작업 폴더에 정답셋 20건을 재생해 데이터를 만들고 → `with_server.py` 로 대시보드를 띄운 뒤 → `ui_checks.py` 가 65개 시나리오를 실행 (요청함·CR 목록·분석 상세 7개 탭·고객 보고서·인프라·새 변경 요청·기준 산출물·지식 문서·프로젝트·실제 AI 분석·모바일)
 - 결과: [`docs/ui-test/ui-test-report.md`](ui-test/ui-test-report.md) · 스크린샷 [`docs/screenshots/`](screenshots/)
 - 화면 테스트가 실제로 잡은 결함: 모바일에서 '하네스 지침' 화면 가로 넘침(인라인 grid 폭이 모바일 1열 규칙을 덮음) → 수정 후 24/24 통과

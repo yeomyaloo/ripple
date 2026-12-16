@@ -23,7 +23,7 @@ import java.util.List;
 
 /** Ripple CLI 진입점. */
 public final class Main {
-    public static final String VERSION = "0.6.8";
+    public static final String VERSION = "0.6.9";
 
     private Main() {
     }
@@ -598,7 +598,7 @@ public final class Main {
         boolean layout = args.remove("--layout");
         if (args.isEmpty()) {
             throw new IllegalArgumentException("사용법: ripple deliverable <분석 번호> [--type requirements|cutover|test|all] "
-                    + "[--format xlsx|docx|md|all] [--out 폴더] [--layout]");
+                    + "[--format xlsx|docx|hwpx|pdf|md|all] [--out 폴더] [--layout]");
         }
         Session s = engine.get(args.get(0));
         com.ripple.deliverable.Deliverables dv = new com.ripple.deliverable.Deliverables(engine.spec, engine.index(),
@@ -633,7 +633,13 @@ public final class Main {
                         System.out.println("  등록한 엑셀 양식 '" + xl.getFileName() + "' 에 채움 — 표 " + xr.report().tables.size() + "개 · 항목 칸 "
                                 + xr.report().labels.size() + "개 · 손대지 않은 표 " + xr.report().untouched.size() + "개");
                     } else {
-                        b = com.ripple.deliverable.DocRenderer.render(d, f);
+                        try {
+                            b = com.ripple.deliverable.DocRenderer.render(d, f);
+                        } catch (IllegalStateException e) {
+                            // PDF 는 이 PC 의 브라우저가 있어야 한다 — 없으면 그 형식만 건너뛰고 사유를 알린다
+                            System.out.println("  건너뜀 " + p.getFileName() + " — " + e.getMessage());
+                            continue;
+                        }
                     }
                 }
                 Files.write(p, b);
@@ -707,7 +713,7 @@ public final class Main {
                   fill <분석 번호> <양식.docx> --type cutover  회사 워드 양식에 직접 채우기 (표지·결재란·모양 그대로)
                   fill <분석 번호> <양식.docx> --run <시험 기록 폴더>  테스트케이스 블록 양식에 시험 결과·STEP·캡처 채우기
                   layout-from <양식 파일> --type cutover  회사 양식(워드·엑셀·한글·PDF)에서 양식 설정 초안 만들기
-                  deliverable <분석 번호>  산출물 초안 14종(요구사항 정의서·분석설계서·테스트 시나리오·전환계획서·추적표·보고서 등) [--type all] [--format xlsx|docx|md|all] [--out 폴더]
+                  deliverable <분석 번호>  산출물 초안 14종(요구사항 정의서·분석설계서·테스트 시나리오·전환계획서·추적표·보고서 등) [--type all] [--format xlsx|docx|hwpx|pdf|md|all] [--out 폴더]
                   export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성
                   baseline [add <종류> <파일.xlsx>]  기준 산출물 6종 상태 보기 · 올리기 (열 이름으로 맞춰 읽는다)
                 init <폴더> --name <이름> --source <소스 폴더>   새 프로젝트 만들기 (설정을 놓고 소스 위치를 찾아 적는다)
