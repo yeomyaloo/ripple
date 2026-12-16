@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  api, type CatalogItem, type LinkResult, KIND_KEY, KIND_LABEL, SCHEDULE_LABEL, SCOPE_LABEL, dateRange, md, type DocContext, type Impact, type InfraInfo, type KnowledgeRef, type Level, type Precedents,
+  api, type CatalogItem, type DesignItem, type LinkResult, type TestRun, KIND_KEY, KIND_LABEL, SCHEDULE_LABEL, SCOPE_LABEL, dateRange, md, type DocContext, type Impact, type InfraInfo, type KnowledgeRef, type Level, type Precedents,
   type Schedule, type Scope, type Session, type Tradeoff,
 } from '../api';
 import { ErrorNote, LevelBadge, Loading, Markdown, ScopeBadge, fmtMd, short, useAsync, usePoll } from '../components/ui';
@@ -335,6 +335,7 @@ function CatalogTab({ id, go }: { id: string; go: (t: Tab) => void }) {
   return (
     <>
     <LinkCard id={id} />
+    <DesignCard id={id} />
     <div className="card" data-testid="catalog">
       <h2>산출물</h2>
       <p className="sub">
@@ -457,11 +458,192 @@ function LinkCard({ id }: { id: string }) {
   );
 }
 
+/** 설계 내용 — 분석설계서의 '바꿀 내용'. 분석이 찾은 변경 대상마다 사람이 적는다. 하나라도 검사에 걸리면 전부 받지 않는다. */
+function DesignCard({ id }: { id: string }) {
+  const { data, reload } = useAsync(() => api.design(id), [id]);
+  const [view, setView] = useState<{ items: DesignItem[]; total: number; done: number } | null>(null);
+  const [open, setOpen] = useState(false);
+  const [by, setBy] = useState('');
+  const [edit, setEdit] = useState<Record<string, { asIs: string; toBe: string; refs: string }>>({});
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [okMsg, setOkMsg] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const v = view ?? data;
+  if (!v || v.total === 0) return null;
+  const val = (it: DesignItem) => edit[it.target] ?? { asIs: it.design?.asIs ?? '', toBe: it.design?.toBe ?? '', refs: (it.design?.refs ?? []).join('\n') };
+  const set = (it: DesignItem, k: 'asIs' | 'toBe' | 'refs', x: string) => setEdit({ ...edit, [it.target]: { ...val(it), [k]: x } });
+  const changed = v.items.filter((it) => edit[it.target] !== undefined);
+  const send = async (body: string) => {
+    setBusy(true);
+    setErrors([]);
+    setOkMsg(null);
+    try {
+      const r = await api.designAdd(id, body);
+      setView(r.view);
+      if (r.ok) {
+        setEdit({});
+        setOkMsg(`설계 ${r.accepted}건을 받았습니다 — 분석설계서를 다시 받으면 들어가 있습니다`);
+        reload();
+      } else {
+        setErrors(r.errors);
+      }
+    } catch (e) {
+      setErrors([(e as Error).message]);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = () => send(JSON.stringify({
+    by,
+    items: changed.map((it) => ({ target: it.target, asIs: val(it).asIs, toBe: val(it).toBe, refs: val(it).refs.split('\n').map((x) => x.trim()).filter(Boolean) })),
+  }));
+  const upload = async (f?: File) => { if (f) await send(await f.text()); };
+  return (
+    <div className="card" style={{ marginBottom: 16 }} data-testid="design">
+      <h2>설계 내용 <span className={v.done === v.total ? 'ok' : 'muted'} style={{ fontSize: 14, fontWeight: 500 }} data-testid="design-count">{v.done} / {v.total}곳 작성</span></h2>
+      <p className="sub">
+        분석은 "어디를 고칠지"까지 찾습니다. "어떻게 고칠지"는 사람이 정해 여기에 적습니다 — 분석설계서의 '바꿀 내용' 칸에 들어갑니다.
+        적지 않은 곳은 [확인 필요]로 남습니다. 분석이 찾지 않은 곳은 적을 수 없고, 근거(경로:줄)는 실제로 있는 줄이어야 합니다.
+      </p>
+      <div className="row">
+        <button className="btn sm" onClick={() => setOpen(!open)} aria-expanded={open} data-testid="design-open">{open ? '닫기' : '설계 적기'}</button>
+        <button className="btn sm" onClick={() => file.current?.click()} disabled={busy}>설계 파일(.json) 올리기</button>
+        <input ref={file} type="file" accept=".json" hidden data-testid="design-file" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
+      </div>
+      {okMsg && <div className="note okn" style={{ marginTop: 10 }} data-testid="design-ok">{okMsg}</div>}
+      {!!errors.length && (
+        <div className="note err" style={{ marginTop: 10 }} data-testid="design-errors">
+          받지 않았습니다 — 하나라도 걸리면 전부 받지 않습니다. 아래를 고쳐 다시 저장하세요
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{errors.map((x) => <li key={x}>{x}</li>)}</ul>
+        </div>
+      )}
+      {open && (
+        <div className="design-form">
+          {v.items.map((it, i) => (
+            <div key={it.target} className={`design-item${it.design ? ' has' : ''}`} data-testid={`design-item-${i}`}>
+              <div className="design-head">
+                <span className="badge">{KIND_LABEL[it.kind as keyof typeof KIND_LABEL] ?? it.kind}</span>
+                <b className="mono small">{it.target}</b>
+                {it.design ? <span className="ok small">작성됨 · {it.design.by || '작성자 없음'} · {it.design.at}</span> : <span className="muted small">아직 없음</span>}
+              </div>
+              <p className="small muted" style={{ margin: '4px 0 8px' }}>분석: {it.change}{it.evidence ? ` (${it.evidence})` : ''}</p>
+              <label>지금 동작<textarea rows={2} value={val(it).asIs} onChange={(e) => set(it, 'asIs', e.target.value)} placeholder="지금은 어떻게 동작하는지 (비워도 됩니다)" /></label>
+              <label>바꿀 내용<textarea rows={3} value={val(it).toBe} onChange={(e) => set(it, 'toBe', e.target.value)} placeholder="어떻게 고칠지 — 꼭 적어야 합니다" data-testid={`design-tobe-${i}`} /></label>
+              <label>근거 (한 줄에 하나, 경로:줄)<textarea rows={1} value={val(it).refs} onChange={(e) => set(it, 'refs', e.target.value)} placeholder={it.evidence || 'src/main/java/…/Foo.java:22'} data-testid={`design-refs-${i}`} /></label>
+            </div>
+          ))}
+          <div className="row" style={{ marginTop: 10 }}>
+            <input className="input" value={by} onChange={(e) => setBy(e.target.value)} placeholder="작성자" aria-label="작성자" style={{ maxWidth: 160 }} data-testid="design-by" />
+            <button className="btn primary" disabled={busy || changed.length === 0} onClick={save} data-testid="design-save">
+              {busy ? <span className="spin" /> : null}고친 {changed.length}곳 저장
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const RUN_STATE: Record<string, string> = { IDLE: '', RUNNING: '돌리는 중', DONE: '끝남', FAILED: '끝남 (실패 있음)' };
+
+/** 시험 돌리기 — 도구 만들기 → 테스트케이스 적기 → 준비 → 실행. 리플은 정해진 명령만 돌리고, 성공·실패는 스크립트의 확인(expect)이 정한다. */
+function TestRunCard({ id, onDone }: { id: string; onDone: () => void }) {
+  const [st, setSt] = useState<TestRun | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [baseUrl, setBaseUrl] = useState('http://localhost:8080');
+  const [tester, setTester] = useState('');
+  const [spec, setSpec] = useState<string | null>(null);
+  const [showSpec, setShowSpec] = useState(false);
+  const was = useRef('');
+  const load = useCallback(() => {
+    api.testRun(id).then((r) => {
+      setSt(r);
+      if (was.current === 'RUNNING' && r.state !== 'RUNNING') onDone();
+      was.current = r.state;
+    }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  useEffect(() => { load(); }, [load]);
+  usePoll(load, 1500, st?.state === 'RUNNING');
+  if (!st) return null;
+  const act = async (fn: () => Promise<TestRun>) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await fn();
+      setSt(r);
+      was.current = r.state;
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const running = st.state === 'RUNNING';
+  const text = spec ?? st.spec;
+  return (
+    <div className="card" style={{ marginTop: 16 }} data-testid="test-run">
+      <h2>시험 돌리기</h2>
+      <p className="sub">
+        여기서 누르면 이 PC에서 Playwright 가 떠 있는 앱을 실제로 열어 시험합니다. 무엇을 누르고 무엇을 확인할지는 스크립트에 사람이나 AI가 적어야 하고,
+        성공·실패는 그 스크립트의 확인(expect)이 정합니다. 리플은 정해진 명령만 돌립니다. 캡처에 글자가 그대로 찍히니 시험 환경의 가짜 데이터로만 돌리세요.
+      </p>
+      <ol className="run-steps">
+        <li className={st.kitReady ? 'done' : ''}>
+          <b>시험 도구</b> {st.kitReady ? <span className="ok small">있음</span> : <span className="muted small">아직 없음</span>}
+          <button className="btn xs" disabled={busy || running} onClick={() => act(() => api.testKit(id, baseUrl))} data-testid="test-kit">{st.kitReady ? '도구 다시 맞추기' : '시험 도구 만들기'}</button>
+          <span className="muted small">이미 적어 둔 스크립트는 그대로 둡니다</span>
+        </li>
+        <li className={st.tests > 0 ? 'done' : ''}>
+          <b>테스트케이스</b> <span className={st.tests > 0 ? 'ok small' : 'muted small'} data-testid="test-count">{st.tests}건</span>
+          <button className="btn xs" disabled={!st.kitReady} onClick={() => setShowSpec(!showSpec)} aria-expanded={showSpec} data-testid="test-spec-open">{showSpec ? '스크립트 닫기' : '스크립트 보기·고치기'}</button>
+          {st.kitReady && st.tests === 0 && <span className="muted small">뼈대만 있습니다 — 아래 '시험 시키기' 문구로 AI에게 맡기거나 직접 적으세요</span>}
+        </li>
+        <li className={st.prepared ? 'done' : ''}>
+          <b>준비</b> {st.prepared ? <span className="ok small">Playwright 깔려 있음</span> : <span className="muted small">Playwright 가 아직 없음</span>}
+          <button className="btn xs" disabled={busy || running || !st.kitReady} onClick={() => act(() => api.testStart(id, 'prepare', '', ''))} data-testid="test-prepare">{st.prepared ? '다시 준비' : '준비 (인터넷에서 내려받음)'}</button>
+          <span className="muted small">Node.js 가 있어야 합니다. 처음 한 번, 몇 분 걸립니다</span>
+        </li>
+        <li>
+          <b>실행</b>
+          <input className="input" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} aria-label="앱 주소" placeholder="앱 주소 (http://localhost:8080)" style={{ maxWidth: 240 }} data-testid="test-base" />
+          <input className="input" value={tester} onChange={(e) => setTester(e.target.value)} aria-label="수행자" placeholder="수행자" style={{ maxWidth: 120 }} data-testid="test-tester" />
+          <button className="btn primary sm" disabled={busy || running || !st.kitReady || st.tests === 0 || !st.prepared} onClick={() => act(() => api.testStart(id, 'run', baseUrl, tester))} data-testid="test-start">
+            {running && st.step === 'run' ? <span className="spin" /> : null}시험 돌리기
+          </button>
+        </li>
+      </ol>
+      {err && <p className="ng small" data-testid="test-run-err">{err}</p>}
+      {showSpec && st.kitReady && (
+        <div style={{ marginTop: 10 }}>
+          <textarea className="spec-edit" value={text} onChange={(e) => setSpec(e.target.value)} spellCheck={false} data-testid="test-spec" aria-label="시험 스크립트" />
+          <div className="row" style={{ marginTop: 6 }}>
+            <button className="btn sm" disabled={busy || running || spec === null || spec === st.spec} onClick={() => act(async () => { const r = await api.testSpec(id, text); setSpec(null); return r; })} data-testid="test-spec-save">스크립트 저장</button>
+            <span className="muted small">저장하면 전 것은 cases.spec.ts.bak 으로 남습니다</span>
+          </div>
+        </div>
+      )}
+      {st.state !== 'IDLE' && (
+        <div style={{ marginTop: 12 }} data-testid="test-log">
+          <p className="small" style={{ margin: '0 0 4px' }}>
+            <b>{st.step === 'prepare' ? '준비' : '시험 실행'}</b> — <span data-testid="test-state">{RUN_STATE[st.state]}</span>
+            <span className="muted"> · {st.startedAt}{st.finishedAt ? ` ~ ${st.finishedAt}` : ''}</span>
+            {st.state === 'FAILED' && st.step === 'run' && <span className="muted"> · 실패한 테스트케이스가 있거나 돌리지 못했습니다. 아래 기록과 '시험 기록' 표를 보세요</span>}
+          </p>
+          <pre className="run-log">{(st.log ?? []).join('\n')}</pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const VERDICT_LABEL: Record<string, string> = { PASS: '성공', FAIL: '실패', HOLD: '보류' };
 
 /** 테스트 — 변경요청 분석과는 별개의 일. 구현이 끝난 뒤 실제 화면에서 시험하고 그 증적으로 결과서를 만든다. */
 function TestTab({ id }: { id: string }) {
-  const { data, error, loading } = useAsync(() => api.catalog(id), [id]);
+  const { data, error, loading, reload } = useAsync(() => api.catalog(id), [id]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   if (loading && !data) return <Loading />;
@@ -514,6 +696,8 @@ function TestTab({ id }: { id: string }) {
         )}
         {err && <p className="ng small">{err}</p>}
       </div>
+
+      {!t.note && <TestRunCard id={id} onDone={reload} />}
 
       {!t.note && !t.cases.length && t.prompt && (
         <div className="card" style={{ marginTop: 16 }}>

@@ -99,7 +99,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.5
+### What's new — 0.3 to 0.6.6
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -107,6 +107,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.6 — design and test runs from the dashboard.** Write the design ("how to change it") per impacted item in the session's deliverables tab, with the same reject-all checks as the CLI. In the test tab: create the Playwright kit, edit the script, install, and run it against a running app — results appear in the tab. Ripple only runs fixed commands; pass/fail comes from the script's own assertions.
 - **0.6.5 — UI test caught up.** The browser test now covers the screens added since 0.3 (deliverables, tests, baseline documents, project switcher, real AI runs): 58 scenarios, all passing, screenshots regenerated. It found and fixed a mobile overflow on the baseline screen.
 - **0.6.4 — chat flow, checked end to end.** A fresh AI given only the plugin's own guidance took one sentence from a user to a finished report over the real MCP protocol. The first run was rejected once on a field the instructions never named; after fixing the instructions and tools the second run finished with no rejection. `ripple_get_screen` now follows the form's POST to the controller, service implementation and JPA tables; code search reports when it was cut off.
 - **0.6.3 — Excel templates, properly.** Inserting rows now adjusts formulas (including references from other sheets), conditional formatting, data validation, chart ranges, print areas and Excel tables, the way inserting rows in Excel does; computed columns are filled down; two-row (merged) headers are matched.
@@ -270,7 +271,7 @@ flowchart LR
 | 📥 **문서 수집** | [docs/knowledge-rag.md](docs/knowledge-rag.md#파일-수집--pdf워드엑셀파워포인트한글을-그대로-올린다) — 형식별 읽는 법, 읽기 어려운 경우 11가지 처리, 승인 흐름 · 시험 문서 15개 [sample-docs/](sample-docs/) |
 | 📚 **현장 문서** | [docs/documents.md](docs/documents.md) — 인터페이스 정의서·배치 목록·CR 관리대장·타임시트, 설계·장애 이력·보안 점검·취약점 공지·절차·SLA·단가표 (모두 가상) |
 | 🏗️ **인프라·보안 분석** | [docs/infra.md](docs/infra.md) — 가상 운영 환경([sample-infra](sample-infra/)), 후보·게이트·서비스 중단·비용·일정 규칙 |
-| ✅ **화면 테스트 결과** | [58개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
+| ✅ **화면 테스트 결과** | [60개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
 | 🧩 **스킬셋 2종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
 | 💼 **정액 사업 시나리오** | [scenarios/public-fixed/report.md](scenarios/public-fixed/report.md) — 대규모 정액 구축 사업을 참고한 가상 시나리오에 업무 영역·기능·요청을 넣어 범위 조정을 차례로 계산 (`ripple.jar scenario`) |
 | 🔬 **실제 AI 실측** | [docs/experiment.md](docs/experiment.md) — 리플 없음 vs 있음 30회, CR별 결과, 드러난 약점, 다시 재는 법 |
@@ -296,6 +297,42 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.6 — 화면에서 설계를 적고, 화면에서 시험을 돌린다
+
+설계 내용 올리기(`ripple design`)와 화면 시험(`ripple test-kit` → `npx playwright test`)은 명령줄로만 할 수 있었다. 둘 다 분석 상세 화면에서 하게 했다.
+
+**산출물 탭 — 설계 내용**
+
+분석이 찾은 변경 대상마다 '지금 동작 · 바꿀 내용 · 근거(경로:줄)'를 적고 저장한다. 분석설계서의 '바꿀 내용' 칸에 들어간다. 설계 파일(.json)을 올려도 된다.
+
+- 검사는 명령줄과 같다 — 분석이 찾지 않은 대상, 바꿀 내용이 빈 것, 실제로 없는 줄을 근거로 든 것은 받지 않는다. **하나라도 걸리면 전부 받지 않고** 사유를 보여 준다.
+- 적지 않은 곳은 전처럼 `[확인 필요]` 로 남는다. 설계가 옳은지는 리플이 검사하지 못한다.
+
+**테스트 탭 — 시험 돌리기**
+
+| 순서 | 누르면 | 비고 |
+|---|---|---|
+| 1 시험 도구 | 시험 폴더에 Playwright 도구와 스크립트 뼈대를 만든다 | 이미 적어 둔 스크립트는 그대로 둔다 |
+| 2 테스트케이스 | 스크립트를 화면에서 보고 고쳐 저장한다 | 뼈대만 있으면 0건 — 무엇을 누르고 확인할지는 사람이나 AI 가 적는다. 전 것은 `.bak` 으로 남는다 |
+| 3 준비 | `npm install`, `npx playwright install chromium` | Node.js 필요. 인터넷에서 내려받는다. 처음 한 번 |
+| 4 실행 | 앱 주소·수행자를 적고 `npx playwright test` | 진행 기록이 화면에 올라오고, 끝나면 시험 기록 표와 결과서 받기가 갱신된다 |
+
+- **리플은 시험을 지어내지 않는다.** 테스트케이스가 0건이면 실행이 잠긴다. 성공·실패는 스크립트의 확인(expect)이 정하고, 틀리면 실패로 기록된다.
+- **정해진 명령만 돌린다.** 화면에서 받은 앱 주소·수행자는 명령줄이 아니라 환경 변수로만 넘긴다. 20분이 지나면 멈춘다.
+- **이 화면에서 온 요청만 받는다.** 파일을 쓰거나 명령을 돌리는 요청은 리플 화면이 붙이는 머리말이 있어야 하고, 주소가 이 PC(127.0.0.1)여야 한다 — 다른 웹 페이지가 브라우저를 통해 몰래 스크립트를 바꾸고 돌리는 것을 막는다.
+
+확인한 것: 테스트 153건 통과(4건 추가), `verify` 통과, 화면 테스트 60/60(설계 적기, 시험 도구·스크립트 저장·실행 잠금 2건 추가). 실제 브라우저로 끝까지 눌러 본 것 — 없는 줄을 근거로 든 설계는 거부되고 작성 수가 그대로, 실제 줄로 고치니 받아서 분석설계서에 '바꿀 내용'과 작성자가 들어감 / 시험 도구 만들기 → 테스트케이스 2건 저장 → 준비(11초) → 실행(10초) → 시험 기록에 성공 1건, 일부러 틀린 기대를 적은 1건은 실패로 기록.
+
+확인하지 못한 것:
+- 위 실행은 **리플 대시보드 화면을 시험 대상 앱 삼아** 돌린 것이다. 분석 대상 업무 시스템을 띄워 놓고 돌린 것이 아니다.
+- 준비 단계는 이 PC 에 Playwright 브라우저가 이미 있어서 금방 끝났다. 처음 내려받는 PC, 사내망(프록시)에서는 보지 못했다.
+- macOS·Linux 에서의 실행, 20분 시간 초과로 멈추는 것은 돌려 보지 않았다.
+
+남은 한계:
+- 돌리는 중에 화면에서 멈출 수는 없다(시간 초과만). 대시보드를 끄면 진행 기록은 사라진다(시험 기록 파일은 남는다).
+- 테스트케이스를 화면에서 대신 써 주지는 않는다. '시험 시키기' 문구로 AI 에게 맡기거나 직접 적는다.
+- 손으로 한 시험(`ripple evidence`)을 화면에서 올리는 것은 아직 없다.
 
 #### 0.6.5 — 화면 테스트를 지금 화면에 맞췄다
 

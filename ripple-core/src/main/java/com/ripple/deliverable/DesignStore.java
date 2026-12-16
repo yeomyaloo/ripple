@@ -65,6 +65,45 @@ public final class DesignStore {
         return out;
     }
 
+    /** 화면용 — 변경 대상마다 분석 내용과 올려 둔 설계를 나란히. 설계가 없는 대상은 design 이 없다. */
+    public ObjectNode view(Session s) {
+        Map<String, JsonNode> have = load(s.id);
+        ObjectNode o = Json.obj();
+        ArrayNode items = o.putArray("items");
+        int done = 0;
+        for (JsonNode im : s.trace.path("impacts")) {
+            ObjectNode x = items.addObject();
+            String target = im.path("target").asText();
+            x.put("kind", im.path("kind").asText());
+            x.put("target", target);
+            x.put("change", im.path("change").asText(""));
+            x.put("evidence", im.path("evidence").asText(""));
+            x.put("newItem", im.path("newItem").asBoolean(false));
+            if (have.containsKey(target)) {
+                x.set("design", have.get(target));
+                done++;
+            }
+        }
+        o.put("total", items.size());
+        o.put("done", done);
+        return o;
+    }
+
+    /** 화면에서 받은 설계(JSON 글)를 올린다 — 파일로 올리는 것과 같은 검사를 거친다. */
+    public Result importText(Session s, String json, Spec spec, String ts) {
+        try {
+            Path tmp = Files.createTempFile("ripple-design", ".json");
+            try {
+                Files.writeString(tmp, json, StandardCharsets.UTF_8);
+                return importFrom(s, tmp, spec, ts);
+            } finally {
+                Files.deleteIfExists(tmp);
+            }
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     /** 설계 파일을 올린다. 같은 대상을 다시 올리면 새 것으로 바꾼다. */
     public Result importFrom(Session s, Path from, Spec spec, String ts) {
         List<String> errors = new ArrayList<>();

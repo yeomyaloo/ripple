@@ -312,7 +312,8 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: BodyInit, co
   const res = await fetch(path, {
     method,
     body,
-    headers: body ? { 'Content-Type': contentType } : undefined,
+    // X-Ripple — 파일을 쓰거나 명령을 돌리는 요청은 이 화면에서 온 것만 받는다 (다른 사이트는 이 머리말을 붙이지 못한다)
+    headers: body ? { 'Content-Type': contentType, 'X-Ripple': '1' } : { 'X-Ripple': '1' },
   });
   const json = await res.json().catch(() => ({ error: `응답을 읽을 수 없습니다 (${res.status})` }));
   if (!res.ok || (json && typeof json === 'object' && 'error' in json)) {
@@ -375,6 +376,13 @@ export const api = {
   link: (id: string) => call<LinkPlan>('GET', `/api/link?id=${q(id)}`),
   linkApply: (id: string, scope: string[]) => call<LinkResult>('POST', `/api/link/apply?id=${q(id)}&scope=${q(scope.join(','))}`),
   catalog: (id: string) => call<Catalog>('GET', `/api/catalog?id=${q(id)}`),
+  design: (id: string) => call<DesignView>('GET', `/api/design?id=${q(id)}`),
+  designAdd: (id: string, body: string) => call<DesignAdded>('POST', `/api/design?id=${q(id)}`, body, 'application/json'),
+  testRun: (id: string) => call<TestRun>('GET', `/api/test/run?id=${q(id)}`),
+  testKit: (id: string, baseUrl: string) => call<TestRun>('POST', `/api/test/kit?id=${q(id)}&baseUrl=${q(baseUrl)}`),
+  testSpec: (id: string, text: string) => call<TestRun>('POST', `/api/test/spec?id=${q(id)}`, text, 'text/plain'),
+  testStart: (id: string, step: 'prepare' | 'run', baseUrl: string, tester: string) =>
+    call<TestRun>('POST', `/api/test/run?id=${q(id)}&step=${step}&baseUrl=${q(baseUrl)}&tester=${q(tester)}`),
   testResultUrl: (id: string) => `/api/export/test-result?id=${q(id)}`,
   templateAdd: (file: File, type?: string) =>
     call<TemplateAdd>('POST', `/api/template?name=${q(file.name)}${type ? `&type=${q(type)}` : ''}`, file),
@@ -423,6 +431,16 @@ export interface TemplateAdd {
 export interface CatalogItem {
   name: string; state: 'ready' | 'input' | 'view' | 'none' | 'human'; note: string;
   type?: string; link?: 'summary' | 'report' | 'cost' | 'tests'; template?: string;
+}
+export interface DesignItem {
+  kind: string; target: string; change: string; evidence: string; newItem: boolean;
+  design?: { target: string; asIs: string; toBe: string; refs: string[]; by: string; at: string };
+}
+export interface DesignView { items: DesignItem[]; total: number; done: number }
+export interface DesignAdded { ok: boolean; accepted: number; errors: string[]; view: DesignView }
+export interface TestRun {
+  kitReady: boolean; tests: number; prepared: boolean; spec: string;
+  state: 'IDLE' | 'RUNNING' | 'DONE' | 'FAILED'; step?: 'prepare' | 'run'; startedAt?: string; finishedAt?: string; exit?: number; log?: string[];
 }
 export interface Catalog {
   complete: boolean; formats: string[];

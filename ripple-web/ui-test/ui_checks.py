@@ -561,6 +561,29 @@ class Run:
             return f"{name} ({size:,}바이트)"
         self.check("UI-22b", "산출물", "산출물 내려받기 (워드)", catalog_download)
 
+        def design():
+            card = page.get_by_test_id("design")
+            card.scroll_into_view_if_needed()
+            before = card.get_by_test_id("design-count").inner_text()
+            page.get_by_test_id("design-open").click()
+            real = page.get_by_test_id("design-refs-0").get_attribute("placeholder")
+            page.get_by_test_id("design-tobe-0").fill("화면 테스트가 적은 설계 — 새 등급 상수를 더한다")
+            page.get_by_test_id("design-refs-0").fill("src/main/java/없는/파일.java:9999")
+            page.get_by_test_id("design-by").fill("화면테스트")
+            page.get_by_test_id("design-save").click()
+            err = page.get_by_test_id("design-errors")
+            err.wait_for(timeout=8000)
+            assert "근거 파일이 없습니다" in err.inner_text(), err.inner_text()[:160]
+            assert card.get_by_test_id("design-count").inner_text() == before, "거부했는데 작성 수가 바뀜"
+            page.get_by_test_id("design-refs-0").fill(real)
+            page.get_by_test_id("design-save").click()
+            page.get_by_test_id("design-ok").wait_for(timeout=8000)
+            after = card.get_by_test_id("design-count").inner_text()
+            assert after != before, after
+            return f"없는 줄을 근거로 → 받지 않음 · 실제 줄로 고쳐 저장 → {before} → {after}"
+        self.check("UI-22d", "산출물", "설계 내용 적기 — 틀린 근거는 받지 않고, 고치면 받음", design)
+        self.shot(page, "28-design.png", "분석 상세 — 설계 내용: 분석이 찾은 곳마다 '어떻게 고칠지'를 화면에서 적는다", full=True)
+
         def tests_tab():
             page.get_by_role("tab", name="테스트").click()
             box = page.get_by_test_id("tests")
@@ -573,7 +596,25 @@ class Run:
             state = "없음" if btn.count() == 0 else ("받을 수 있음" if btn.is_enabled() else "시험 기록이 없어 잠김")
             return f"시험 항목·기록·결과서 템플릿 안내, 결과서 받기 단추 {state}"
         self.check("UI-22c", "산출물", "테스트 탭 — 시험 항목과 결과서", tests_tab)
-        self.shot(page, "24-session-tests.png", "분석 상세 — 테스트: 시험 항목, 시험 기록, 결과서 받기", full=True)
+
+        def test_run_card():
+            card = page.get_by_test_id("test-run")
+            card.scroll_into_view_if_needed()
+            assert page.get_by_test_id("test-start").is_disabled(), "도구도 없는데 시험 돌리기가 열려 있음"
+            page.get_by_test_id("test-kit").click()
+            page.get_by_test_id("test-spec-open").click()
+            ta = page.get_by_test_id("test-spec")
+            ta.wait_for(timeout=8000)
+            assert page.get_by_test_id("test-count").inner_text().strip() == "0건", "뼈대인데 테스트케이스가 있다고 함"
+            ta.fill(ta.input_value() + "\ntest('TC-UT-001 화면 테스트가 넣은 예', async ({ page }) => {});\n")
+            page.get_by_test_id("test-spec-save").click()
+            page.wait_for_function("document.querySelector('[data-testid=test-count]').innerText.trim() === '1건'", timeout=8000)
+            # 준비(Playwright 내려받기)를 하지 않았으므로 실행은 잠겨 있어야 한다 — 여기서 실제로 돌리지는 않는다
+            assert page.get_by_test_id("test-start").is_disabled(), "준비 전인데 시험 돌리기가 열려 있음"
+            page.get_by_test_id("test-spec-open").click()
+            return "도구 만들기 → 뼈대 0건 → 스크립트 저장 1건 → 준비 전에는 실행 잠김 (실제 실행은 하지 않음)"
+        self.check("UI-22e", "산출물", "시험 돌리기 — 도구 만들기·스크립트 저장·실행 잠금", test_run_card)
+        self.shot(page, "24-session-tests.png", "분석 상세 — 테스트: 시험 도구·스크립트·준비·실행, 시험 기록, 결과서 받기", full=True)
 
         def baseline():
             self.go(page, "#/baseline")
@@ -686,7 +727,7 @@ class Run:
               "pip install playwright && python -m playwright install chromium   # 처음 한 번",
               "python ripple-web/ui-test/run_ui_test.py                          # 또는 scripts\\ui-test.bat", "```", "",
               "테스트 데이터는 매번 임시 작업 폴더에 정답셋 15건을 재생해서 만든다 (`work/` 는 건드리지 않음).", "",
-              "화면 테스트가 하지 않는 것: 프로젝트를 실제로 만들거나 바꾸기, 기준 산출물·산출물 템플릿을 실제로 올려 저장하기 "
+              "화면 테스트가 하지 않는 것: 시험을 실제로 돌리기(준비는 인터넷에서 내려받고, 실행은 떠 있는 앱이 있어야 한다), 프로젝트를 실제로 만들거나 바꾸기, 기준 산출물·산출물 템플릿을 실제로 올려 저장하기 "
               "(저장소 파일이 바뀌므로 시험하지 않는다 — 올리기는 받지 않는 경우만 확인한다)."]
         (self.report_dir / "ui-test-report.md").write_text("\n".join(L) + "\n", encoding="utf-8")
         print(f"\n결과: {passed}/{total} 통과 → docs/ui-test/ui-test-report.md")

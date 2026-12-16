@@ -121,6 +121,12 @@ public final class DashboardServer {
                 case "POST /api/link/apply" -> com.ripple.deliverable.Linkage.apply(engine, engine.get(required(q, "id")),
                         new java.util.LinkedHashSet<>(List.of(required(q, "scope").split("\\s*,\\s*"))), nowText());
                 case "GET /api/catalog" -> com.ripple.deliverable.Catalog.build(engine, engine.get(required(q, "id")));
+                case "GET /api/design" -> new com.ripple.deliverable.DesignStore(engine.workDir).view(engine.get(required(q, "id")));
+                case "POST /api/design" -> designAdd(ex, required(q, "id"));
+                case "GET /api/test/run" -> testStatus(required(q, "id"));
+                case "POST /api/test/kit" -> testKit(ex, required(q, "id"), q.get("baseUrl"));
+                case "POST /api/test/spec" -> testSpec(ex, required(q, "id"));
+                case "POST /api/test/run" -> testRun(ex, required(q, "id"), q.getOrDefault("step", "run"), q.get("baseUrl"), q.get("tester"));
                 case "GET /api/export/test-result" -> {
                     exportTestResult(ex, required(q, "id"));
                     yield NO_BODY;
@@ -163,6 +169,8 @@ public final class DashboardServer {
             } else {
                 send(ex, 200, body);
             }
+        } catch (SecurityException e) {
+            send(ex, 403, error(e.getMessage()));
         } catch (IllegalArgumentException | IllegalStateException e) {
             send(ex, 400, error(e.getMessage()));
         } catch (Exception e) {
@@ -742,6 +750,99 @@ public final class DashboardServer {
         String name = com.ripple.deliverable.Deliverables.fileName(s, type, format);
         sendFile(ex, b, com.ripple.deliverable.DocRenderer.contentType(format), name);
         engine.decisions().record(nowText(), s.id, "EXPORT", "DELIVERABLE", name, "", b.length + " bytes");
+    }
+
+    /**
+     * 파일을 쓰거나 명령을 돌리는 요청은 이 화면에서 온 것만 받는다. 다른 웹 페이지가 사용자의 브라우저로
+     * 127.0.0.1 에 몰래 요청을 보내 스크립트를 바꾸고 돌리는 일을 막는다 — 화면은 X-Ripple 머리말을 붙이고,
+     * 브라우저는 다른 사이트가 그런 머리말을 붙이는 것을 (서버가 허락하지 않는 한) 막는다.
+     */
+    private void localOnly(HttpExchange ex) {
+        String host = String.valueOf(ex.getRequestHeaders().getFirst("Host"));
+        String origin = ex.getRequestHeaders().getFirst("Origin");
+        boolean hostOk = host.matches("(127\\.0\\.0\\.1|localhost|\\[::1\\])(:\\d+)?");
+        boolean originOk = origin == null || origin.matches("https?://(127\\.0\\.0\\.1|localhost|\\[::1\\])(:\\d+)?");
+        if (!hostOk || !originOk || ex.getRequestHeaders().getFirst("X-Ripple") == null) {
+            throw new SecurityException("이 요청은 리플 화면에서만 보낼 수 있습니다");
+        }
+    }
+
+    private Session completed(String id, String what) {
+        Session s = engine.get(id);
+        if (!s.isComplete()) {
+            throw new IllegalStateException("분석이 끝난 세션만 " + what + " (현재 " + s.phase + ")");
+        }
+        return s;
+    }
+
+    /** 설계 내용 올리기 — 명령줄 `ripple design` 과 같은 검사. 하나라도 걸리면 전부 받지 않고 사유를 돌려준다. */
+    private JsonNode designAdd(HttpExchange ex, String id) throws IOException {
+        localOnly(ex);
+        Session s = completed(id, "설계를 올릴 수 있습니다");
+        String text = new String(readBody(ex, MAX_UPLOAD), StandardCharsets.UTF_8);
+        com.ripple.deliverable.DesignStore store = new com.ripple.deliverable.DesignStore(engine.workDir);
+        com.ripple.deliverable.DesignStore.Result r = store.importText(s, text, engine.spec, nowText());
+        if (r.ok()) {
+            engine.decisions().record(nowText(), s.id, "DESIGN", "ACCEPT", r.accepted() + "건 (변경 대상 " + r.total() + "곳)", "화면에서 올림", "");
+        } else {
+            engine.decisions().record(nowText(), s.id, "DESIGN", "REJECT", r.errors().size() + "건 거부", "화면에서 올림", String.join(" / ", r.errors()));
+        }
+        ObjectNode o = Json.obj();
+        o.put("ok", r.ok());
+        o.put("accepted", r.accepted());
+        ArrayNode errs = o.putArray("errors");
+        r.errors().forEach(errs::add);
+        o.set("view", store.view(s));
+        return o;
+    }
+
+    private JsonNode testStatus(String id) {
+        Session s = engine.get(id);
+        java.nio.file.Path kit = com.ripple.deliverable.Catalog.kitDir(engine, s);
+        ObjectNode o = com.ripple.deliverable.TestRunner.status(kit);
+        java.nio.file.Path spec = kit.resolve(com.ripple.deliverable.TestKit.SPEC);
+        o.put("spec", Files.exists(spec) ? Files2.read(spec) : "");
+        return o;
+    }
+
+    /** 시험 도구 만들기 — 명령줄 `ripple test-kit` 과 같다. 이미 적어 둔 스크립트는 건드리지 않는다. */
+    private JsonNode testKit(HttpExchange ex, String id, String baseUrl) {
+        localOnly(ex);
+        Session s = completed(id, "시험 도구를 만들 수 있습니다");
+        java.nio.file.Path kit = com.ripple.deliverable.Catalog.kitDir(engine, s);
+        List<String> made = com.ripple.deliverable.TestKit.write(kit, s, engine.index(), baseUrl);
+        engine.decisions().record(nowText(), s.id, "TEST", "KIT", String.join(", ", made), kit.toString(), "");
+        return testStatus(id);
+    }
+
+    /** 시험 스크립트 저장 — 사람이나 AI 가 적은 테스트케이스. 전 것은 .bak 으로 남긴다. */
+    private JsonNode testSpec(HttpExchange ex, String id) throws IOException {
+        localOnly(ex);
+        Session s = completed(id, "시험 스크립트를 저장할 수 있습니다");
+        java.nio.file.Path kit = com.ripple.deliverable.Catalog.kitDir(engine, s);
+        java.nio.file.Path spec = kit.resolve(com.ripple.deliverable.TestKit.SPEC);
+        if (!Files.exists(spec)) {
+            throw new IllegalStateException("시험 도구가 없습니다 — 먼저 '시험 도구 만들기'를 누르세요");
+        }
+        String text = new String(readBody(ex, 512 * 1024), StandardCharsets.UTF_8);
+        if (text.isBlank()) {
+            throw new IllegalArgumentException("빈 스크립트는 저장하지 않습니다");
+        }
+        Files.copy(spec, kit.resolve(com.ripple.deliverable.TestKit.SPEC + ".bak"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files2.write(spec, text);
+        engine.decisions().record(nowText(), s.id, "TEST", "SPEC", "테스트케이스 " + com.ripple.deliverable.TestRunner.activeTests(text) + "건", spec.toString(), "");
+        return testStatus(id);
+    }
+
+    /** 시험 돌리기 — 준비(내려받기) 또는 실행. 정해진 명령만 돌리고, 끝나기를 기다리지 않는다. */
+    private JsonNode testRun(HttpExchange ex, String id, String step, String baseUrl, String tester) {
+        localOnly(ex);
+        Session s = completed(id, "시험을 돌릴 수 있습니다");
+        java.nio.file.Path kit = com.ripple.deliverable.Catalog.kitDir(engine, s);
+        com.ripple.deliverable.TestRunner.start(kit, step, baseUrl, tester);
+        engine.decisions().record(nowText(), s.id, "TEST", com.ripple.deliverable.TestRunner.PREPARE.equals(step) ? "PREPARE" : "RUN",
+                com.ripple.deliverable.TestRunner.PREPARE.equals(step) ? "Playwright 내려받기" : "앱 주소 " + baseUrl, kit.toString(), "");
+        return testStatus(id);
     }
 
     /** 단위·통합 테스트 결과서 — 등록한 결과서 템플릿(테스트케이스 블록)에 시험 기록을 채워 워드로. */
