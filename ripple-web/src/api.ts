@@ -376,6 +376,8 @@ export const api = {
   link: (id: string) => call<LinkPlan>('GET', `/api/link?id=${q(id)}`),
   linkApply: (id: string, scope: string[]) => call<LinkResult>('POST', `/api/link/apply?id=${q(id)}&scope=${q(scope.join(','))}`),
   catalog: (id: string) => call<Catalog>('GET', `/api/catalog?id=${q(id)}`),
+  rules: () => call<Rules>('GET', '/api/rules'),
+  rulesSave: (body: unknown) => call<RulesSaved>('POST', '/api/rules', JSON.stringify(body), 'application/json'),
   design: (id: string) => call<DesignView>('GET', `/api/design?id=${q(id)}`),
   designAdd: (id: string, body: string) => call<DesignAdded>('POST', `/api/design?id=${q(id)}`, body, 'application/json'),
   testRun: (id: string) => call<TestRun>('GET', `/api/test/run?id=${q(id)}`),
@@ -432,6 +434,15 @@ export interface CatalogItem {
   name: string; state: 'ready' | 'input' | 'view' | 'none' | 'human'; note: string;
   type?: string; link?: 'summary' | 'report' | 'cost' | 'tests'; template?: string;
 }
+export interface Rules {
+  specHash: string;
+  rates: { source: string; unitPrices: Record<string, number | null>; roles: { id: string; name: string }[]; offHoursPremium: number; emergencyPremium: number };
+  effort: {
+    units: Record<string, { change: number[]; new: number[] }>; artifacts: Record<string, number[]>;
+    regressionPerTc: number[]; managementBuffer: number[]; roles: { id: string; name: string; share: number }[];
+  };
+}
+export interface RulesSaved { ok: boolean; errors: string[]; changed?: string[]; backups?: string[]; view: Rules }
 export interface DesignItem {
   kind: string; target: string; change: string; evidence: string; newItem: boolean;
   design?: { target: string; asIs: string; toBe: string; refs: string[]; by: string; at: string };

@@ -121,6 +121,8 @@ public final class DashboardServer {
                 case "POST /api/link/apply" -> com.ripple.deliverable.Linkage.apply(engine, engine.get(required(q, "id")),
                         new java.util.LinkedHashSet<>(List.of(required(q, "scope").split("\\s*,\\s*"))), nowText());
                 case "GET /api/catalog" -> com.ripple.deliverable.Catalog.build(engine, engine.get(required(q, "id")));
+                case "GET /api/rules" -> com.ripple.spec.RulesEditor.view(engine.spec);
+                case "POST /api/rules" -> rulesSave(ex);
                 case "GET /api/design" -> new com.ripple.deliverable.DesignStore(engine.workDir).view(engine.get(required(q, "id")));
                 case "POST /api/design" -> designAdd(ex, required(q, "id"));
                 case "GET /api/test/run" -> testStatus(required(q, "id"));
@@ -765,6 +767,25 @@ public final class DashboardServer {
         if (!hostOk || !originOk || ex.getRequestHeaders().getFirst("X-Ripple") == null) {
             throw new SecurityException("이 요청은 리플 화면에서만 보낼 수 있습니다");
         }
+    }
+
+    /** 단가·공수 기준 저장 — 검사에 걸리면 아무것도 쓰지 않는다. 저장하면 설정을 다시 읽는다 (이미 끝난 분석의 숫자는 그대로). */
+    private synchronized JsonNode rulesSave(HttpExchange ex) throws IOException {
+        localOnly(ex);
+        byte[] data = readBody(ex, MAX_UPLOAD);
+        String stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        ObjectNode r = com.ripple.spec.RulesEditor.save(engine.spec, Json.MAPPER.readTree(data.length == 0 ? "{}".getBytes() : data), engine.workDir, stamp);
+        if (r.path("ok").asBoolean() && !r.path("changed").isEmpty()) {
+            List<String> changed = new ArrayList<>();
+            r.path("changed").forEach(c -> changed.add(c.asText()));
+            RippleEngine next = new RippleEngine(new com.ripple.spec.Spec(engine.spec.root), engine.workDir, java.time.Clock.system(java.time.ZoneId.of("Asia/Seoul")));
+            next.index();
+            this.engine = next;
+            this.knowledge = new KnowledgeApi(next);
+            this.qualityCache = null;
+            next.decisions().record(nowText(), "-", "RULES", "CHANGE", String.join(" / ", changed), "화면에서 고침", "규칙 버전 " + next.spec.specHash);
+        }
+        return r;
     }
 
     private Session completed(String id, String what) {

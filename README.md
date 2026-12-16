@@ -99,7 +99,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.7
+### What's new — 0.3 to 0.6.8
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -107,6 +107,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.8 — rates and effort units from the dashboard.** A new "단가·공수 기준" page edits the contract rate reference, per-item effort ranges, artifact/regression units, management buffer and role split. Any invalid value rejects the whole save with reasons; a save keeps the previous files, bumps the spec hash and applies to new analyses only.
 - **0.6.7 — linked update recognizes the same program.** When two analyses name the same place differently — a program ID in one, its file path in the other, or the same path with backslashes or `./` — `relink` treats them as one item instead of "removed + added", and carries the design over under the new name. Program IDs also attach when the program list writes paths with backslashes.
 - **0.6.6 — design and test runs from the dashboard.** Write the design ("how to change it") per impacted item in the session's deliverables tab, with the same reject-all checks as the CLI. In the test tab: create the Playwright kit, edit the script, install, and run it against a running app — results appear in the tab. Ripple only runs fixed commands; pass/fail comes from the script's own assertions.
 - **0.6.5 — UI test caught up.** The browser test now covers the screens added since 0.3 (deliverables, tests, baseline documents, project switcher, real AI runs): 58 scenarios, all passing, screenshots regenerated. It found and fixed a mobile overflow on the baseline screen.
@@ -259,6 +260,8 @@ flowchart LR
 | **산출물** — 받을 수 있는 것, 더 필요한 것, 못 만드는 것 | **기준 산출물** — 6종 현황과 소스 대조 |
 | ![테스트](docs/screenshots/thumbs/24-session-tests.png) | ![프로젝트](docs/screenshots/26-project-box.png) |
 | **테스트** — 시험 항목·기록·결과서 | **프로젝트** — 여러 프로젝트를 오가고 새로 만들기 |
+| ![단가·공수 기준](docs/screenshots/thumbs/29-rules.png) | ![설계 적기](docs/screenshots/thumbs/28-design.png) |
+| **단가·공수 기준** — 계약 단가·단위 공수·역할 배분을 화면에서 고침 | **설계 적기** — 고칠 곳마다 설계를 적어 분석설계서에 싣기 |
 
 <sub>스크린샷은 화면 테스트가 자동으로 찍는다 → [화면 테스트 결과](docs/ui-test/ui-test-report.md) · [전체 스크린샷](docs/screenshots/)</sub>
 
@@ -298,6 +301,27 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.8 — 화면에서 단가와 공수 기준을 고친다
+
+단가·공수 기준은 가정치로 들어 있어서 프로젝트마다 계약과 팀 실적에 맞게 고쳐야 한다. 지금까지는 설정 파일(`ripple-spec/rules/rate-card.yaml`, `effort-reference.yaml`)을 직접 고치고 `ripple manifest --write` 를 돌려야 했다. 이제 왼쪽 메뉴 **단가·공수 기준**에서 고친다.
+
+| 고칠 수 있는 것 | 쓰이는 곳 |
+|---|---|
+| 역할별 계약 단가(원/MD), 야간·휴일 할증, 긴급 할증 | '검토·승인'의 [계약 단가 불러오기] 가 채워 주는 참고값 |
+| 고칠 곳 하나의 공수 — 소스·SQL·화면·테이블·공통코드, 고칠 때/새로 만들 때 (최소~최대 MD) | 참고 공수 계산 |
+| 산출물 한 건 고치기, 회귀 시험 한 건, 관리·여유(%) | 참고 공수 계산 |
+| 역할 배분(%) — 합이 100% 여야 한다 | 역할별 공수·금액 |
+
+- **하나라도 걸리면 아무것도 저장하지 않는다.** 최소가 최대보다 크다, 배분 합이 100% 가 아니다, 숫자가 아니다 — 걸린 것을 모두 사유와 함께 보여 준다.
+- **이미 끝난 분석의 숫자는 바뀌지 않는다.** 저장한 뒤 새로 하는 분석부터 새 기준으로 계산한다. 분석마다 어느 규칙 버전으로 계산했는지 남아 있다.
+- 저장하면 규칙 버전(specHash)이 바뀌고, 전 파일은 작업 폴더의 `rules-history/` 에 남고, 무엇을 무엇으로 바꿨는지 결정 기록(`decisions.tsv`)에 남는다. 파일의 주석과 다른 부분은 그대로 둔다.
+- **금액 확정은 여기서 하지 않는다.** 여기서 고치는 단가는 불러오기용 참고값이다. 금액은 여전히 변경요청마다 '검토·승인'에서 담당자가 확인하고 저장해야 확정된다.
+- 여기서 고치지 않는 것: 인프라 작업 단위, 위험도 규칙, 역할 종류 자체(추가·삭제) — 설정 파일에서 고친다.
+
+확인한 것: 테스트 157건 통과(2건 추가), `verify` 통과, 화면 테스트 63/63(기준 보기·걸리는 값 거부·모바일 3건 추가). 실제 브라우저로 저장소 사본에서 — 걸리는 값 3개를 넣어 거부되고 규칙 버전이 그대로인 것, 고쳐서 저장하면 파일·결정 기록·`rules-history/` 에 남는 것, 같은 변경요청을 다시 분석하면 화면 수정 공수가 0.3~1.0 → 0.3~2.25 로, 합계가 5.39~15.84 → 5.39~21.84 MD 로 바뀌고 먼저 한 분석은 그대로인 것, '검토·승인'의 계약 단가 불러오기가 고친 값(개발 700,000)과 비운 값(테스트 빈칸)을 따르는 것.
+
+확인하지 못한 것: 대시보드를 켜 둔 채 채팅(MCP)으로 분석할 때 — 채팅 쪽은 따로 뜬 프로그램이라 새 기준은 그 프로그램이 다시 시작된 뒤부터 적용된다. 여러 사람이 같은 폴더의 기준을 동시에 고치는 경우.
 
 #### 0.6.7 — 연계 갱신이 프로그램 번호와 파일 경로를 같은 대상으로 잇는다
 
@@ -609,7 +633,7 @@ java -jar bin/ripple.jar init <프로젝트 폴더> --name "프로젝트 이름"
 
 - 기본 분석 설정을 놓고(프로그램에 실려 있다), 소스 폴더에서 자바·SQL 매퍼·화면 템플릿·DDL·공통코드 위치를 찾아 `project.yaml` 에 적는다. 소스는 복사하지 않고 경로만 적는다.
 - **기준 산출물은 만들어 내지 않는다.** 요구사항·화면·프로그램 목록·테이블 정의·테스트 케이스·추적표를 넣을 자리(`artifacts/`)만 적고, 무엇이 아직 없는지 목록으로 돌려준다. 없는 동안에는 소스만으로 분석하고 요구사항·화면·프로그램 번호는 `[확인 필요]`로 남는다.
-- 단가·공수 기준·위험 규칙은 기본값이다. 그 프로젝트의 계약 기준으로 고쳐야 한다고 같이 알린다.
+- 단가·공수 기준·위험 규칙은 기본값이다. 그 프로젝트의 계약 기준으로 고쳐야 한다고 같이 알린다. (단가·공수 기준은 화면의 '단가·공수 기준' 메뉴에서 고친다.)
 - 플러그인으로 설치한 뒤 준비 안 된 폴더에서 열면 안내에 이 명령이 나온다.
 
 확인한 것: 테스트 136건 통과. 실제 프로젝트(Spring Boot)의 변경요청 하나로 10종을 엑셀·워드·마크다운으로 뽑아 워드에서 열었고, 엑셀로 만든 서식 있는 템플릿(병합·색·수식·결재란)에 채운 결과를 엑셀에서 열어 값·서식·밀린 줄을 확인했다. 새 프로젝트는 명령과 화면 양쪽에서 만들어 그 프로젝트에서 요청서 초안과 분석 시작까지 확인했다.

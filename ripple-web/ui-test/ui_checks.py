@@ -649,6 +649,38 @@ class Run:
             return f"요구사항 정의서 빈 양식 {len(r.body()):,}바이트 (xlsx)"
         self.check("UI-23c", "기준 산출물", "빈 양식 내려받기", baseline_form)
 
+        def rules():
+            self.go(page, "#/rules")
+            page.get_by_test_id("rules-save").wait_for()
+            before = page.get_by_test_id("rules-hash").inner_text()
+            assert page.get_by_test_id("rules-save").is_disabled(), "고친 것이 없는데 저장이 열려 있음"
+            units = page.get_by_test_id("rules-units").locator("tbody tr").count()
+            # 한 글자씩 쳐도 칸이 유지되는지 (fill 이 아니라 type)
+            cell = page.get_by_test_id("unit-SCREEN-change-max")
+            cell.click()
+            cell.press("Control+a")
+            page.keyboard.type("1.75")
+            assert cell.input_value() == "1.75", cell.input_value()
+            return f"단가 {page.get_by_test_id('rules-rates').locator('input').count()}칸, 단위 공수 {units}종, 규칙 버전 {before}"
+        self.check("UI-23d", "단가·공수 기준", "지금 기준을 보여 주고 고칠 수 있음", rules)
+
+        def rules_reject():
+            # 걸리는 값만 넣는다 — 이 시험은 저장소의 설정을 바꾸지 않는다
+            before = page.get_by_test_id("rules-hash").inner_text()
+            page.get_by_test_id("share-DEV").fill("80")
+            page.get_by_test_id("unit-SOURCE-change-min").fill("3")
+            assert "115" in page.get_by_test_id("share-sum").inner_text()
+            page.get_by_test_id("rules-save").click()
+            err = page.get_by_test_id("rules-errors")
+            err.wait_for()
+            text = err.inner_text()
+            assert "합이 100%" in text and "최소가 최대보다" in text, text
+            assert page.get_by_test_id("rules-hash").inner_text() == before, "거부했는데 규칙 버전이 바뀜"
+            assert page.get_by_test_id("rules-saved").count() == 0
+            return f"사유 {err.locator('li').count()}건, 규칙 버전 그대로"
+        self.check("UI-23e", "단가·공수 기준", "걸리는 값이 있으면 사유와 함께 아무것도 저장하지 않음", rules_reject)
+        self.shot(page, "29-rules.png", "단가·공수 기준 — 계약 단가·단위 공수·역할 배분을 고친다 (걸리면 저장하지 않는다)", full=True)
+
         def project_box():
             self.go(page, "#/")
             box = page.get_by_test_id("project-box")
@@ -683,7 +715,7 @@ class Run:
                                              ("#/crs", "CR 목록", "13-mobile-cr-list.png"),
                                              ("#/log", "처리 기록", None), ("#/guide", "분석 규칙", None),
                                              ("#/intake", "CR 접수", None), ("#/knowledge", "지식 문서", None),
-                                             ("#/baseline", "기준 산출물", None), ("#/ai", "실제 AI 분석", None),
+                                             ("#/baseline", "기준 산출물", None), ("#/rules", "단가·공수 기준", None), ("#/ai", "실제 AI 분석", None),
                                              ("#/" + getattr(self, "session_hash", "/").lstrip("/").replace("session/", "report/", 1) + "/summary", "고객 보고서", "14-mobile-report.png")]):
             def f(h=h):
                 self.go(page, h)
