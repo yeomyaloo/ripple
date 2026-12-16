@@ -16,6 +16,7 @@ from playwright.sync_api import sync_playwright, Page
 
 DESKTOP = {"width": 1440, "height": 900}
 MOBILE = {"width": 390, "height": 844}
+CR_FILE = 'input[type=file][accept=".xlsx,.json"]'   # 접수 화면의 요청서 넣는 곳 (산출물 템플릿 넣는 곳과 구분)
 
 
 class Run:
@@ -39,6 +40,24 @@ class Run:
         page.on("pageerror", lambda e: self.console.append(f"[pageerror] {e}"))
         page.on("response", lambda r: self.api_fail.append(f"{r.status} {r.request.method} {r.url}")
                 if "/api/" in r.url and r.status >= 400 and not r.url.endswith("/api/upload") and not (self.expect_400 and r.status == 400) else None)
+
+        # 프로젝트 목록은 시험하는 PC 의 실제 폴더 목록이다 — 캡처·보고서에 남지 않게 가상 값으로 바꿔 보여 준다
+        def projects(route):
+            real = route.fetch().json()
+            name = real.get("currentName") or "가상 회원·주문 관리 시스템"
+            route.fulfill(json={**real, "current": r"C:\work\ripple", "currentName": name, "projects": [
+                {"root": r"C:\work\ripple", "name": name, "current": True, "ok": True},
+                {"root": r"C:\work\order-renewal", "name": "주문 시스템 개편 (가상)", "current": False, "ok": True}]})
+        page.route("**/api/projects", projects)
+
+        # 테스트 탭의 시험 폴더도 시험하는 PC 의 임시 폴더다 — 같은 이유로 가상 경로로 바꾼다
+        def catalog(route):
+            real = route.fetch().json()
+            if isinstance(real.get("test"), dict) and real["test"].get("kitDir"):
+                tail = real["test"]["kitDir"].replace("/", "\\").split("\\")[-1]
+                real["test"]["kitDir"] = "C:\\work\\ripple\\work\\screen-test\\" + tail
+            route.fulfill(json=real)
+        page.route("**/api/catalog*", catalog)
 
     def go(self, page: Page, hash_: str):
         page.goto(f"{self.base}/{hash_}")
@@ -406,7 +425,7 @@ class Run:
 
         def intake_ok():
             self.go(page, "#/intake")
-            page.locator("input[type=file]").set_input_files(str(self.root / "cr" / "cases" / "CR-001.xlsx"))
+            page.locator(CR_FILE).set_input_files(str(self.root / "cr" / "cases" / "CR-001.xlsx"))
             page.get_by_text("양식 검증 통과").wait_for(timeout=5000)
             return "CR-001.xlsx → 양식 검증 통과"
         self.check("UI-09", "CR 접수", "정상 요청서 업로드 → 검증 통과", intake_ok)
@@ -416,13 +435,23 @@ class Run:
             bad = self.report_dir / "_invalid-cr.json"
             bad.write_text(json.dumps({"crId": "CR-X", "title": ""}, ensure_ascii=False), encoding="utf-8")
             try:
-                page.locator("input[type=file]").set_input_files(str(bad))
+                page.locator(CR_FILE).set_input_files(str(bad))
                 page.get_by_text("양식 오류").wait_for(timeout=5000)
             finally:
                 bad.unlink(missing_ok=True)
             n = page.locator(".note.err li").count()
             return f"필수 칸 빠진 요청서 → 양식 오류 {n}건 표시"
         self.check("UI-10", "CR 접수", "잘못된 요청서 → 오류 사유 표시", intake_bad)
+
+        def template_box():
+            box = page.get_by_test_id("template-drop")
+            box.scroll_into_view_if_needed()
+            assert "산출물 템플릿" in box.inner_text()
+            assert page.get_by_test_id("template-file").get_attribute("accept") == ".docx,.xlsx"
+            return "회사 양식(워드·엑셀) 올리는 곳 표시"
+        self.check("UI-10b", "CR 접수", "산출물 템플릿 올리는 곳", template_box)
+        self.shot(page, "22-intake-template.png", "새 변경 요청 — 회사 양식(워드·엑셀)을 산출물 템플릿으로 올리는 곳", full=True)
+        self.deliverables(page)
 
         self.knowledge(page)
 
@@ -502,12 +531,118 @@ class Run:
             return f"올린 {len(ids)}건 정리"
         self.check("UI-18e", "지식 문서", "시험으로 올린 문서 빼기", cleanup)
 
+    # ------------------------------------------------------------ 0.3 이후 화면: 산출물·테스트·기준 산출물·프로젝트·실제 AI 분석
+    def deliverables(self, page: Page):
+        print("[산출물·기준 산출물·프로젝트 1440×900]")
+
+        def catalog():
+            self.go(page, "#" + self.session_hash)
+            page.get_by_role("tab", name="산출물").click()
+            card = page.get_by_test_id("catalog")
+            card.wait_for(timeout=8000)
+            rows = card.locator("tbody tr").count()
+            assert rows >= 10, f"산출물 {rows}종뿐"
+            text = card.inner_text()
+            assert "[확인 필요]" in text and "지금 받을 수 있는 것" in text, text[:120]
+            # 연계 갱신 카드는 같은 CR 의 이전 분석이 있을 때만 나온다 (재생한 정답셋은 CR 마다 한 번씩이라 없다)
+            link = "있음" if page.get_by_test_id("link").count() else "없음(이전 분석이 없는 CR)"
+            return f"산출물 {rows}종 — 받을 수 있는 것·더 필요한 것·못 만드는 것 구분 · 연계 갱신 카드 {link}"
+        self.check("UI-22a", "산출물", "산출물 탭 — 단계별 목록과 상태", catalog)
+        self.shot(page, "23-session-deliverables.png", "분석 상세 — 산출물: 무엇을 받을 수 있고 무엇이 더 필요한지", full=True)
+
+        def catalog_download():
+            btn = page.get_by_test_id("catalog").locator("button.btn.xs", has_text="워드").first
+            with page.expect_download(timeout=20000) as dl:
+                btn.click()
+            name = dl.value.suggested_filename
+            assert name.endswith(".docx"), name
+            size = Path(dl.value.path()).stat().st_size
+            assert size > 2000, f"{size}바이트"
+            return f"{name} ({size:,}바이트)"
+        self.check("UI-22b", "산출물", "산출물 내려받기 (워드)", catalog_download)
+
+        def tests_tab():
+            page.get_by_role("tab", name="테스트").click()
+            box = page.get_by_test_id("tests")
+            box.wait_for(timeout=8000)
+            text = box.inner_text()
+            assert "리플은 시험을 하지 않습니다" in text, text[:120]
+            assert "Users" not in text, "실제 폴더 경로가 화면에 보임 (가상 값으로 바꾸지 못함)"
+            assert "시험 항목" in text or "시험 시키기" in text or box.locator(".note").count() > 0, text[:200]
+            btn = box.get_by_role("button", name="테스트 결과서 받기 (워드)")
+            state = "없음" if btn.count() == 0 else ("받을 수 있음" if btn.is_enabled() else "시험 기록이 없어 잠김")
+            return f"시험 항목·기록·결과서 템플릿 안내, 결과서 받기 단추 {state}"
+        self.check("UI-22c", "산출물", "테스트 탭 — 시험 항목과 결과서", tests_tab)
+        self.shot(page, "24-session-tests.png", "분석 상세 — 테스트: 시험 항목, 시험 기록, 결과서 받기", full=True)
+
+        def baseline():
+            self.go(page, "#/baseline")
+            count = page.get_by_test_id("baseline-count").inner_text()
+            for k in ["requirements", "screens", "programs", "tables", "testcases", "rtm"]:
+                assert page.get_by_test_id(f"baseline-{k}").count() == 1, f"{k} 칸 없음"
+            checks = page.get_by_test_id("baseline-checks").locator("li").count()
+            assert "6종" in count, count
+            return f"{' '.join(count.split())} · 소스와 맞는지 점검 {checks}건"
+        self.check("UI-23a", "기준 산출물", "6종 현황과 소스 대조", baseline)
+        self.shot(page, "25-baseline.png", "기준 산출물 — 6종이 있는지, 소스·산출물끼리 맞는지", full=True)
+
+        def baseline_reject():
+            # 프로그램 목록 자리에 CR 요청서를 넣는다 — 필요한 열이 없어 받지 않는다 (아무것도 저장하지 않음)
+            self.expect_400 = True
+            try:
+                page.get_by_test_id("baseline-file-programs").set_input_files(str(self.root / "cr" / "cases" / "CR-001.xlsx"))
+                err = page.get_by_test_id("baseline-err-programs")
+                err.wait_for(timeout=8000)
+                msg = err.inner_text()
+                page.wait_for_timeout(300)
+            finally:
+                self.expect_400 = False
+            assert "열" in msg or "머리글" in msg, msg
+            return "다른 파일 → 받지 않음: " + " ".join(msg.split())[:90]
+        self.check("UI-23b", "기준 산출물", "맞지 않는 파일은 사유와 함께 받지 않음", baseline_reject)
+        self.shot(page, "25b-baseline-reject.png", "기준 산출물 — 열이 맞지 않는 파일은 무엇이 없는지 알려 주고 받지 않는다")
+
+        def baseline_form():
+            r = page.request.get(f"{self.base}/api/baseline/form?key=requirements")
+            assert r.status == 200 and r.body()[:2] == b"PK", r.status
+            return f"요구사항 정의서 빈 양식 {len(r.body()):,}바이트 (xlsx)"
+        self.check("UI-23c", "기준 산출물", "빈 양식 내려받기", baseline_form)
+
+        def project_box():
+            self.go(page, "#/")
+            box = page.get_by_test_id("project-box")
+            box.locator("button.project-cur").click()
+            menu = box.locator(".project-menu")
+            menu.wait_for(timeout=5000)
+            assert menu.locator(".project-item.on").count() == 1, "지금 프로젝트 표시 없음"
+            assert "Users" not in menu.inner_text(), "실제 폴더 경로가 화면에 보임 (가상 값으로 바꾸지 못함)"
+            page.get_by_test_id("project-new").click()
+            form = page.get_by_test_id("project-create")
+            form.wait_for(timeout=5000)
+            assert form.get_by_role("button", name="만들기").is_disabled(), "빈 칸인데 만들기가 열려 있음"
+            assert "만들어 내지 않고" in form.inner_text()
+            return "프로젝트 목록·폴더 열기·새 프로젝트 만들기 (빈 칸이면 만들기 잠김) — 만들지는 않음"
+        self.check("UI-24", "프로젝트", "프로젝트 고르기·새로 만들기 칸", project_box)
+        self.shot(page, "26-project-box.png", "프로젝트 — 여러 프로젝트를 오가고, 새 프로젝트의 설정을 화면에서 만든다")
+        page.get_by_test_id("project-box").locator("button.project-cur").click()
+
+        def ai_runs():
+            self.go(page, "#/ai")
+            page.get_by_test_id("ai-runs").locator("tbody tr").first.wait_for(timeout=20000)
+            rows = page.get_by_test_id("ai-runs").locator("tbody tr").count()
+            assert page.get_by_test_id("ai-live-howto").count() == 1
+            extra = " · 리플 있고 없고 비교" if page.get_by_test_id("ai-consistency").count() else ""
+            return f"실제 AI 분석 기록 {rows}건{extra}"
+        self.check("UI-25", "실제 AI 분석", "AI가 실제로 분석한 기록", ai_runs)
+        self.shot(page, "27-ai-runs.png", "실제 AI 분석 — AI가 실제로 한 분석 기록과 리플이 거부한 답", full=True)
+
     def mobile(self, page: Page):
         print("[모바일 390×844]")
         for i, (h, name, file) in enumerate([("#/", "홈", "12-mobile-overview.png"),
                                              ("#/crs", "CR 목록", "13-mobile-cr-list.png"),
                                              ("#/log", "처리 기록", None), ("#/guide", "분석 규칙", None),
                                              ("#/intake", "CR 접수", None), ("#/knowledge", "지식 문서", None),
+                                             ("#/baseline", "기준 산출물", None), ("#/ai", "실제 AI 분석", None),
                                              ("#/" + getattr(self, "session_hash", "/").lstrip("/").replace("session/", "report/", 1) + "/summary", "고객 보고서", "14-mobile-report.png")]):
             def f(h=h):
                 self.go(page, h)
@@ -550,7 +685,9 @@ class Run:
         L += ["## 다시 돌리기", "", "```bash",
               "pip install playwright && python -m playwright install chromium   # 처음 한 번",
               "python ripple-web/ui-test/run_ui_test.py                          # 또는 scripts\\ui-test.bat", "```", "",
-              "테스트 데이터는 매번 임시 작업 폴더에 정답셋 15건을 재생해서 만든다 (`work/` 는 건드리지 않음)."]
+              "테스트 데이터는 매번 임시 작업 폴더에 정답셋 15건을 재생해서 만든다 (`work/` 는 건드리지 않음).", "",
+              "화면 테스트가 하지 않는 것: 프로젝트를 실제로 만들거나 바꾸기, 기준 산출물·산출물 템플릿을 실제로 올려 저장하기 "
+              "(저장소 파일이 바뀌므로 시험하지 않는다 — 올리기는 받지 않는 경우만 확인한다)."]
         (self.report_dir / "ui-test-report.md").write_text("\n".join(L) + "\n", encoding="utf-8")
         print(f"\n결과: {passed}/{total} 통과 → docs/ui-test/ui-test-report.md")
         return passed == total

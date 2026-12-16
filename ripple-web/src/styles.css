@@ -601,11 +601,11 @@ table.inbox td { vertical-align: middle; padding: 10px; }
 /* 기준 산출물 */
 .baseline-count { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .baseline-count b { font-size: 22px; color: var(--ink); }
-.baseline-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
+.baseline-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 12px; }
 .baseline-item { border-left: 3px solid var(--border); }
 .baseline-item.has { border-left-color: var(--good); }
-.baseline-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-.baseline-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.baseline-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.baseline-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
 .baseline-actions a.btn { text-decoration: none; }
 .baseline-cols { margin: 10px 0 0; color: var(--ink-2, var(--ink)); }
 .req { color: var(--critical); font-weight: 700; }

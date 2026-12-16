@@ -51,7 +51,7 @@ flowchart TD
 | 방법 | 무엇을 보나 | 어디에 남나 |
 |---|---|---|
 | 단위 테스트 | 엔진 규칙·검사·계산·맞교환 (83건) | `ripple-core/src/test/` |
-| 화면 테스트 | 실제 브라우저로 47개 시나리오, 스크린샷 자동 | `docs/ui-test/` (webapp-testing 스킬) |
+| 화면 테스트 | 실제 브라우저로 58개 시나리오, 스크린샷 자동 | `docs/ui-test/` (webapp-testing 스킬) |
 | 정답셋 검사 | 가상 CR 20건의 후보 재현율·위험도 규칙 일치 | `ripple verify` → `docs/harness.md` |
 | 실제 AI 실측 | 같은 AI·같은 문서로 리플 없음 vs 있음 30회 | `docs/experiment/`, `scripts/experiment/` |
 | 별도 AI 검토 | 작업 내용을 모르는 AI가 결과물을 채점·지적 | 대화 기록 (지적은 문서에 반영) |

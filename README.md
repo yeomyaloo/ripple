@@ -99,7 +99,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.4
+### What's new — 0.3 to 0.6.5
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -107,6 +107,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.5 — UI test caught up.** The browser test now covers the screens added since 0.3 (deliverables, tests, baseline documents, project switcher, real AI runs): 58 scenarios, all passing, screenshots regenerated. It found and fixed a mobile overflow on the baseline screen.
 - **0.6.4 — chat flow, checked end to end.** A fresh AI given only the plugin's own guidance took one sentence from a user to a finished report over the real MCP protocol. The first run was rejected once on a field the instructions never named; after fixing the instructions and tools the second run finished with no rejection. `ripple_get_screen` now follows the form's POST to the controller, service implementation and JPA tables; code search reports when it was cut off.
 - **0.6.3 — Excel templates, properly.** Inserting rows now adjusts formulas (including references from other sheets), conditional formatting, data validation, chart ranges, print areas and Excel tables, the way inserting rows in Excel does; computed columns are filled down; two-row (merged) headers are matched.
 - **0.6.1 — JPA projects.** Impact candidates no longer depend on MyBatis mappers. Ripple follows one input field along its path — form input → controller method that receives it (and whether it is `@Valid`) → DTO field and its current validation — and marks that path as required candidates. Tables are read from `@Entity` classes when there is no DDL file. Candidates are ranked by relevance.
@@ -252,6 +253,10 @@ flowchart LR
 | **지식 문서** — PDF·워드·엑셀·파워포인트·한글을 올리면 읽기 상태, 못 읽으면 이유와 할 일 | **검색해 보기** — 원문 그대로 인용 + 원본 위치(파일·쪽) |
 | ![CR 접수](docs/screenshots/thumbs/10b-intake-freetext.png) | ![분석 규칙](docs/screenshots/thumbs/09-harness-guide.png) |
 | **CR 접수** — 그냥 적으면 요청서 초안 + Claude 붙여넣기 문구 | **분석 규칙**(개발자 메뉴) — 단계마다 리플이 자동 검사하는 것 |
+| ![산출물](docs/screenshots/thumbs/23-session-deliverables.png) | ![기준 산출물](docs/screenshots/thumbs/25-baseline.png) |
+| **산출물** — 받을 수 있는 것, 더 필요한 것, 못 만드는 것 | **기준 산출물** — 6종 현황과 소스 대조 |
+| ![테스트](docs/screenshots/thumbs/24-session-tests.png) | ![프로젝트](docs/screenshots/26-project-box.png) |
+| **테스트** — 시험 항목·기록·결과서 | **프로젝트** — 여러 프로젝트를 오가고 새로 만들기 |
 
 <sub>스크린샷은 화면 테스트가 자동으로 찍는다 → [화면 테스트 결과](docs/ui-test/ui-test-report.md) · [전체 스크린샷](docs/screenshots/)</sub>
 
@@ -265,7 +270,7 @@ flowchart LR
 | 📥 **문서 수집** | [docs/knowledge-rag.md](docs/knowledge-rag.md#파일-수집--pdf워드엑셀파워포인트한글을-그대로-올린다) — 형식별 읽는 법, 읽기 어려운 경우 11가지 처리, 승인 흐름 · 시험 문서 15개 [sample-docs/](sample-docs/) |
 | 📚 **현장 문서** | [docs/documents.md](docs/documents.md) — 인터페이스 정의서·배치 목록·CR 관리대장·타임시트, 설계·장애 이력·보안 점검·취약점 공지·절차·SLA·단가표 (모두 가상) |
 | 🏗️ **인프라·보안 분석** | [docs/infra.md](docs/infra.md) — 가상 운영 환경([sample-infra](sample-infra/)), 후보·게이트·서비스 중단·비용·일정 규칙 |
-| ✅ **화면 테스트 결과** | [47개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
+| ✅ **화면 테스트 결과** | [58개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
 | 🧩 **스킬셋 2종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
 | 💼 **정액 사업 시나리오** | [scenarios/public-fixed/report.md](scenarios/public-fixed/report.md) — 대규모 정액 구축 사업을 참고한 가상 시나리오에 업무 영역·기능·요청을 넣어 범위 조정을 차례로 계산 (`ripple.jar scenario`) |
 | 🔬 **실제 AI 실측** | [docs/experiment.md](docs/experiment.md) — 리플 없음 vs 있음 30회, CR별 결과, 드러난 약점, 다시 재는 법 |
@@ -291,6 +296,35 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.5 — 화면 테스트를 지금 화면에 맞췄다
+
+화면 테스트와 스크린샷은 0.2 때(2026-11-23) 것이었다. 그 뒤 생긴 화면은 시험에 없었고, 스크린샷에도 없었다.
+
+**그대로 돌려 보니** 47건 중 2건이 깨져 있었다 — '새 변경 요청' 화면에 산출물 템플릿 올리는 곳이 생기면서 파일 넣는 칸이 둘이 됐는데, 시험이 칸을 하나로 알고 있었다. 화면은 멀쩡했고 시험이 낡은 것이었다.
+
+**넣은 시험 11건** (47 → 58건, 모두 통과)
+
+| 화면 | 확인하는 것 |
+|---|---|
+| 새 변경 요청 | 산출물 템플릿(워드·엑셀) 올리는 곳 |
+| 분석 상세 · 산출물 | 22종 목록과 상태(받을 수 있음·더 필요·못 만듦·사람이 작성), 워드 내려받기 |
+| 분석 상세 · 테스트 | 시험 항목·시험 기록·결과서 받기 단추(기록이 없으면 잠김) |
+| 기준 산출물 | 6종 현황, 소스 대조 5건, 맞지 않는 파일은 사유와 함께 받지 않음, 빈 양식 내려받기 |
+| 프로젝트 | 목록·폴더 열기·새로 만들기 칸(빈 칸이면 만들기 잠김) |
+| 실제 AI 분석 | AI 가 실제로 분석한 기록 17건 |
+| 모바일 | 기준 산출물·실제 AI 분석 화면 가로 넘침 |
+
+**시험이 잡은 화면 결함 1건.** 기준 산출물 화면이 모바일(390px)에서 가로로 넘쳤다(436px) — 카드 최소 폭이 420px 로 고정돼 있었다. 고쳤다.
+
+**스크린샷**을 모두 다시 찍었다 — 있던 41장(작은 그림 포함)을 갱신하고 새 화면 7장(작은 그림 5장)을 넣었다. 프로젝트 목록과 시험 폴더는 시험하는 PC 의 실제 폴더 경로라, 가상 값으로 바꿔 찍는다(화면에 실제 경로가 보이면 시험이 실패한다).
+
+화면 테스트가 하지 않는 것: 프로젝트를 실제로 만들거나 바꾸기, 기준 산출물·산출물 템플릿을 실제로 올려 저장하기(저장소 파일이 바뀐다 — 올리기는 받지 않는 경우만 본다), 연계 갱신 카드(같은 CR 을 두 번 분석한 자료가 시험 자료에 없다), 시험 기록이 있을 때의 테스트 탭. 올려서 저장되는 것은 0.6.2 에서 따로 화면 시험을 했다.
+
+```bash
+pip install playwright && python -m playwright install chromium   # 처음 한 번
+python ripple-web/ui-test/run_ui_test.py                          # Windows: scripts\ui-test.bat
+```
 
 #### 0.6.4 — 채팅(플러그인) 흐름을 끝까지 돌려 보고, 막힌 곳을 고쳤다
 
