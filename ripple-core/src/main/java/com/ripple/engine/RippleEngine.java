@@ -304,6 +304,16 @@ public final class RippleEngine {
         return text;
     }
 
+    /** 분석 파일이 있는데 읽지 못함 (비어 있거나 중간에 잘림) — 없는 분석과 구별한다. 파일은 지우지 않는다. */
+    public static final class BrokenSession extends IllegalStateException {
+        public final Path file;
+
+        BrokenSession(Path file, Throwable cause) {
+            super("분석 파일이 깨져 읽지 못했습니다: " + file + " — 파일은 그대로 두었습니다. 백업이 있으면 그것으로 바꾸고, 없으면 이 파일을 다른 곳으로 옮긴 뒤 다시 분석하세요", cause);
+            this.file = file;
+        }
+    }
+
     /** 분석 번호로 쓸 수 있는 글자 — 폴더를 벗어나는 표기(../, 드라이브, 구분자)는 받지 않는다. */
     private static final java.util.regex.Pattern SESSION_ID = java.util.regex.Pattern.compile("[A-Za-z0-9가-힣_.()\\[\\] -]{1,160}");
 
@@ -319,7 +329,16 @@ public final class RippleEngine {
             long stamp = stamp(f);
             // 처음 보거나, 다른 프로세스가 파일을 더 새로 고쳤으면(채팅으로 진행 중인 분석) 다시 읽는다
             if (stamp > 0 && (s == null || stamp > sessionStamp.getOrDefault(id, 0L))) {
-                s = Json.MAPPER.convertValue(Json.read(f), Session.class);
+                Session read;
+                try {
+                    read = Json.MAPPER.convertValue(Json.read(f), Session.class);
+                } catch (RuntimeException e) {
+                    throw new BrokenSession(f, e);
+                }
+                if (read == null || read.id == null) {
+                    throw new BrokenSession(f, null);
+                }
+                s = read;
                 sessions.put(id, s);
                 sessionStamp.put(id, stamp);
             }

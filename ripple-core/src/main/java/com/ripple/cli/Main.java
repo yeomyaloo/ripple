@@ -23,7 +23,7 @@ import java.util.List;
 
 /** Ripple CLI 진입점. */
 public final class Main {
-    public static final String VERSION = "0.6.11";
+    public static final String VERSION = "0.6.12";
 
     private Main() {
     }

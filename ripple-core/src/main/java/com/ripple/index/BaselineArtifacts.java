@@ -244,16 +244,18 @@ public final class BaselineArtifacts {
         try {
             Files.createDirectories(target.getParent());
             String safe = Path.of(fileName).getFileName().toString().replaceAll("[\\\\/:*?\"<>|]", "_");
+            // 순서: 새 내용을 먼저 다 만든다 → 옛 파일은 `이전/` 에 복사해 둔다 → 새 파일로 바꿔치기.
+            // 어느 단계에서 실패해도 기준 산출물 자리가 비지 않는다
+            byte[] fresh = w.toBytes();
+            Path orig = target.getParent().resolve("원본").resolve(key + "-" + safe);
+            Files2.writeBytes(orig, data);
             if (Files.isRegularFile(target)) {
                 Path old = target.getParent().resolve("이전").resolve(stamp + "-" + target.getFileName());
                 Files.createDirectories(old.getParent());
-                Files.move(target, old, StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(target, old, StandardCopyOption.REPLACE_EXISTING);
                 o.put("replaced", Files2.slash(spec.root.relativize(old)));
             }
-            Path orig = target.getParent().resolve("원본").resolve(key + "-" + safe);
-            Files.createDirectories(orig.getParent());
-            Files.write(orig, data);
-            Files.write(target, w.toBytes());
+            Files2.writeBytes(target, fresh);
             o.put("original", Files2.slash(spec.root.relativize(orig)));
         } catch (IOException e) {
             throw new UncheckedIOException(e);

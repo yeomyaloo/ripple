@@ -14,7 +14,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-169%20passed-1f8a4c)
+![Unit tests](https://img.shields.io/badge/unit%20tests-176%20passed-1f8a4c)
 ![UI tests](https://img.shields.io/badge/UI%20tests-65%2F65-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-17%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
@@ -99,7 +99,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.11
+### What's new — 0.3 to 0.6.12
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -107,6 +107,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.12 — saving no longer damages data.** Files are written to a temporary file and swapped in, so a crash or a concurrent reader never sees a half-written session. An unreadable session file is reported on the inbox instead of silently disappearing. Saving rates checks the edited YAML before writing anything (it must parse, untouched sections must stay identical, edited sections must read back as intended) and rolls back if a later step fails. Re-uploading a baseline file builds the new one before the old one is moved. Read-merge-write stores (design, test evidence, template registry) take a lock shared across processes.
 - **0.6.11 — a new project no longer inherits the sample.** `init` used to copy the sample project's settings as they were, so a new project's prompts cited the sample's requirement IDs and contract clause, its rate card pointed at the sample's contract file with the sample's unit prices, and `project.yaml` named a common-code table that was never found. Those are now neutral or left empty. `verify` runs to the end without a gold set instead of crashing. Schedules mark the approval meeting, release window and team size as assumptions (`[확인 필요]`) when the project has not registered them. Values compared only as strings (`"GOLD".equals(...)`, select options) are recognized as a value set, so the places listing them become required candidates. `.xlsx` files without row numbers are read. User mistakes print one line instead of a Java stack trace.
 - **0.6.10 — the dashboard only answers its own screen.** Every request now passes one gate: a non-local `Host` is refused (blocks DNS rebinding), `/api` refuses requests another site's page sent (`Origin`, `Sec-Fetch-Site`), and every write needs the `X-Ripple` header only the dashboard's own page can add. Before this, only five write routes were guarded — another web page open in the same browser could replace baseline files, start analyses (including the paid API mode), switch projects or forge approvals. Session ids that leave the sessions folder are rejected, and a report is read only from `reports/<session id>.md`.
 - **0.6.9 — Hangul (.hwpx) and PDF export.** Deliverable drafts now download as `.hwpx` (written directly as OWPML, no libraries; text and tables only) and PDF (landscape A4, printed through the local Edge/Chrome like the client report). Not verified: opening the `.hwpx` in Hancom Office — it was not installed on the build machine.
@@ -304,6 +305,30 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.12 — 저장이 자료를 망가뜨리지 않는다
+
+| 무엇이 | 전에는 | 이제는 |
+|---|---|---|
+| 분석·설정 파일 쓰기 | 있던 파일 위에 바로 씀 — 쓰는 도중 프로그램이 죽거나 다른 프로세스(대시보드 ↔ 채팅)가 읽으면 반쯤 쓴 파일 | 같은 폴더의 임시 파일에 다 쓴 뒤 이름을 바꿔치기. 보이는 것은 전 내용이거나 새 내용뿐 |
+| 깨진 분석 파일 | 요청함에서 말없이 빠짐 (없는 분석과 구별 안 됨) | 요청함 맨 위에 "읽지 못한 분석 파일 N개"와 파일 이름·폴더를 알린다. 열려고 하면 "분석 파일이 깨져 읽지 못했습니다"라고 답한다. 파일은 지우지도 고치지도 않는다 |
+| 단가·공수 기준 저장 | 고친 글을 바로 씀 — 손으로 고친 파일(구역 안의 빈 줄, 맨 왼쪽 주석, 들여쓰지 않은 목록)에서는 구역 끝을 잘못 찾아 옛 줄이 남거나 파일이 깨질 수 있었음 | 쓰기 전에 임시 폴더에서 실제로 읽어 본다: 읽히는지, 고치지 않는 구역이 그대로인지, 고친 구역이 적으려던 값 그대로인지. 하나라도 어긋나면 아무것도 쓰지 않고 이유를 돌려준다. 구역 끝도 빈 줄·주석·맨 왼쪽 목록 줄을 넘어 제대로 찾는다 |
+| 단가 저장 도중 실패 | 단가 파일만 바뀌고 공수 파일·매니페스트는 그대로일 수 있었음 | 세 파일을 전 내용으로 되돌린다 |
+| 단가 백업 | 같은 초에 두 번 저장하면 앞의 백업을 덮어씀 | 뒤에 `-2`, `-3` 을 붙여 따로 남긴다 |
+| 기준 산출물 다시 올리기 | 옛 파일을 먼저 `이전/` 으로 옮긴 뒤 새 파일을 씀 — 쓰다 실패하면 자리가 빔 | 새 파일을 다 만든 뒤 옛 파일을 `이전/` 에 복사하고 바꿔치기 |
+| 기준 산출물을 올린 뒤 | 대시보드가 `--work` 로 준 작업 폴더를 잊고 기본 폴더를 봄 | 같은 작업 폴더를 그대로 쓴다 |
+| 설계·시험 기록·템플릿 목록 | 읽고-합치고-쓰는 사이에 다른 요청이 끼면 한쪽이 올린 것이 사라질 수 있었음 | 한 번에 하나씩 (같은 프로세스의 다른 요청, 다른 프로세스 모두). 잠금 파일은 프로젝트가 아니라 임시 폴더에 둔다 |
+| 템플릿 목록(`deliverable-templates.yaml`) | 등록할 때마다 아는 네 항목만 남기고 다시 씀 — 손으로 적은 항목이 사라짐 | 다른 산출물의 줄은 손으로 적은 항목까지 그대로 둔다 |
+| 화면에서 템플릿 올리기 | 등록부터 하고 채워 봄 — 채우다 실패해도 등록된 채 남음 | 채워 보는 데까지 통과한 뒤 등록 |
+| 깨진 프로젝트 목록(`~/.ripple/projects.json`) | 말없이 버리고 새로 씀 | 덮어쓰기 전에 `projects.json.broken` 으로 남긴다 |
+
+확인한 것: 테스트 176건 통과(7건 추가 — 큰 파일을 40번 고쳐 쓰는 동안 계속 읽어도 깨진 내용이 한 번도 안 보임, 빈 파일·잘린 파일을 화면 API 가 알림, 손으로 고친 단가 파일에서 고친 값만 바뀜, 안전하지 않은 글의 이유 5가지, 기준 산출물 다시 올리기, 템플릿 목록의 손으로 적은 항목, 8개 스레드가 200번 합쳐 써도 200건), `verify` 통과, 화면 테스트 65/65. 대시보드를 띄워 분석 폴더에 빈 파일을 두고 요청함에서 알림 문구를 직접 봤다.
+
+**하지 않은 것**
+- 단가 구역 안에 사람이 적은 **주석과 추가 항목은 저장할 때 사라진다** (구역을 통째로 다시 쓴다). 구역 밖의 주석은 그대로다.
+- **채팅 서버는 대시보드에서 바꾼 단가·기준 산출물·프로젝트를 다시 시작해야 본다.** 분석(세션) 파일은 바뀌면 다시 읽지만 설정은 시작할 때 읽은 것을 쓴다.
+- 분석 파일 하나를 **두 프로세스가 같은 순간에 고치면** 나중에 쓴 쪽 내용이 남는다 (파일이 깨지지는 않는다).
+- 깨진 분석 파일을 **자동으로 복구하지 않는다** — 무엇이 맞는 내용인지 리플은 알 수 없다.
 
 #### 0.6.11 — 새 프로젝트에 샘플 내용이 딸려 가지 않는다
 

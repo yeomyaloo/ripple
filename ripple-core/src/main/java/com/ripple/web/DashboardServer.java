@@ -197,7 +197,12 @@ public final class DashboardServer {
             try {
                 Json.read(f).forEach(n -> out.add(n.asText()));
             } catch (RuntimeException e) {
-                // 깨진 목록은 버리고 다시 만든다
+                // 깨진 목록은 덮어쓰기 전에 옆에 남겨 둔다 (열어 본 폴더 이름을 되살릴 수 있게)
+                try {
+                    Files.copy(f, f.resolveSibling("projects.json.broken"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException ignore) {
+                    // 남기지 못해도 목록은 다시 만든다
+                }
             }
         }
         return out;
@@ -205,8 +210,7 @@ public final class DashboardServer {
 
     private static void saveProjects(List<String> roots) throws IOException {
         Path f = projectsFile();
-        Files.createDirectories(f.getParent());
-        Files.writeString(f, Json.pretty(Json.valueToTree(roots)), StandardCharsets.UTF_8);
+        Files2.write(f, Json.pretty(Json.valueToTree(roots)));
     }
 
     private JsonNode projects() {
@@ -288,7 +292,7 @@ public final class DashboardServer {
         byte[] data = readBody(ex, MAX_UPLOAD);
         String stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
         ObjectNode r = com.ripple.index.BaselineArtifacts.add(engine.spec, key, name, data, stamp);
-        RippleEngine next = new RippleEngine(new com.ripple.spec.Spec(engine.spec.root));
+        RippleEngine next = new RippleEngine(new com.ripple.spec.Spec(engine.spec.root), engine.workDir, java.time.Clock.system(java.time.ZoneId.of("Asia/Seoul")));
         next.index();
         this.engine = next;
         this.knowledge = new KnowledgeApi(next);
@@ -308,8 +312,33 @@ public final class DashboardServer {
         return projects();
     }
 
+    /** 읽지 못한 분석 파일 이름 — 말없이 사라지지 않게 화면에 알린다. */
+    private List<String> brokenSessions() {
+        List<String> out = new ArrayList<>();
+        Path dir = engine.workDir.resolve("sessions");
+        if (!Files.isDirectory(dir)) {
+            return out;
+        }
+        try (Stream<Path> s = Files.list(dir)) {
+            for (Path p : s.filter(x -> x.toString().endsWith(".json")).sorted().toList()) {
+                try {
+                    engine.get(p.getFileName().toString().replace(".json", ""));
+                } catch (RippleEngine.BrokenSession e) {
+                    out.add(p.getFileName().toString());
+                } catch (RuntimeException e) {
+                    // 분석 파일이 아닌 것
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return out;
+    }
+
     private JsonNode overview() {
         ObjectNode o = Json.obj();
+        o.set("brokenSessions", Json.valueToTree(brokenSessions()));
+        o.put("sessionsDir", engine.workDir.resolve("sessions").toString());
         o.put("root", engine.spec.root.toString());
         o.put("specHash", engine.spec.specHash);
         o.put("root", engine.spec.root.toString());   // 채팅(MCP)이 같은 폴더의 대시보드가 이미 켜져 있는지 알아보는 데 씀
@@ -1041,12 +1070,10 @@ public final class DashboardServer {
         List<String> untouched = new ArrayList<>();
         String how;
         if (lower.endsWith(".docx")) {
-            com.ripple.deliverable.TemplateRegistry.register(engine.spec.root, type, tmp, safe, capture, null);
             boolean blocks = outline.stream().anyMatch(b -> b.heading() != null && b.heading().strip().matches("^TC-[A-Za-z]+-\\d+.*"));
             // 블록 템플릿은 STEP 마다 캡처 자리가 있다 — 이 프로젝트는 캡처를 요구한다
             if (blocks && !capture) {
                 capture = true;
-                com.ripple.deliverable.TemplateRegistry.register(engine.spec.root, type, tmp, safe, true, null);
             }
             if (blocks) {
                 how = "테스트케이스 블록 템플릿입니다 — 화면 시험 기록과 함께 채웁니다 (ripple test-kit → 시험 → ripple fill --run). 블록과 STEP 을 시험 수만큼 복사합니다";
@@ -1057,11 +1084,13 @@ public final class DashboardServer {
                 untouched.addAll(rep.unmappedColumns);
                 how = "이 산출물을 워드로 받으면 이 템플릿에 채워 나옵니다 (표지·결재란·모양 그대로)";
             }
+            // 채워 보는 데까지 통과한 뒤에 등록한다 — 채우지 못하는 파일이 등록된 채 남지 않게
+            com.ripple.deliverable.TemplateRegistry.register(engine.spec.root, type, tmp, safe, capture, null);
         } else {
             String yaml = com.ripple.deliverable.TemplateReader.suggest(safe, outline, dv.skeleton(type));
+            com.ripple.deliverable.TemplateFiller.Report rep = com.ripple.deliverable.XlsxFiller.fill(data, dv.skeleton(type)).report();
             com.ripple.deliverable.TemplateRegistry.register(engine.spec.root, type, tmp, safe, capture, yaml);
             yaml.lines().filter(l -> l.strip().startsWith("- {key:") && l.contains("# 리플")).forEach(l -> fills.add(l.strip().replaceAll("^- \\{key: [^,}]+, title: \"(.*)\"\\}\\s*# 리플 '(.*)'$", "구역 \"$1\" ← $2")));
-            com.ripple.deliverable.TemplateFiller.Report rep = com.ripple.deliverable.XlsxFiller.fill(data, dv.skeleton(type)).report();
             rep.tables.forEach(t -> fills.add(t.replaceAll(" \\(\\d+행\\)$", "")));
             untouched.addAll(rep.untouched);
             untouched.addAll(rep.unmappedColumns);
@@ -1207,8 +1236,10 @@ public final class DashboardServer {
             for (Path p : s.filter(x -> x.toString().endsWith(".json")).toList()) {
                 try {
                     out.add(engine.get(p.getFileName().toString().replace(".json", "")));
+                } catch (RippleEngine.BrokenSession e) {
+                    // 깨진 파일은 목록에서 빠지지만 숨기지 않는다 — 요청함 위에 알린다 (brokenSessions)
                 } catch (RuntimeException e) {
-                    // 손상된 세션 파일은 건너뛴다
+                    // 분석 파일이 아닌 것
                 }
             }
         } catch (IOException e) {

@@ -161,25 +161,55 @@ public final class RulesEditor {
         newEffort = replaceBlock(newEffort, "managementBuffer", "managementBuffer: " + arr(buf) + "\n");
         newEffort = replaceBlock(newEffort, "roles", rb.toString());
 
+        // ---- 쓰기 전에 검증: 고친 글을 임시 폴더에서 실제로 읽어 본다. 손으로 고친 파일의 모양 때문에 구역을
+        //      잘못 잘라 냈거나 읽히지 않는 글이 되면, 아무것도 쓰지 않고 이유를 돌려준다
+        Map<String, String> rateBlocks = new LinkedHashMap<>();
+        rateBlocks.put("reference", ref.toString());
+        Map<String, String> effortBlocks = new LinkedHashMap<>();
+        effortBlocks.put("units", ub.toString());
+        effortBlocks.put("artifacts", ab.toString());
+        effortBlocks.put("regressionPerTc", "regressionPerTc: " + arr(reg) + "\n");
+        effortBlocks.put("managementBuffer", "managementBuffer: " + arr(buf) + "\n");
+        effortBlocks.put("roles", rb.toString());
+        for (String problem : new String[] {unsafe(RATE, rateText, newRate, rateBlocks), unsafe(EFFORT, effortText, newEffort, effortBlocks)}) {
+            if (problem != null) {
+                errs.add("[저장 안 함] " + problem + " — 아무것도 쓰지 않았습니다. 이 파일을 손으로 고쳤다면 구역의 들여쓰기를 확인하세요");
+            }
+        }
+        if (!errs.isEmpty()) {
+            out.put("ok", false);
+            out.set("view", before);
+            return out;
+        }
+
         ArrayNode backups = out.putArray("backups");
+        Path specDir = spec.root.resolve("ripple-spec");
+        String manifestText = Files2.read(specDir.resolve("manifest.yaml"));
+        // 같은 초에 두 번 저장해도 앞의 백업을 덮어쓰지 않는다
+        Path keep = workDir.resolve("rules-history");
+        String tag = stamp;
+        for (int n = 2; Files.exists(keep.resolve(tag + "-rate-card.yaml")) || Files.exists(keep.resolve(tag + "-effort-reference.yaml")); n++) {
+            tag = stamp + "-" + n;
+        }
         try {
-            Path keep = workDir.resolve("rules-history");
             if (!newRate.equals(rateText)) {
-                Files.createDirectories(keep);
-                Files.writeString(keep.resolve(stamp + "-rate-card.yaml"), rateText, StandardCharsets.UTF_8);
-                backups.add(keep.resolve(stamp + "-rate-card.yaml").toString());
+                Files2.write(keep.resolve(tag + "-rate-card.yaml"), rateText);
+                backups.add(keep.resolve(tag + "-rate-card.yaml").toString());
                 Files2.write(rateFile, newRate);
             }
             if (!newEffort.equals(effortText)) {
-                Files.createDirectories(keep);
-                Files.writeString(keep.resolve(stamp + "-effort-reference.yaml"), effortText, StandardCharsets.UTF_8);
-                backups.add(keep.resolve(stamp + "-effort-reference.yaml").toString());
+                Files2.write(keep.resolve(tag + "-effort-reference.yaml"), effortText);
+                backups.add(keep.resolve(tag + "-effort-reference.yaml").toString());
                 Files2.write(effortFile, newEffort);
             }
-            Path specDir = spec.root.resolve("ripple-spec");
             Files2.write(specDir.resolve("manifest.yaml"), Spec.renderManifest(specDir));
-        } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
+            new Spec(spec.root);   // 실제로 열리는지
+        } catch (RuntimeException e) {
+            // 중간에 실패하면 세 파일을 전 내용으로 되돌린다 — 반만 바뀐 설정을 남기지 않는다
+            Files2.write(rateFile, rateText);
+            Files2.write(effortFile, effortText);
+            Files2.write(specDir.resolve("manifest.yaml"), manifestText);
+            throw new IllegalStateException("저장하지 못해 전 내용으로 되돌렸습니다 — " + e.getMessage(), e);
         }
         Spec next = new Spec(spec.root);
         ObjectNode after = view(next);
@@ -190,7 +220,71 @@ public final class RulesEditor {
         return out;
     }
 
-    /** 맨 왼쪽에서 시작하는 key: 구역(그 줄과 뒤따르는 들여쓴 줄)을 block 으로 바꾼다. 없으면 끝에 붙인다. 줄바꿈 방식은 원문을 따른다. */
+    /**
+     * 고친 글이 안전한지 — 읽히는지, 우리가 맡지 않은 구역이 그대로인지, 맡은 구역이 적으려던 값 그대로인지.
+     * 문제가 있으면 이유, 없으면 null. 실제 파일은 건드리지 않는다 (임시 폴더에서 읽어 본다).
+     */
+    public static String unsafe(String name, String oldText, String newText, Map<String, String> blocks) {
+        Path dir = null;
+        try {
+            dir = Files.createTempDirectory("ripple-rules");
+            Map<String, Object> was = readText(dir, "old.yaml", oldText);
+            Map<String, Object> now;
+            try {
+                now = readText(dir, "new.yaml", newText);
+            } catch (RuntimeException e) {
+                return name + " 을 고치면 읽을 수 없는 파일이 됩니다 (" + e.getMessage() + ")";
+            }
+            for (String k : was.keySet()) {
+                if (!now.containsKey(k)) {
+                    return name + " 의 '" + k + "' 구역이 사라집니다";
+                }
+                if (!blocks.containsKey(k) && !java.util.Objects.equals(was.get(k), now.get(k))) {
+                    return name + " 의 '" + k + "' 구역(고치지 않는 곳)이 달라집니다";
+                }
+            }
+            for (String k : now.keySet()) {
+                if (!was.containsKey(k) && !blocks.containsKey(k)) {
+                    return name + " 에 모르는 구역 '" + k + "' 이 생깁니다";
+                }
+            }
+            for (Map.Entry<String, String> b : blocks.entrySet()) {
+                Object want = readText(dir, "block.yaml", b.getValue()).get(b.getKey());
+                if (!java.util.Objects.equals(want, now.get(b.getKey()))) {
+                    return name + " 의 '" + b.getKey() + "' 구역이 적으려던 값과 다르게 읽힙니다 (구역 끝을 잘못 찾음)";
+                }
+            }
+            return null;
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        } finally {
+            if (dir != null) {
+                for (String f : List.of("old.yaml", "new.yaml", "block.yaml")) {
+                    try {
+                        Files.deleteIfExists(dir.resolve(f));
+                    } catch (IOException ignore) {
+                        // 임시 파일
+                    }
+                }
+                try {
+                    Files.deleteIfExists(dir);
+                } catch (IOException ignore) {
+                    // 임시 폴더
+                }
+            }
+        }
+    }
+
+    private static Map<String, Object> readText(Path dir, String name, String text) throws IOException {
+        Files.writeString(dir.resolve(name), text, StandardCharsets.UTF_8);
+        return Yaml.read(dir.resolve(name));
+    }
+
+    /**
+     * 맨 왼쪽에서 시작하는 key: 구역을 block 으로 바꾼다. 없으면 끝에 붙인다. 줄바꿈 방식은 원문을 따른다.
+     * 구역 = 그 줄 + 뒤따르는 들여쓴 줄과 맨 왼쪽의 목록 줄(`- `). 사이에 낀 빈 줄·주석 줄도 구역에 든다
+     * (구역 뒤에 붙은 빈 줄·주석은 다음 구역의 것으로 보고 남긴다).
+     */
     static String replaceBlock(String text, String key, String block) {
         String nl = text.contains("\r\n") ? "\r\n" : "\n";
         String[] lines = text.split("\r?\n", -1);
@@ -206,8 +300,14 @@ public final class RulesEditor {
             return (text.endsWith("\n") || text.isEmpty() ? text : text + nl) + body + nl;
         }
         int end = start + 1;
-        while (end < lines.length && (lines[end].startsWith(" ") || lines[end].startsWith("\t")) && !lines[end].isBlank()) {
-            end++;
+        for (int i = end; i < lines.length; i++) {
+            String l = lines[i];
+            boolean inside = !l.isBlank() && (l.startsWith(" ") || l.startsWith("\t") || l.startsWith("- ") || l.equals("-"));
+            if (inside) {
+                end = i + 1;
+            } else if (!l.isBlank() && !l.startsWith("#")) {
+                break;
+            }
         }
         List<String> out = new ArrayList<>(List.of(lines).subList(0, start));
         out.add(body);

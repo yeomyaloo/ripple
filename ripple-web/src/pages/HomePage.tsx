@@ -86,6 +86,12 @@ export function HomePage({ overview }: { overview: Overview | null }) {
         </div>
       </div>
       {msg && <div className={`note ${msg.startsWith('실패') ? 'err' : 'okn'}`} style={{ marginBottom: 16 }}>{msg}</div>}
+      {(overview?.brokenSessions?.length ?? 0) > 0 && (
+        <div className="note err" style={{ marginBottom: 16 }} data-testid="broken-sessions">
+          <b>읽지 못한 분석 파일 {overview!.brokenSessions!.length}개</b> — 파일이 비어 있거나 중간에 잘려 아래 목록에 나오지 않습니다: {overview!.brokenSessions!.join(', ')}
+          <br />파일은 그대로 두었습니다 ({overview!.sessionsDir}). 백업이 있으면 그것으로 바꾸고, 없으면 다른 곳으로 옮긴 뒤 다시 분석하세요.
+        </div>
+      )}
 
       <div className="inbox-bar">
         <div className="seg-filter" role="tablist" aria-label="요청 거르기">

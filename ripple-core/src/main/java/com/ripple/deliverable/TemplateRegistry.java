@@ -211,6 +211,11 @@ public final class TemplateRegistry {
         }
         String rel = DIR + "/" + type + "-" + name.replaceAll("[\\\\/:*?\"<>|]", "_");
         String layoutRel = layoutYaml == null ? null : DIR + "/" + type + ".layout.yaml";
+        return Files2.withLock(root.resolve(FILE), () -> registerLocked(root, type, source, name, capture, layoutYaml, rel, layoutRel));
+    }
+
+    private static TemplateRegistry registerLocked(Path root, String type, Path source, String name, boolean capture, String layoutYaml,
+                                                   String rel, String layoutRel) {
         try {
             Files.createDirectories(root.resolve(DIR));
             Files.copy(source, root.resolve(rel), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -224,11 +229,14 @@ public final class TemplateRegistry {
         Map<String, Map<String, String>> all = new LinkedHashMap<>();
         for (String t : cur.config.keySet()) {
             Map<String, String> m = new LinkedHashMap<>();
-            for (String k : List.of("file", "source", "capture", "layout")) {
-                String v = Yaml.str(cur.config.get(t), k);
-                if (v != null) {
-                    m.put(k, v);
-                }
+            // 다른 산출물의 줄은 손으로 적은 항목까지 그대로 옮긴다 (아는 네 항목만 남기고 버리지 않는다)
+            Object entry = cur.config.get(t);
+            if (entry instanceof Map<?, ?> em) {
+                em.forEach((k, v) -> {
+                    if (v != null && !(v instanceof Map) && !(v instanceof List)) {
+                        m.put(String.valueOf(k), String.valueOf(v));
+                    }
+                });
             }
             all.put(t, m);
         }

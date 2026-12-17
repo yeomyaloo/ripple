@@ -193,21 +193,19 @@ public final class EvidenceStore {
         }
 
         // 저장 — 앞서 올린 것과 합치되 같은 번호는 새 것으로
-        Map<String, JsonNode> merged = new LinkedHashMap<>();
-        load(sessionId).forEach(x -> merged.put(x.path("id").asText(), x));
-        merged.putAll(accepted);
         Path d = dir(sessionId);
-        try {
-            Files.createDirectories(d);
+        com.ripple.util.Files2.withLock(d.resolve("results.json"), () -> {
+            Map<String, JsonNode> merged = new LinkedHashMap<>();
+            load(sessionId).forEach(x -> merged.put(x.path("id").asText(), x));
+            merged.putAll(accepted);
             for (Map.Entry<String, byte[]> e : images.entrySet()) {
-                Files.write(d.resolve(e.getKey()), e.getValue());
+                com.ripple.util.Files2.writeBytes(d.resolve(e.getKey()), e.getValue());
             }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        ArrayNode arr = Json.arr();
-        merged.values().forEach(arr::add);
-        Json.write(d.resolve("results.json"), arr);
+            ArrayNode arr = Json.arr();
+            merged.values().forEach(arr::add);
+            Json.write(d.resolve("results.json"), arr);
+            return null;
+        });
         Map<String, Integer> by = new LinkedHashMap<>();
         accepted.values().forEach(x -> by.merge(x.path("status").asText(), 1, Integer::sum));
         return new Result(errors, accepted.size(), by);

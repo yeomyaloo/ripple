@@ -165,18 +165,17 @@ public final class DesignStore {
         if (!errors.isEmpty()) {
             return new Result(errors, 0, kindOf.size());
         }
-        Map<String, JsonNode> merged = load(s.id);
-        merged.putAll(accepted);
-        ObjectNode out = Json.obj();
-        out.put("sessionId", s.id);
-        ArrayNode arr = out.putArray("items");
-        merged.values().forEach(arr::add);
-        try {
-            Files.createDirectories(root);
-        } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
-        Json.write(file(s.id), out);
+        // 읽고-합치고-쓰기를 한 번에 하나씩 — 화면과 채팅이 동시에 올려도 한쪽 것이 사라지지 않는다
+        com.ripple.util.Files2.withLock(file(s.id), () -> {
+            Map<String, JsonNode> merged = load(s.id);
+            merged.putAll(accepted);
+            ObjectNode out = Json.obj();
+            out.put("sessionId", s.id);
+            ArrayNode arr = out.putArray("items");
+            merged.values().forEach(arr::add);
+            Json.write(file(s.id), out);
+            return null;
+        });
         return new Result(errors, accepted.size(), kindOf.size());
     }
 

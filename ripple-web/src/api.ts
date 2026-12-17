@@ -24,6 +24,9 @@ export interface Overview {
   crCount: number;
   sessionCount: number;
   apiKey: boolean;
+  /** 읽지 못한 분석 파일 이름 (비어 있거나 중간에 잘림) */
+  brokenSessions?: string[];
+  sessionsDir?: string;
 }
 
 /** 실제 AI 분석 기록 (Claude 가 리플에 연결해 낸 원본) */

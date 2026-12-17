@@ -72,12 +72,7 @@ public final class Json {
     }
 
     public static void write(Path p, Object o) {
-        try {
-            Files.createDirectories(p.toAbsolutePath().getParent());
-            Files.writeString(p, pretty(o) + "\n", StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        Files2.write(p, pretty(o) + "\n");
     }
 
     public static String text(JsonNode n, String field) {
