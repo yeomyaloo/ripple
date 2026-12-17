@@ -1,6 +1,6 @@
 {
   "name": "ripple",
-  "version": "0.6.9",
+  "version": "0.6.10",
   "description": "변경요청(CR) 영향도 분석과 CR 산출물: 분석 하네스(MCP 서버), 분석·산출물·화면 시험 스킬. API 키 없이 AI 도구에서 그대로 쓴다",
   "author": {
     "name": "yeomyaloo"

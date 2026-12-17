@@ -14,8 +14,8 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-83%20passed-1f8a4c)
-![UI tests](https://img.shields.io/badge/UI%20tests-47%2F47-1f8a4c?logo=playwright&logoColor=white)
+![Unit tests](https://img.shields.io/badge/unit%20tests-163%20passed-1f8a4c)
+![UI tests](https://img.shields.io/badge/UI%20tests-65%2F65-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-17%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
 ![Data](https://img.shields.io/badge/data-100%25%20synthetic-555)
@@ -99,7 +99,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.9
+### What's new — 0.3 to 0.6.10
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -107,6 +107,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.10 — the dashboard only answers its own screen.** Every request now passes one gate: a non-local `Host` is refused (blocks DNS rebinding), `/api` refuses requests another site's page sent (`Origin`, `Sec-Fetch-Site`), and every write needs the `X-Ripple` header only the dashboard's own page can add. Before this, only five write routes were guarded — another web page open in the same browser could replace baseline files, start analyses (including the paid API mode), switch projects or forge approvals. Session ids that leave the sessions folder are rejected, and a report is read only from `reports/<session id>.md`.
 - **0.6.9 — Hangul (.hwpx) and PDF export.** Deliverable drafts now download as `.hwpx` (written directly as OWPML, no libraries; text and tables only) and PDF (landscape A4, printed through the local Edge/Chrome like the client report). Not verified: opening the `.hwpx` in Hancom Office — it was not installed on the build machine.
 - **0.6.8 — rates and effort units from the dashboard.** A new "단가·공수 기준" page edits the contract rate reference, per-item effort ranges, artifact/regression units, management buffer and role split. Any invalid value rejects the whole save with reasons; a save keeps the previous files, bumps the spec hash and applies to new analyses only.
 - **0.6.7 — linked update recognizes the same program.** When two analyses name the same place differently — a program ID in one, its file path in the other, or the same path with backslashes or `./` — `relink` treats them as one item instead of "removed + added", and carries the design over under the new name. Program IDs also attach when the program list writes paths with backslashes.
@@ -302,6 +303,27 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.10 — 대시보드는 자기 화면에서 온 요청만 받는다
+
+대시보드는 이 컴퓨터(127.0.0.1)에서만 열리지만, **같은 브라우저에 열려 있는 다른 웹 페이지**가 127.0.0.1 로 몰래 요청을 보내는 것은 막지 못하고 있었다. 화면 검사가 걸린 곳은 단가 저장·설계 올리기·시험 도구 다섯 군데뿐이어서, 나머지 쓰기 요청(기준 산출물 교체, 분석 시작·재생, API 방식 실행, 프로젝트 전환·만들기, 승인, 지식 문서 올리기·승인·삭제, 템플릿 등록, 연동 반영)은 누가 보냈는지 확인하지 않았다. 실제로 다른 사이트 주소를 붙인 요청 한 번으로 기준 산출물이 교체됐다.
+
+이제 **모든 요청이 문 하나를 거친다.**
+
+| 검사 | 막는 것 |
+|---|---|
+| 주소(Host)가 `127.0.0.1`·`localhost` 가 아니면 화면 파일까지 전부 거부 | 다른 사이트 이름을 이 컴퓨터로 돌려 내용을 읽어 가는 수법 |
+| `/api` 는 다른 사이트에서 온 요청(Origin, Sec-Fetch-Site)이면 읽기도 거부 | 다른 페이지가 보낸 읽기 — 읽기만 해도 파일이 생기는 경로 포함 |
+| 읽기가 아닌 요청은 화면이 붙이는 `X-Ripple` 머리말이 있어야 함 | 다른 페이지가 보낸 쓰기·실행 전부 (브라우저는 다른 사이트가 이 머리말을 붙이지 못하게 막는다) |
+
+- **분석 번호로 폴더를 벗어나지 못한다.** 번호에 `../`, 경로 구분자, 드라이브 표기가 있으면 "없는 세션"으로 끝난다.
+- **보고서는 `reports/<분석 번호>.md` 만 읽는다.** 분석 파일에 적힌 보고서 경로가 다른 파일을 가리키면 그 파일을 읽지 않고 분석 내용으로 보고서를 다시 만든다.
+- **주소의 `%` 표기가 잘못되면** 연결을 끊지 않고 이유를 돌려준다 (400).
+- **화면을 쓰는 방법은 그대로다.** 화면은 원래 모든 요청에 머리말을 붙이고 있었다. 화면을 거치지 않고 `curl` 등으로 쓰기 요청을 직접 보내던 스크립트가 있다면 `-H "X-Ripple: 1"` 을 붙여야 한다 (읽기는 그대로).
+
+확인한 것: 테스트 163건 통과(2건 추가 — 쓰기 경로 16개를 머리말 없이·다른 사이트 출처로 보내 전부 403, 거부된 요청이 기록을 남기지 않음, 다른 주소·다른 사이트 읽기 403, 번호·보고서 경로로 다른 파일 읽기 실패), 화면 테스트 65/65. 새 빌드를 띄워 지난번에 통했던 요청을 그대로 다시 보냈다 — 기준 산출물 교체 403(파일 변화 없음), API 방식 실행·분석 시작·재생·프로젝트 전환 403, 다른 주소 읽기 403, 화면에서 온 요청은 200.
+
+**막지 않는 것:** 이 컴퓨터에서 직접 도는 다른 프로그램. 머리말을 붙이면 요청할 수 있고, 그런 프로그램은 어차피 파일을 직접 고칠 수 있다. 프로젝트 전환은 화면에서 고른 폴더라면 어느 폴더든 받는다.
 
 #### 0.6.9 — 산출물을 한글(.hwpx)과 PDF 로도 내려받는다
 

@@ -86,7 +86,7 @@ public class TestRunnerTest {
         DashboardServer server = new DashboardServer(engine);
         int port = server.start(0);
         try {
-            String sid = Json.parse(send(port, "POST", "/api/replay?cr=CR-003", null, false).body()).path("sessions").get(0).path("sessionId").asText();
+            String sid = Json.parse(send(port, "POST", "/api/replay?cr=CR-003", null, true).body()).path("sessions").get(0).path("sessionId").asText();
             Session s = engine.get(sid);
             String target = s.trace.path("impacts").get(0).path("target").asText();
 

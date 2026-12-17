@@ -22,8 +22,103 @@ public class DashboardServerTest {
         b = "POST".equals(method)
                 ? b.POST(body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofByteArray(body))
                 : b.GET();
+        if ("POST".equals(method)) {
+            b.header("X-Ripple", "1");
+        }
         HttpResponse<String> r = http.send(b.build(), HttpResponse.BodyHandlers.ofString());
         return Json.parse(r.body());
+    }
+
+    /** 머리말을 마음대로 붙여 보내는 요청 — 화면이 아닌 곳에서 온 요청을 흉내 낸다. Host 는 자바가 막아 소켓으로 직접 보낸다. */
+    private static int raw(int port, String method, String path, String... headers) throws Exception {
+        try (java.net.Socket so = new java.net.Socket("127.0.0.1", port)) {
+            StringBuilder sb = new StringBuilder(method + " " + path + " HTTP/1.1\r\n");
+            boolean host = false;
+            for (int i = 0; i < headers.length; i += 2) {
+                sb.append(headers[i]).append(": ").append(headers[i + 1]).append("\r\n");
+                host |= headers[i].equalsIgnoreCase("Host");
+            }
+            if (!host) {
+                sb.append("Host: 127.0.0.1:").append(port).append("\r\n");
+            }
+            sb.append("Content-Length: 0\r\nConnection: close\r\n\r\n");
+            so.getOutputStream().write(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            so.getOutputStream().flush();
+            String first = new java.io.BufferedReader(new java.io.InputStreamReader(so.getInputStream(), java.nio.charset.StandardCharsets.UTF_8)).readLine();
+            return Integer.parseInt(first.split(" ")[1]);
+        }
+    }
+
+    @Test
+    public void 화면이_아닌_곳에서_온_요청은_전부_거부한다() throws Exception {
+        com.ripple.engine.RippleEngine engine = TestSupport.engine();
+        DashboardServer server = new DashboardServer(engine);
+        int port = server.start(0);
+        try {
+            long before = java.nio.file.Files.exists(engine.decisions().file()) ? java.nio.file.Files.size(engine.decisions().file()) : 0L;
+            // 화면 표시(X-Ripple) 없는 쓰기 요청 — 분석 실행, 유료 실행, 프로젝트 전환, 기준 산출물, 승인, 지식 문서까지 전부
+            String[] posts = {"/api/replay?cr=CR-003", "/api/start?cr=CR-003", "/api/api-run?cr=CR-003", "/api/project?root=C%3A%5C",
+                "/api/project/remove?root=x", "/api/project/create?root=x&name=n&source=s", "/api/baseline?key=requirements&name=a.xlsx",
+                "/api/upload?name=a.json", "/api/template?name=a.docx", "/api/draft", "/api/review?id=x", "/api/link/apply?id=x&scope=a",
+                "/api/rules", "/api/knowledge/ingest?name=a.md", "/api/knowledge/status?id=x&status=approved", "/api/knowledge/remove?id=x"};
+            for (String p : posts) {
+                assertEquals(p, 403, raw(port, "POST", p));
+                assertEquals(p + " (다른 사이트)", 403, raw(port, "POST", p, "X-Ripple", "1", "Origin", "https://evil.example.com"));
+            }
+            assertEquals("거부된 요청은 아무 기록도 남기지 않는다", before, java.nio.file.Files.exists(engine.decisions().file()) ? java.nio.file.Files.size(engine.decisions().file()) : 0L);
+
+            // 읽기 — 주소(Host)가 이 컴퓨터가 아니면 화면 파일도, 자료도 주지 않는다
+            assertEquals(403, raw(port, "GET", "/api/projects", "Host", "evil.example.com"));
+            assertEquals(403, raw(port, "GET", "/api/overview", "Host", "evil.example.com:" + port));
+            assertEquals(403, raw(port, "GET", "/", "Host", "evil.example.com"));
+            // 다른 사이트 페이지가 브라우저로 보낸 읽기
+            assertEquals(403, raw(port, "GET", "/api/ai-runs", "Sec-Fetch-Site", "cross-site"));
+            assertEquals(403, raw(port, "GET", "/api/overview", "Sec-Fetch-Site", "same-site"));
+            assertEquals(403, raw(port, "GET", "/api/overview", "Origin", "https://evil.example.com"));
+
+            // 화면에서 온 요청은 그대로 통과
+            assertEquals(200, raw(port, "GET", "/"));
+            assertEquals(200, raw(port, "GET", "/api/overview"));
+            assertEquals(200, raw(port, "GET", "/api/overview", "Host", "localhost:" + port, "Sec-Fetch-Site", "same-origin"));
+            assertEquals(200, raw(port, "GET", "/api/overview", "Sec-Fetch-Site", "none"));
+            assertEquals(200, raw(port, "POST", "/api/replay?cr=CR-003", "X-Ripple", "1", "Origin", "http://127.0.0.1:" + port));
+        } finally {
+            server.stop();
+        }
+    }
+
+    @Test
+    public void 분석_번호와_보고서_경로로_다른_파일을_읽지_못한다() throws Exception {
+        com.ripple.engine.RippleEngine engine = TestSupport.engine();
+        DashboardServer server = new DashboardServer(engine);
+        int port = server.start(0);
+        try {
+            // 분석 폴더 밖에 분석 파일처럼 생긴 것을 두고, 번호에 ../ 를 넣어 읽으려는 시도
+            java.nio.file.Files.writeString(engine.workDir.resolve("outside.json"), "{\"id\":\"outside\",\"crId\":\"CR-X\",\"phase\":\"DONE\"}");
+            for (String bad : new String[] {"..%2Foutside", "..%5Coutside", "..%2F..%2Fpom", "C%3A%5Cx", "a%2Fb", "%00"}) {
+                JsonNode r = call(port, "GET", "/api/session?id=" + bad, null);
+                assertTrue(bad + " → " + r, r.path("error").asText().startsWith("없는 세션"));
+                assertTrue(call(port, "GET", "/api/report?id=" + bad, null).path("error").asText().startsWith("없는 세션"));
+            }
+
+            // 분석 파일의 보고서 경로를 다른 파일로 바꿔 놓아도 그 파일은 읽지 않는다 — 분석 내용으로 다시 만든다
+            String sid = call(port, "POST", "/api/replay?cr=CR-003", null).path("sessions").get(0).path("sessionId").asText();
+            java.nio.file.Path secret = engine.workDir.resolve("secret.txt");
+            java.nio.file.Files.writeString(secret, "SECRET-CONTENT");
+            java.nio.file.Path file = engine.workDir.resolve("sessions").resolve(sid + ".json");
+            com.fasterxml.jackson.databind.node.ObjectNode json = (com.fasterxml.jackson.databind.node.ObjectNode) Json.read(file);
+            json.put("reportPath", secret.toAbsolutePath().toString());
+            Thread.sleep(1100);
+            java.nio.file.Files.writeString(file, Json.pretty(json));
+            String md = call(port, "GET", "/api/report?id=" + sid, null).path("markdown").asText();
+            assertTrue(md.contains("영향도 분석서"));
+            assertTrue(!md.contains("SECRET-CONTENT"));
+
+            // 주소의 % 표기가 잘못되면 연결을 끊지 않고 이유를 돌려준다
+            assertEquals(400, raw(port, "GET", "/api/session?id=%zz"));
+        } finally {
+            server.stop();
+        }
     }
 
     @Test

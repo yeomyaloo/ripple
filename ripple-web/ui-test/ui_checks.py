@@ -525,7 +525,7 @@ class Run:
 
         def cleanup():
             for i in ids:
-                page.evaluate("id => fetch('/api/knowledge/remove?id=' + id, {method: 'POST'})", i)
+                page.evaluate("id => fetch('/api/knowledge/remove?id=' + id, {method: 'POST', headers: {'X-Ripple': '1'}})", i)
             left = page.evaluate("fetch('/api/knowledge').then(r=>r.json()).then(j=>j.docs.filter(d=>d.ingested).length)")
             assert left == 0, f"남은 문서 {left}"
             return f"올린 {len(ids)}건 정리"

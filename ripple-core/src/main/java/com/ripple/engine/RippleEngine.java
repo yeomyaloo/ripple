@@ -304,7 +304,13 @@ public final class RippleEngine {
         return text;
     }
 
+    /** 분석 번호로 쓸 수 있는 글자 — 폴더를 벗어나는 표기(../, 드라이브, 구분자)는 받지 않는다. */
+    private static final java.util.regex.Pattern SESSION_ID = java.util.regex.Pattern.compile("[A-Za-z0-9가-힣_.()\\[\\] -]{1,160}");
+
     public Session get(String id) {
+        if (id == null || id.contains("..") || !SESSION_ID.matcher(id).matches()) {
+            throw new IllegalArgumentException("없는 세션: " + id);
+        }
         Session s;
         // 쓰기(persist)와 같은 잠금 — 이 프로세스가 쓰는 도중의 파일을 '다른 프로세스가 고친 것'으로 잘못 읽어 들이지 않게
         synchronized (fileLock) {
@@ -617,8 +623,11 @@ public final class RippleEngine {
         if (!s.isComplete()) {
             throw new IllegalStateException("아직 완료되지 않은 세션입니다 (현재 " + s.phase + ")");
         }
-        Path f = s.reportPath == null ? null : spec.root.resolve(s.reportPath);
-        if (f == null || !Files.exists(f)) {
+        Path f = s.reportPath == null ? null : spec.root.resolve(s.reportPath).normalize();
+        // 분석 파일에 적힌 경로를 그대로 믿지 않는다 — reports 폴더의 '<분석 번호>.md' 만 읽는다 (그 밖의 파일은 읽지 않고 다시 만든다)
+        boolean ours = f != null && f.getFileName() != null && f.getFileName().toString().equals(s.id + ".md")
+                && f.getParent() != null && f.getParent().getFileName() != null && f.getParent().getFileName().toString().equals("reports");
+        if (!ours || !Files.exists(f)) {
             // 보고서 파일이 없는 세션(다른 PC에서 가져온 실제 AI 분석 기록 등)은 세션 내용으로 다시 만든다
             return new ReportWriter(index()).render(s, s.completedAt == null ? now() : s.completedAt);
         }

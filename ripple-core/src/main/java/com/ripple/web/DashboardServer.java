@@ -73,8 +73,9 @@ public final class DashboardServer {
     private void handle(HttpExchange ex) throws IOException {
         String path = ex.getRequestURI().getPath();
         String method = ex.getRequestMethod();
-        Map<String, String> q = query(ex.getRequestURI().getRawQuery());
         try {
+            guard(ex, method, path);
+            Map<String, String> q = query(ex.getRequestURI().getRawQuery());
             if ("GET".equals(method) && !path.startsWith("/api/")) {
                 serveStatic(ex, path);
                 return;
@@ -754,19 +755,41 @@ public final class DashboardServer {
         engine.decisions().record(nowText(), s.id, "EXPORT", "DELIVERABLE", name, "", b.length + " bytes");
     }
 
+    private static final String LOCAL = "(127\\.0\\.0\\.1|localhost|\\[::1\\])(:\\d+)?";
+
     /**
-     * 파일을 쓰거나 명령을 돌리는 요청은 이 화면에서 온 것만 받는다. 다른 웹 페이지가 사용자의 브라우저로
-     * 127.0.0.1 에 몰래 요청을 보내 스크립트를 바꾸고 돌리는 일을 막는다 — 화면은 X-Ripple 머리말을 붙이고,
-     * 브라우저는 다른 사이트가 그런 머리말을 붙이는 것을 (서버가 허락하지 않는 한) 막는다.
+     * 모든 요청이 거치는 문. 다른 웹 페이지가 사용자의 브라우저로 127.0.0.1 에 몰래 요청을 보내는 일을 막는다.
+     * <ul>
+     * <li>주소(Host)가 이 컴퓨터가 아니면 전부 거부 — 다른 사이트 이름을 이 컴퓨터로 돌려 내용을 읽어 가는 수법을 막는다.</li>
+     * <li>/api 는 다른 사이트에서 온 요청(Origin, Sec-Fetch-Site)이면 읽기도 거부.</li>
+     * <li>읽기가 아닌 요청은 화면이 붙이는 X-Ripple 머리말이 있어야 한다 — 브라우저는 다른 사이트가 이 머리말을
+     * 붙이는 것을 (서버가 허락하지 않는 한) 막는다. 서버는 허락하지 않는다.</li>
+     * </ul>
      */
-    private void localOnly(HttpExchange ex) {
+    private static void guard(HttpExchange ex, String method, String path) {
         String host = String.valueOf(ex.getRequestHeaders().getFirst("Host"));
+        if (!host.matches(LOCAL)) {
+            throw new SecurityException("이 주소로는 리플을 열 수 없습니다 — http://127.0.0.1 주소로 여세요");
+        }
+        if (!path.startsWith("/api/")) {
+            if (!"GET".equals(method)) {
+                throw new SecurityException("이 요청은 리플 화면에서만 보낼 수 있습니다");
+            }
+            return;
+        }
         String origin = ex.getRequestHeaders().getFirst("Origin");
-        boolean hostOk = host.matches("(127\\.0\\.0\\.1|localhost|\\[::1\\])(:\\d+)?");
-        boolean originOk = origin == null || origin.matches("https?://(127\\.0\\.0\\.1|localhost|\\[::1\\])(:\\d+)?");
-        if (!hostOk || !originOk || ex.getRequestHeaders().getFirst("X-Ripple") == null) {
+        String site = ex.getRequestHeaders().getFirst("Sec-Fetch-Site");
+        boolean originOk = origin == null || origin.matches("https?://" + LOCAL);
+        boolean siteOk = site == null || site.equals("same-origin") || site.equals("none");
+        boolean marked = "GET".equals(method) || ex.getRequestHeaders().getFirst("X-Ripple") != null;
+        if (!originOk || !siteOk || !marked) {
             throw new SecurityException("이 요청은 리플 화면에서만 보낼 수 있습니다");
         }
+    }
+
+    /** 예전 이름 — 문(guard)이 모든 요청을 이미 검사한다. 파일을 쓰거나 명령을 돌리는 곳에 표시로 남긴다. */
+    private void localOnly(HttpExchange ex) {
+        guard(ex, ex.getRequestMethod(), ex.getRequestURI().getPath());
     }
 
     /** 단가·공수 기준 저장 — 검사에 걸리면 아무것도 쓰지 않는다. 저장하면 설정을 다시 읽는다 (이미 끝난 분석의 숫자는 그대로). */
@@ -1308,8 +1331,12 @@ public final class DashboardServer {
         for (String kv : raw.split("&")) {
             int i = kv.indexOf('=');
             if (i > 0) {
-                m.put(URLDecoder.decode(kv.substring(0, i), StandardCharsets.UTF_8),
-                        URLDecoder.decode(kv.substring(i + 1), StandardCharsets.UTF_8));
+                try {
+                    m.put(URLDecoder.decode(kv.substring(0, i), StandardCharsets.UTF_8),
+                            URLDecoder.decode(kv.substring(i + 1), StandardCharsets.UTF_8));
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException("주소의 글자 표기(%)가 잘못됐습니다: " + kv.substring(0, i));
+                }
             }
         }
         return m;
@@ -1325,6 +1352,7 @@ public final class DashboardServer {
         byte[] b = Json.compact(body).getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
         ex.getResponseHeaders().set("Cache-Control", "no-store");
+        ex.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
         ex.sendResponseHeaders(status, b.length);
         try (OutputStream os = ex.getResponseBody()) {
             os.write(b);

@@ -333,7 +333,7 @@ public class IngestTest {
             try {
                 var b = java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + path));
                 b = body == null && !path.startsWith("/api/knowledge/status") && !path.startsWith("/api/knowledge/remove") ? b.GET()
-                        : b.POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(body == null ? new byte[0] : body));
+                        : b.POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(body == null ? new byte[0] : body)).header("X-Ripple", "1");
                 return com.ripple.util.Json.parse(http.send(b.build(), java.net.http.HttpResponse.BodyHandlers.ofString()).body());
             } catch (Exception ex) {
                 throw new IllegalStateException(ex);
