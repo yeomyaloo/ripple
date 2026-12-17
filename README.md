@@ -14,7 +14,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-163%20passed-1f8a4c)
+![Unit tests](https://img.shields.io/badge/unit%20tests-169%20passed-1f8a4c)
 ![UI tests](https://img.shields.io/badge/UI%20tests-65%2F65-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-17%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
@@ -99,7 +99,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.10
+### What's new — 0.3 to 0.6.11
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -107,6 +107,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.11 — a new project no longer inherits the sample.** `init` used to copy the sample project's settings as they were, so a new project's prompts cited the sample's requirement IDs and contract clause, its rate card pointed at the sample's contract file with the sample's unit prices, and `project.yaml` named a common-code table that was never found. Those are now neutral or left empty. `verify` runs to the end without a gold set instead of crashing. Schedules mark the approval meeting, release window and team size as assumptions (`[확인 필요]`) when the project has not registered them. Values compared only as strings (`"GOLD".equals(...)`, select options) are recognized as a value set, so the places listing them become required candidates. `.xlsx` files without row numbers are read. User mistakes print one line instead of a Java stack trace.
 - **0.6.10 — the dashboard only answers its own screen.** Every request now passes one gate: a non-local `Host` is refused (blocks DNS rebinding), `/api` refuses requests another site's page sent (`Origin`, `Sec-Fetch-Site`), and every write needs the `X-Ripple` header only the dashboard's own page can add. Before this, only five write routes were guarded — another web page open in the same browser could replace baseline files, start analyses (including the paid API mode), switch projects or forge approvals. Session ids that leave the sessions folder are rejected, and a report is read only from `reports/<session id>.md`.
 - **0.6.9 — Hangul (.hwpx) and PDF export.** Deliverable drafts now download as `.hwpx` (written directly as OWPML, no libraries; text and tables only) and PDF (landscape A4, printed through the local Edge/Chrome like the client report). Not verified: opening the `.hwpx` in Hancom Office — it was not installed on the build machine.
 - **0.6.8 — rates and effort units from the dashboard.** A new "단가·공수 기준" page edits the contract rate reference, per-item effort ranges, artifact/regression units, management buffer and role split. Any invalid value rejects the whole save with reasons; a save keeps the previous files, bumps the spec hash and applies to new analyses only.
@@ -303,6 +304,32 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.11 — 새 프로젝트에 샘플 내용이 딸려 가지 않는다
+
+샘플이 아닌 프로젝트를 `init` 으로 만들어 처음부터 써 보니, 샘플 프로젝트에서만 맞는 것들이 새 프로젝트의 사실처럼 들어가 있었다.
+
+| 무엇이 | 전에는 | 이제는 |
+|---|---|---|
+| `verify` | 샘플 정답(CR-001)을 찾다가 자바 오류로 끝남. 그 앞 지표는 "0/0 (0%)" | 정답셋이 없으면 정확도 단계를 건너뛰고 이유와 정답을 두는 자리를 알려 준 뒤 끝까지 돈다. 정답이 일부만 있으면 있는 것만 잰다 |
+| AI 지시문 | 샘플의 요구사항 번호(REQ-INF 등)와 계약 조항(제8조)으로 판정하라고 적혀 있음 | "기준선의 비기능 요구사항과 계약서의 해당 조항. 못 찾으면 `[확인 필요]`" |
+| 단가 참고값 | 샘플 계약 파일 경로와 샘플 단가(55만 원 등)·할증률 | 비어 있음 — 화면 '단가·공수 기준'에서 이 프로젝트 것을 적는다 |
+| 공통코드 | 못 찾았다고 말하면서 `project.yaml` 에 `TB_COMMON_CODE`, `db/data.sql` 을 적음 | 찾았을 때만 파일과 테이블 이름(INSERT 문에서 읽음)을 적는다. 못 찾으면 주석으로 자리만 남긴다 |
+| 분석서 일정 | 아무도 정하지 않은 "변경관리위원회 승인 (목요일)", 일요일 반영, 투입 인원을 사실처럼 적음 | 운영 반영 절차가 등록되지 않았으면 단계 이름을 "변경 승인"으로 하고 요일·점검 시간·투입 인원에 `[확인 필요]` 를 붙인다. 일정 근거 첫 줄에 "기본 가정으로 계산 — 참고용"이라고 적는다 |
+| 문자열로만 비교하는 값 | 등급이 enum 이 아니라 `"GOLD".equals(...)` 와 화면 선택 항목으로만 있으면 필수 후보 0건 — 빠뜨려도 게이트가 통과 | 같은 값 2개 이상을 두 곳 이상이 함께 나열하면 값 집합으로 본다. 나열한 곳이 필수 후보가 되고, 빠뜨리면 게이트가 거부한다 |
+| 행 번호가 없는 엑셀 | 숫자 변환 오류로 못 읽음 | 읽는다 (행·칸 번호는 규격상 생략할 수 있다) |
+| 빈 소스 폴더 | `init` 은 말없이 통과, `verify` 는 javac 오류로 죽음 | `init` 이 "자바 소스가 하나도 없습니다"라고 알리고, `verify` 는 그 이유로 실패한다 |
+| `--source` 상대 경로 | 새 프로젝트 폴더 기준으로만 찾음 | 명령을 친 자리 기준으로 먼저 찾고, 없으면 프로젝트 폴더 기준 |
+| 잘못 친 명령·없는 파일 | 자바 오류 줄이 줄줄이 나옴 | `오류: <이유>` 한 줄 (오류 줄을 보려면 환경변수 `RIPPLE_DEBUG=1`) |
+
+- **운영 반영 절차를 등록하는 곳:** `project.yaml` 의 `infra` 가 가리키는 운영 환경 목록(`inventory.yaml`)의 `maintenance` (승인 회의 요일 `cab.day`, 정기 점검 시간 `regularWindow`, 사전 공지 `noticeDays`). 적어 두면 그대로 사실로 계산한다.
+- **투입 인원:** `ripple-spec/rules/schedule-rules.yaml` 의 `team` 을 이 프로젝트 인원으로 고치고 `assumed: true` 를 `false` 로 바꾼다.
+- **문자열 값 집합은 이름이 없다.** AI 는 분석 의도의 `valueSet` 에 이미 있는 값 하나(예: `GOLD`)를 적거나 키워드에 넣으면 된다 — 새 프로젝트의 지시문에 그렇게 적혀 있다. 한 곳에만 나열된 값은 우연일 수 있어 집합으로 보지 않는다.
+- **샘플 프로젝트와 이미 만든 프로젝트는 그대로다.** 바꾼 문구는 `init` 이 새로 놓는 설정에만 들어간다. 이미 만든 프로젝트의 `ripple-spec` 은 건드리지 않으니, 위 표의 샘플 문구가 남아 있으면 손으로 고친다. `--from` 으로 다른 프로젝트 설정을 본뜨면 그 설정이 그대로 간다.
+
+확인한 것: 테스트 169건 통과(6건 추가 — 새 프로젝트 설정에 샘플 문구가 남지 않는지, 공통코드 테이블 읽기, 정답셋 없는 `verify`, 문자열 값 필수 후보, 일정 가정 표시, 행 번호 없는 엑셀), 샘플 프로젝트 `verify` 통과와 지표 불변(값 집합 5개, 후보 재현율 0.99, 필수 후보 정밀도 1.00), 화면 테스트 65/65. 가짜 프로젝트(enum 없이 등급을 문자열로 비교)를 새로 만들어 같은 분석을 다시 돌렸다 — 필수 후보 0건 → 2건(서비스의 등급 분기, 화면의 등급 선택), 화면을 빼고 내면 게이트가 거부, 분석서에 "변경관리위원회"·"제8조"·샘플 계약 파일 이름이 없음.
+
+**하지 않은 것:** 값이 한 곳에만 나열된 경우(예: 서비스 한 군데에서만 비교)는 여전히 필수 후보가 아니다 — 키워드 후보로만 나온다. 공휴일은 여전히 일정에 넣지 않는다.
 
 #### 0.6.10 — 대시보드는 자기 화면에서 온 요청만 받는다
 

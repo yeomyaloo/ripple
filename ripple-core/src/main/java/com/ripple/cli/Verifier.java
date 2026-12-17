@@ -39,6 +39,9 @@ public final class Verifier {
     public boolean run() {
         Spec spec = engine.spec;
         List<String> crIds = crIds();
+        // 정답셋(사람이 만든 정답)이 있는 요청만 정확도를 잰다 — 새 프로젝트에는 없는 것이 보통이다
+        List<String> allCrs = crIds;
+        List<String> goldCrs = crIds.stream().filter(id -> Files.exists(spec.crPath("gold").resolve(id + ".json"))).toList();
 
         h("1. 설정·색인");
         out.printf("spec: protocol %s / workflow %s / rules %s / template %s / 지문 %s%n", Yaml.str(spec.manifest, "protocolVersion"),
@@ -77,12 +80,12 @@ public final class Verifier {
         h("2. CR 양식 검증");
         CrValidator cv = engine.crValidator();
         int crErr = 0;
-        for (String id : crIds) {
+        for (String id : allCrs) {
             List<String> e = cv.validate(cv.load(id));
             crErr += e.size();
             e.forEach(x -> out.println("  " + id + " " + x));
         }
-        out.println("CR " + crIds.size() + "건 검증, 오류 " + crErr + "건");
+        out.println("CR " + allCrs.size() + "건 검증, 오류 " + crErr + "건");
         if (crErr > 0) {
             failures.add("CR 양식 오류 " + crErr + "건");
         }
@@ -94,7 +97,7 @@ public final class Verifier {
 
         h("3. xlsx 양식 왕복");
         int mismatch = 0;
-        for (String id : crIds) {
+        for (String id : allCrs) {
             Path xlsx = spec.crPath("cases").resolve(id + ".xlsx");
             if (!Files.exists(xlsx)) {
                 continue;
@@ -109,9 +112,31 @@ public final class Verifier {
                 }
             }
         }
-        out.println("CR " + crIds.size() + "건 xlsx ↔ json 필드 불일치 " + mismatch + "건");
+        out.println("CR " + allCrs.size() + "건 xlsx ↔ json 필드 불일치 " + mismatch + "건");
         if (mismatch > 0) {
             failures.add("xlsx 왕복 불일치 " + mismatch + "건");
+        }
+
+        crIds = goldCrs;
+        if (goldCrs.isEmpty()) {
+            h("4~7. 정확도 (정답셋 비교)");
+            out.println("정답셋이 없어 건너뜁니다 — 위험도 일치율·후보 재현율·산출물 매핑 정확도·게이트 시험은 사람이 만든 정답이 있어야 잽니다.");
+            out.println("요청서는 " + spec.crPath("cases") + ", 그 정답은 " + spec.crPath("gold") + " 에 'CR-001.json' 꼴로 두면 다음부터 계산합니다 (없어도 분석은 됩니다).");
+            h("5-2. 정적 분석 그래프");
+            out.println(g.stats());
+            out.println("  · 그래프 빌드 " + g.buildMillis + "ms");
+            g.valueSets.forEach(v -> out.println("  · 값 집합 " + v.describe() + " " + v.values));
+            if (g.classes.isEmpty()) {
+                out.println("  ✗ 자바 소스를 하나도 읽지 못했습니다 — project.yaml 의 sourceRoot·javaRoot 를 확인하세요");
+                failures.add("자바 소스 0개 — 소스 폴더 설정 확인");
+            }
+            return result();
+        }
+        if (goldCrs.size() < allCrs.size()) {
+            List<String> none = new ArrayList<>(allCrs);
+            none.removeAll(goldCrs);
+            out.println();
+            out.println("정답셋이 없는 요청 " + none.size() + "건은 정확도 계산에서 뺍니다: " + none);
         }
 
         h("4. 정답셋 무결성");
@@ -222,8 +247,17 @@ public final class Verifier {
         out.printf("연계·배치 영향 %d/%d CR · 과거 장애 연결 %d/%d CR · 취약점 공지 '해당' %d건%n", withIf, replays.size(), withInc, replays.size(), affected);
 
         h("7. 하네스 게이트 시험 (CR-001)");
-        gateScenarios();
+        // 이 시험은 샘플 프로젝트의 CR-001 정답과 계약 문서(CON-MAINT-2025)에 맞춰 쓴 것이다
+        if (goldCrs.contains("CR-001") && engine.knowledge().all().stream().anyMatch(d -> "CON-MAINT-2025".equals(d.id))) {
+            gateScenarios();
+        } else {
+            out.println("샘플 프로젝트 전용 시험이라 건너뜁니다 (게이트 자체는 모든 분석에서 그대로 동작합니다)");
+        }
 
+        return result();
+    }
+
+    private boolean result() {
         h("결과");
         if (failures.isEmpty()) {
             out.println("검증 통과");
@@ -458,7 +492,7 @@ public final class Verifier {
     private void ingestSamples() {
         Path dir = engine.spec.root.resolve("sample-docs");
         if (!Files.isDirectory(dir)) {
-            out.println("sample-docs 없음 — 건너뜀 (python scripts/gen_ingest_samples.py)");
+            out.println("sample-docs 폴더 없음 — 건너뜀 (리플 저장소에 딸린 시험용 문서를 읽어 보는 단계)");
             return;
         }
         java.util.Map<String, String> expect = java.util.Map.of("contract-open-locked.pdf", "ENCRYPTED", "contract-truncated.pdf", "WARN",

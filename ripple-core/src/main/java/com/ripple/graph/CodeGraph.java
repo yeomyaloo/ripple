@@ -127,8 +127,13 @@ public final class CodeGraph {
         public final Map<String, String> labels = new LinkedHashMap<>();
         public final List<Check> checks = new ArrayList<>();
         public final List<CodeGroup> codeGroups = new ArrayList<>();
+        /** enum·CHECK·공통코드 정의 없이, 여러 곳이 문자열로 함께 나열해서 알아낸 값 집합 */
+        public boolean literal;
 
         public String describe() {
+            if (literal) {
+                return "문자열로 나열된 값";
+            }
             List<String> parts = new ArrayList<>();
             if (enumClass != null) {
                 parts.add(enumClass);
@@ -186,7 +191,21 @@ public final class CodeGraph {
                 return v;
             }
         }
-        return null;
+        return literalSetOf(name);
+    }
+
+    /** 이 값을 가진 '문자열로 나열된 값' 집합 — 정확히 하나일 때만. 이름이 없는 집합이라 그 값 하나로 가리킨다 (예: GOLD). */
+    public ValueSet literalSetOf(String value) {
+        ValueSet hit = null;
+        for (ValueSet v : valueSets) {
+            if (v.literal && value != null && v.values.stream().anyMatch(value::equalsIgnoreCase)) {
+                if (hit != null) {
+                    return null;
+                }
+                hit = v;
+            }
+        }
+        return hit;
     }
 
     public ConstDef constant(String name) {

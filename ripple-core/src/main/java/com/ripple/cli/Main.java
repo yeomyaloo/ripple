@@ -23,12 +23,32 @@ import java.util.List;
 
 /** Ripple CLI 진입점. */
 public final class Main {
-    public static final String VERSION = "0.6.10";
+    public static final String VERSION = "0.6.11";
 
     private Main() {
     }
 
+    /** 잘못 친 명령·없는 파일 같은 사용자 쪽 문제는 이유 한 줄만 보여 준다 (자바 오류 줄은 RIPPLE_DEBUG=1 일 때만). */
     public static void main(String[] argv) throws Exception {
+        try {
+            run(argv);
+        } catch (IllegalArgumentException | IllegalStateException | java.io.UncheckedIOException | java.io.IOException e) {
+            if ("1".equals(System.getenv("RIPPLE_DEBUG"))) {
+                throw e;
+            }
+            Throwable c = e instanceof java.io.UncheckedIOException && e.getCause() != null ? e.getCause() : e;
+            String msg = c.getMessage() == null ? c.getClass().getSimpleName() : c.getMessage();
+            if (c instanceof java.nio.file.NoSuchFileException) {
+                msg = "파일이나 폴더가 없습니다: " + msg;
+            } else if (c instanceof java.io.IOException) {
+                msg = "파일을 읽거나 쓰지 못했습니다: " + msg;
+            }
+            System.err.println("오류: " + msg);
+            System.exit(1);
+        }
+    }
+
+    static void run(String[] argv) throws Exception {
         List<String> args = new ArrayList<>(List.of(argv));
         String root = option(args, "--root");
         String work = option(args, "--work");

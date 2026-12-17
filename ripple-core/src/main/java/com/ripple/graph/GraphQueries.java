@@ -84,8 +84,20 @@ public final class GraphQueries {
         Map<String, Candidate> out = new LinkedHashMap<>();
         List<String> types = in.changeTypes() == null ? List.of() : in.changeTypes();
 
-        if (types.contains("CODE_VALUE_ADD") && in.valueSet() != null) {
-            ValueSet vs = g.valueSet(in.valueSet());
+        if (types.contains("CODE_VALUE_ADD")) {
+            ValueSet named = g.valueSet(in.valueSet());
+            if (named == null && in.keywords() != null) {
+                // 값 집합 이름을 못 댔으면(enum 이 없는 코드) 키워드에 든 기존 값(예: GOLD)으로 문자열 값 집합을 찾는다
+                Set<ValueSet> hits = new LinkedHashSet<>();
+                for (String k : in.keywords()) {
+                    ValueSet v = g.literalSetOf(k == null ? null : k.strip());
+                    if (v != null) {
+                        hits.add(v);
+                    }
+                }
+                named = hits.size() == 1 ? hits.iterator().next() : null;
+            }
+            final ValueSet vs = named;
             if (vs != null) {
                 if (vs.enumFile != null) {
                     add(out, "sources:" + vs.enumFile, true, "값 집합 정의(" + vs.enumClass + ")", vs.enumFile + ":" + vs.enumLine);
@@ -732,7 +744,9 @@ public final class GraphQueries {
         }
         ValueSet vs = g.valueSet(sym);
         if (vs != null) {
-            out.add(new Ref("sources:" + vs.enumFile, vs.enumFile + ":" + vs.enumLine, "값 집합 " + vs.describe()));
+            if (vs.enumFile != null) {
+                out.add(new Ref("sources:" + vs.enumFile, vs.enumFile + ":" + vs.enumLine, "값 집합 " + vs.describe()));
+            }
             for (Map.Entry<String, List<Occurrence>> e : listingSites(vs).entrySet()) {
                 Occurrence o = e.getValue().get(0);
                 out.add(new Ref(o.siteKey(), o.file() + ":" + o.line(), "값 나열 위치 " + e.getKey()));

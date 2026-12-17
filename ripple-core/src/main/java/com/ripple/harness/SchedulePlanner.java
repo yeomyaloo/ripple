@@ -21,9 +21,17 @@ public final class SchedulePlanner {
     private final Map<String, Object> rules;
     private final Map<String, Object> maintenance;
 
+    /** 이 프로젝트의 운영 반영 절차(승인 회의·점검 시간)가 등록되지 않아 기본값으로 계산하는가 */
+    private final boolean procedureAssumed;
+    /** 투입 인원·단계 기간이 기본 가정인가 (schedule-rules.yaml 의 assumed) */
+    private final boolean teamAssumed;
+    static final String CHECK = "[확인 필요]";
+
     public SchedulePlanner(Map<String, Object> rules, Map<String, Object> maintenance) {
         this.rules = rules;
         this.maintenance = maintenance;
+        this.procedureAssumed = Yaml.map(maintenance, "cab").isEmpty() || Yaml.map(maintenance, "regularWindow").isEmpty();
+        this.teamAssumed = Boolean.parseBoolean(String.valueOf(rules.get("assumed")));
     }
 
     private record Step(String name, LocalDate from, LocalDate to, String note) {
@@ -55,7 +63,9 @@ public final class SchedulePlanner {
         Plan pMax = scenario(start, effort, risk, false, emergency, windows, isInfra, newServers);
         out.put("start", start.toString());
         out.put("emergency", emergency);
-        out.put("mode", emergency ? "긴급 변경 (보안 " + sev + ") — 위원회 대기 없이 평일 야간 작업" : "정기 변경 — 위원회 승인 후 정기 점검 시간");
+        boolean procedureUsed = procedureAssumed && windows > 0;
+        out.put("mode", (emergency ? "긴급 변경 (보안 " + sev + ") — 위원회 대기 없이 평일 야간 작업" : "정기 변경 — 위원회 승인 후 정기 점검 시간")
+                + (procedureUsed ? " (기본 가정 " + CHECK + ")" : ""));
         ArrayNode steps = out.putArray("steps");
         for (int i = 0; i < pMax.steps().size(); i++) {
             Step a = pMin.steps().get(i);
@@ -106,14 +116,32 @@ public final class SchedulePlanner {
         if (desired != null) {
             out.put("desiredDate", desired.toString());
         }
+        List<String> assumed = new ArrayList<>();
+        if (procedureUsed) {
+            assumed.add("운영 반영 절차");
+        }
+        if (teamAssumed) {
+            assumed.add("투입 인원");
+        }
+        if (!assumed.isEmpty()) {
+            note += " · " + String.join("·", assumed) + (assumed.get(assumed.size() - 1).endsWith("절차") ? "는" : "은") + " 기본 가정 " + CHECK;
+            ArrayNode a = out.putArray("assumed");
+            assumed.forEach(a::add);
+        }
         out.put("status", status);
         out.put("note", note);
         ArrayNode basis = out.putArray("basis");
+        if (procedureUsed) {
+            basis.add(CHECK + " 이 프로젝트의 운영 반영 절차(승인 회의 요일·사전 공지 기간·점검 시간)가 등록되어 있지 않아 기본 가정으로 계산했습니다 — 반영일·완료일은 참고용입니다."
+                    + " 운영 환경 목록(project.yaml 의 infra → inventory.yaml 의 maintenance)에 실제 절차를 적으면 그대로 계산합니다");
+        }
         basis.add("시작 = 요청일(" + start + "), 영업일(월~금)만 계산 · 공휴일 미반영(가정)");
-        basis.add("단계 기간 = 역할 공수 ÷ 투입 인원 " + Yaml.map(rules, "team") + " (올림)");
+        basis.add("단계 기간 = 역할 공수 ÷ 투입 인원 " + Yaml.map(rules, "team") + " (올림)"
+                + (teamAssumed ? " — 투입 인원은 기본 가정 " + CHECK + " (ripple-spec/rules/schedule-rules.yaml 의 team 을 이 프로젝트 인원으로 고치고 assumed 를 false 로)" : ""));
         basis.add(emergency ? "운영 반영 = 긴급 승인 후 평일 야간 " + windowText(maintenance, "emergencyWindow")
-                : "운영 반영 = 변경관리위원회(" + label(dow(Yaml.str(Yaml.map(maintenance, "cab"), "day"), DayOfWeek.THURSDAY)) + "요일) 승인 → 사전 공지 "
-                + (int) Yaml.num(maintenance, "noticeDays", 3) + "영업일 → 정기 점검 시간 " + windowText(maintenance, "regularWindow"));
+                : "운영 반영 = " + (procedureUsed ? "승인 회의(" : "변경관리위원회(") + label(dow(Yaml.str(Yaml.map(maintenance, "cab"), "day"), DayOfWeek.THURSDAY)) + "요일) 승인 → 사전 공지 "
+                + (int) Yaml.num(maintenance, "noticeDays", 3) + "영업일 → 정기 점검 시간 " + windowText(maintenance, "regularWindow")
+                + (procedureUsed ? (Yaml.map(maintenance, "regularWindow").isEmpty() ? "일요일" : "") + " — 기본 가정 " + CHECK : ""));
         if (windows > 1) {
             basis.add("운영 서버 " + prodServers + "대 ÷ 점검 1회당 " + perWindow + "대 → 점검 " + windows + "회");
         }
@@ -183,7 +211,8 @@ public final class SchedulePlanner {
             } else {
                 DayOfWeek cab = dow(Yaml.str(Yaml.map(maintenance, "cab"), "day"), DayOfWeek.THURSDAY);
                 approved = onOrAfter(cur, cab);
-                steps.add(new Step("변경관리위원회 승인", approved, approved, "정기 위원회 (" + label(cab) + "요일)"));
+                steps.add(new Step(procedureAssumed ? "변경 승인" : "변경관리위원회 승인", approved, approved,
+                        procedureAssumed ? "승인 회의 " + label(cab) + "요일로 가정 " + CHECK : "정기 위원회 (" + label(cab) + "요일)"));
                 LocalDate notice = addBiz(approved, (int) Yaml.num(maintenance, "noticeDays", 3));
                 DayOfWeek win = dow(Yaml.str(Yaml.map(maintenance, "regularWindow"), "day"), DayOfWeek.SUNDAY);
                 first = onOrAfter(notice, win);
@@ -198,7 +227,9 @@ public final class SchedulePlanner {
             }
             LocalDate lastWin = wins.get(wins.size() - 1);
             steps.add(new Step("운영 반영", wins.get(0), lastWin, (emergency ? "평일 야간 " + windowText(maintenance, "emergencyWindow")
-                    : "정기 점검 " + windowText(maintenance, "regularWindow")) + (windows > 1 ? " × " + windows + "회" : "")
+                    : "정기 점검 " + windowText(maintenance, "regularWindow")
+                    + (procedureAssumed && !emergency ? (Yaml.map(maintenance, "regularWindow").isEmpty() ? "일요일로 가정 " : "가정 ") + CHECK : ""))
+                    + (windows > 1 ? " × " + windows + "회" : "")
                     + (moved ? " · 변경 동결로 연기" : "")));
             last = lastWin;
         }

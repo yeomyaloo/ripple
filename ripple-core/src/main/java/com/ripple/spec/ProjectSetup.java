@@ -63,10 +63,12 @@ public final class ProjectSetup {
         if (Files.exists(specDir)) {
             throw new IllegalArgumentException("이미 리플 프로젝트입니다 — " + root + " 에 ripple-spec 이 있습니다. 만들지 말고 여세요");
         }
-        Path src = Path.of(source.strip().replace("\"", ""));
-        src = (src.isAbsolute() ? src : root.resolve(src)).normalize();
+        Path given = Path.of(source.strip().replace("\"", ""));
+        // 상대 경로는 명령을 친 자리 기준으로 먼저 찾고, 없으면 프로젝트 폴더 기준으로 찾는다
+        Path here = given.toAbsolutePath().normalize();
+        Path src = given.isAbsolute() || Files.isDirectory(here) ? here : root.resolve(given).normalize();
         if (!Files.isDirectory(src)) {
-            throw new IllegalArgumentException("소스 폴더가 없습니다: " + src);
+            throw new IllegalArgumentException("소스 폴더가 없습니다: " + (given.isAbsolute() ? src.toString() : here + " (프로젝트 폴더 기준 " + src + " 도 없음)"));
         }
         List<String> found = new ArrayList<>();
         List<String> missing = new ArrayList<>();
@@ -123,10 +125,56 @@ public final class ProjectSetup {
             }
         }
         note(ddl, "테이블 정의(DDL)", found, missing);
-        note(data, "공통코드 데이터", found, missing);
         m.put("ddl", ddl == null ? "src/main/resources/db/schema.sql" : ddl);
-        m.put("commonCodeData", data == null ? "src/main/resources/db/data.sql" : data);
+        // 공통코드는 찾은 것만 적는다 — 못 찾았는데 그럴듯한 파일·테이블 이름을 지어 적지 않는다
+        String table = data == null ? null : codeTable(src.resolve(data));
+        if (table != null) {
+            found.add("공통코드 데이터 — " + data + " (테이블 " + table + ")");
+            m.put("commonCodeData", data);
+            m.put("commonCodeTable", table);
+        } else {
+            missing.add("공통코드 파일·테이블을 찾지 못해 project.yaml 에 적지 않았습니다 — 공통코드를 쓰는 프로젝트면 commonCodeData(INSERT 문이 든 SQL 파일)와"
+                    + " commonCodeTable(테이블 이름)을 적으세요. 없는 동안에는 코드값 영향을 찾지 않습니다");
+        }
+        Path javaRoot = src.resolve(m.get("javaRoot"));
+        if (!hasJava(javaRoot)) {
+            missing.add("자바 소스 파일(.java)이 하나도 없습니다 — " + javaRoot + " · 소스 폴더가 맞는지 확인하세요. 이대로는 고칠 곳을 찾지 못합니다");
+        }
         return m;
+    }
+
+    private static final java.util.regex.Pattern CODE_INSERT = java.util.regex.Pattern.compile(
+            "INSERT INTO (\\w+) \\([^)]*\\) VALUES \\('[^']*', '[^']*', '[^']*'", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** 데이터 파일에서 공통코드 테이블 이름을 알아낸다 — (그룹, 코드, 이름) 꼴 INSERT 가 가장 많고 이름에 CODE·CD 가 든 테이블. 없으면 null. */
+    private static String codeTable(Path data) {
+        Map<String, Integer> count = new LinkedHashMap<>();
+        try {
+            for (String line : Files.readAllLines(data)) {
+                java.util.regex.Matcher x = CODE_INSERT.matcher(line);
+                if (x.find()) {
+                    String t = x.group(1);
+                    String u = t.toUpperCase();
+                    if (u.contains("CODE") || u.contains("_CD") || u.startsWith("CD_")) {
+                        count.merge(t, 1, Integer::sum);
+                    }
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+        return count.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
+    }
+
+    private static boolean hasJava(Path dir) {
+        if (!Files.isDirectory(dir)) {
+            return false;
+        }
+        try (Stream<Path> s = Files.walk(dir)) {
+            return s.anyMatch(p -> p.getFileName().toString().endsWith(".java"));
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     private static String pick(Path src, String what, List<String> candidates, List<String> found, List<String> missing) {
@@ -156,7 +204,11 @@ public final class ProjectSetup {
         b.append("name: ").append(q(name)).append('\n');
         b.append("sourceRoot: ").append(q(source.isEmpty() ? "." : source)).append('\n');
         layout.forEach((k, v) -> b.append(k).append(": ").append(q(v)).append('\n'));
-        b.append("commonCodeTable: TB_COMMON_CODE\n");
+        if (!layout.containsKey("commonCodeTable")) {
+            b.append("# 공통코드 — 찾지 못해 비워 두었습니다. 쓰는 프로젝트면 아래 두 줄의 # 을 지우고 실제 값으로 적으세요\n");
+            b.append("# commonCodeData: \"(공통코드 INSERT 문이 든 SQL 파일 — 소스 폴더 기준 경로)\"\n");
+            b.append("# commonCodeTable: (공통코드 테이블 이름)\n");
+        }
         b.append("# 기준 산출물 — 아래 자리에 파일을 넣으면 읽습니다. 없는 것은 비어 있는 것으로 봅니다\n");
         b.append("artifacts:\n");
         for (String[] a : ARTIFACTS) {
@@ -182,6 +234,59 @@ public final class ProjectSetup {
             copyTree(from, specDir);
             return;
         }
+        copyBundled(specDir);
+        neutralize(specDir);
+    }
+
+    /**
+     * 프로그램에 실린 기본 설정은 샘플 프로젝트의 것이다. 새 프로젝트에 그대로 놓으면 샘플의 요구사항 번호·계약 조항·단가가
+     * 이 프로젝트의 사실처럼 보인다 — 그런 곳만 골라 중립 문구로 바꾼다. {파일, 원래 글, 바꿀 글}
+     */
+    static final String[][] NEUTRAL = {
+            {"prompts/scope.md", "- 인프라·보안 요청은 비기능 요구사항(REQ-INF·REQ-SEC·REQ-OPR)과 계약 제8조(보안·인프라 작업)로 판정합니다.",
+                    "- 인프라·보안 요청은 기준선의 비기능 요구사항(인프라·보안·운영)과 계약서의 보안·인프라 작업 조항으로 판정합니다. 해당 요구사항·조항을 찾지 못하면 지어내지 말고 [확인 필요] 로 남깁니다."},
+            {"prompts/intent.md", "- `valueSet`: 코드값 추가면 값 집합 이름 (enum 이름, 예: MemberGrade)",
+                    "- `valueSet`: 코드값 추가면 값 집합 이름 (enum 이름). enum 없이 문자열로 비교하는 코드(`\"GOLD\".equals(...)`)면 이미 있는 값 하나(예: GOLD)를 적습니다 — 그 값을 함께 나열한 곳이 필수 후보로 나옵니다"},
+            {"taxonomy.yaml", "(운영 환경 sample-infra 대상)", "(운영 환경 대상)"},
+            {"taxonomy.yaml", "# 앱(sample-project) 영향 5종 + 인프라(sample-infra) 영향 3종", "# 앱 영향 5종 + 인프라 영향 3종"},
+            {"prompts/trace.md", "인프라 영향 (운영 환경 `sample-infra`)", "인프라 영향 (운영 환경 목록 — project.yaml 의 infra)"},
+            {"prompts/trace.md", "**sample-infra 기준**", "**운영 환경 폴더 기준**"},
+            {"tools.yaml", "운영 환경 구성 목록(sample-infra)을", "운영 환경 구성 목록(project.yaml 의 infra)을"},
+            {"tools.yaml", "운영 환경 설정 파일(sample-infra 기준 경로,", "운영 환경 설정 파일(운영 환경 폴더 기준 경로,"},
+            {"knowledge-schema.yaml", "(sample-artifacts 에서 ID 로 정확히 조회)", "(기준 산출물에서 ID 로 정확히 조회)"},
+            {"rules/rate-card.yaml", "# 계약 단가표(knowledge/contracts/CON-RATE-2025.md)의 참고값 —", "# 계약 단가표의 참고값 (비어 있음 — 이 프로젝트의 계약 단가를 화면 '단가·공수 기준'에서 적으세요) —"},
+            {"rules/rate-card.yaml", "  source: knowledge/contracts/CON-RATE-2025.md", "  source: \"\""},
+            {"rules/rate-card.yaml", "  unitPrices: {DEV: 550000, QA: 450000, PM: 650000, INFRA: 600000}", "  unitPrices: {DEV: null, QA: null, PM: null, INFRA: null}"},
+            {"rules/rate-card.yaml", "  offHoursPremium: 0.5", "  offHoursPremium: 0"},
+            {"rules/rate-card.yaml", "  emergencyPremium: 0.2", "  emergencyPremium: 0"},
+            {"rules/effort-reference.yaml", "고객사 부담 여부·견적은 사람이 확인 (계약 제8조③)", "고객사 부담 여부·견적은 사람이 확인"},
+            {"rules/effort-reference.yaml", "  offHoursNote: 계약 단가표의 야간·휴일 할증 적용 대상 (계약 제8조⑤)", "  offHoursNote: 계약 단가표의 야간·휴일 할증 적용 대상인지 [확인 필요]"},
+            {"rules/schedule-rules.yaml", "운영 환경 목록(sample-infra/inventory.yaml 의 maintenance)을 따른다.", "운영 환경 목록(project.yaml 의 infra → inventory.yaml 의 maintenance)을 따른다."},
+            {"rules/schedule-rules.yaml", "version: \"1.0\"\nteam:", "version: \"1.0\"\nassumed: true              # 투입 인원·단계 기간이 기본 가정이라는 표시 — 이 프로젝트의 것으로 고친 뒤 false 로\nteam:"}};
+
+    /** 바꾸지 못한 곳(원래 글이 달라진 곳)을 돌려준다 — 빈 목록이어야 정상. 테스트가 본다. */
+    static List<String> neutralize(Path specDir) throws IOException {
+        List<String> missed = new ArrayList<>();
+        for (String[] n : NEUTRAL) {
+            Path f = specDir.resolve(n[0]);
+            if (!Files.isRegularFile(f)) {
+                missed.add(n[0] + " 없음");
+                continue;
+            }
+            String raw = Files.readString(f);
+            boolean crlf = raw.contains("\r\n");
+            String text = raw.replace("\r\n", "\n");
+            if (!text.contains(n[1])) {
+                missed.add(n[0] + ": " + n[1]);
+                continue;
+            }
+            text = text.replace(n[1], n[2]);
+            Files.writeString(f, crlf ? text.replace("\n", "\r\n") : text);
+        }
+        return missed;
+    }
+
+    private static void copyBundled(Path specDir) throws IOException {
         java.net.URL url = ProjectSetup.class.getResource(BUNDLED);
         if (url == null) {
             throw new IllegalStateException("프로그램에 기본 설정이 실려 있지 않습니다 — 다른 리플 프로젝트의 ripple-spec 폴더를 --from 으로 주세요");

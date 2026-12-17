@@ -37,17 +37,24 @@ public final class Xlsx {
             Document d = parse(zip.getInputStream(sheet));
             List<List<String>> rows = new ArrayList<>();
             NodeList rowNodes = d.getElementsByTagName("row");
+            int nextRow = 0;
             for (int r = 0; r < rowNodes.getLength(); r++) {
                 Element row = (Element) rowNodes.item(r);
-                int rowIdx = Integer.parseInt(row.getAttribute("r")) - 1;
+                // 행 번호(r)는 규격상 생략할 수 있다 — 없으면 앞 행 다음 줄 (일부 라이브러리가 만든 파일)
+                String rowRef = row.getAttribute("r").trim();
+                int rowIdx = rowRef.isEmpty() ? nextRow : Integer.parseInt(rowRef) - 1;
+                nextRow = rowIdx + 1;
                 while (rows.size() <= rowIdx) {
                     rows.add(new ArrayList<>());
                 }
                 List<String> cells = rows.get(rowIdx);
                 NodeList cs = row.getElementsByTagName("c");
+                int nextCol = 0;
                 for (int c = 0; c < cs.getLength(); c++) {
                     Element cell = (Element) cs.item(c);
-                    int col = colIndex(cell.getAttribute("r"));
+                    String cellRef = cell.getAttribute("r").trim();
+                    int col = cellRef.isEmpty() ? nextCol : colIndex(cellRef);
+                    nextCol = col + 1;
                     String t = cell.getAttribute("t");
                     String value;
                     if ("inlineStr".equals(t)) {

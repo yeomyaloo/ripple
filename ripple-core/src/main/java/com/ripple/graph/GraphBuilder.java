@@ -131,6 +131,9 @@ public final class GraphBuilder {
             throw new IllegalStateException("JDK 의 javac 를 찾을 수 없습니다. JRE 가 아닌 JDK 17 이상으로 실행하세요.");
         }
         List<Path> files = walk(g.sourceRoot.resolve(spec.projectPath("javaRoot")), ".java");
+        if (files.isEmpty()) {
+            return;   // 자바 소스가 없는 폴더 — 빈 그래프 (javac 는 파일이 없으면 오류를 낸다)
+        }
         try (StandardJavaFileManager fm = compiler.getStandardFileManager(d -> { }, Locale.KOREA, StandardCharsets.UTF_8)) {
             Iterable<? extends JavaFileObject> objs = fm.getJavaFileObjectsFromPaths(files);
             JavacTask task = (JavacTask) compiler.getTask(null, fm, d -> { }, List.of("-proc:none"), null, objs);
@@ -552,9 +555,13 @@ public final class GraphBuilder {
     }
 
     private void parseCodes() {
-        Path data = g.sourceRoot.resolve(spec.projectPath("commonCodeData"));
-        g.codeDataPath = rel(data);
+        String dataRel = spec.projectPath("commonCodeData");
         String codeTable = spec.projectPath("commonCodeTable");
+        if (dataRel == null || dataRel.isBlank() || codeTable == null || codeTable.isBlank()) {
+            return;   // 공통코드 파일·테이블을 적지 않은 프로젝트 — 코드값 영향은 찾지 않는다
+        }
+        Path data = g.sourceRoot.resolve(dataRel);
+        g.codeDataPath = rel(data);
         List<String> lines = Files.isRegularFile(data) ? Files2.lines(data) : List.of();
         for (int i = 0; i < lines.size(); i++) {
             Matcher m = CODE_INSERT.matcher(lines.get(i));
@@ -795,6 +802,7 @@ public final class GraphBuilder {
                 g.valueSets.add(vs);
             }
         }
+        literalValueSets();
         // 화면 문구 속 라벨(예: "골드") 출현 — 값 집합이 정해진 뒤 기록
         for (Template t : g.templates.values()) {
             String key = t.screenId != null ? "screens:" + t.screenId : "sources:" + t.path;
@@ -807,6 +815,69 @@ public final class GraphBuilder {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private static final Set<String> LITERAL_KINDS = Set.of("STRING_LITERAL", "SWITCH_CASE", "TEMPLATE_VALUE", "SQL_LITERAL");
+    private static final Pattern CODE_LIKE = Pattern.compile("[A-Z][A-Z0-9_]{1,30}");
+
+    /**
+     * enum·CHECK·공통코드가 없는 프로젝트 — 값이 `"GOLD".equals(...)`, 화면의 선택 항목처럼 문자열로만 흩어져 있다.
+     * 같은 값 2개 이상을 두 곳 이상이 함께 나열하면 값 집합으로 본다 (한 곳에만 있는 나열은 우연일 수 있어 보지 않는다).
+     * 이미 알려진 집합의 값은 건드리지 않는다.
+     */
+    private void literalValueSets() {
+        Map<String, Set<String>> bySite = new java.util.TreeMap<>();
+        for (Occurrence o : g.occurrences) {
+            if (!LITERAL_KINDS.contains(o.kind()) || !CODE_LIKE.matcher(o.value()).matches()) {
+                continue;
+            }
+            if (g.valueSets.stream().anyMatch(vs -> vs.values.contains(o.value()) || vs.labels.containsKey(o.value()))) {
+                continue;
+            }
+            bySite.computeIfAbsent(o.site(), k -> new java.util.TreeSet<>()).add(o.value());
+        }
+        List<Set<String>> sites = new ArrayList<>();
+        bySite.values().stream().filter(s -> s.size() >= 2).forEach(sites::add);
+        boolean[] used = new boolean[sites.size()];
+        for (int i = 0; i < sites.size(); i++) {
+            if (used[i]) {
+                continue;
+            }
+            used[i] = true;
+            Set<String> all = new java.util.TreeSet<>(sites.get(i));
+            List<Set<String>> members = new ArrayList<>(List.of(sites.get(i)));
+            boolean grew = true;
+            while (grew) {
+                grew = false;
+                for (int j = 0; j < sites.size(); j++) {
+                    if (used[j]) {
+                        continue;
+                    }
+                    Set<String> inter = new HashSet<>(sites.get(j));
+                    inter.retainAll(all);
+                    if (inter.size() >= 2) {
+                        used[j] = true;
+                        members.add(sites.get(j));
+                        all.addAll(sites.get(j));
+                        grew = true;
+                    }
+                }
+            }
+            // 두 곳 이상에 나온 값만 집합의 값이다
+            List<String> shared = new ArrayList<>();
+            for (String v : all) {
+                if (members.stream().filter(m -> m.contains(v)).count() >= 2) {
+                    shared.add(v);
+                }
+            }
+            if (members.size() >= 2 && shared.size() >= 2) {
+                ValueSet vs = new ValueSet();
+                vs.literal = true;
+                vs.id = "문자열값(" + String.join("·", shared) + ")";
+                vs.values.addAll(shared);
+                g.valueSets.add(vs);
             }
         }
     }
