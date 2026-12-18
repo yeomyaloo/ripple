@@ -23,7 +23,7 @@ import java.util.List;
 
 /** Ripple CLI 진입점. */
 public final class Main {
-    public static final String VERSION = "0.6.14";
+    public static final String VERSION = "0.6.15";
 
     private Main() {
     }
@@ -32,19 +32,73 @@ public final class Main {
     public static void main(String[] argv) throws Exception {
         try {
             run(argv);
-        } catch (IllegalArgumentException | IllegalStateException | java.io.UncheckedIOException | java.io.IOException e) {
+        } catch (RuntimeException | java.io.IOException e) {
             if ("1".equals(System.getenv("RIPPLE_DEBUG"))) {
                 throw e;
             }
-            Throwable c = e instanceof java.io.UncheckedIOException && e.getCause() != null ? e.getCause() : e;
-            String msg = c.getMessage() == null ? c.getClass().getSimpleName() : c.getMessage();
-            if (c instanceof java.nio.file.NoSuchFileException) {
-                msg = "파일이나 폴더가 없습니다: " + msg;
-            } else if (c instanceof java.io.IOException) {
-                msg = "파일을 읽거나 쓰지 못했습니다: " + msg;
-            }
-            System.err.println("오류: " + msg);
+            System.err.println("오류: " + explain(e));
             System.exit(1);
+        }
+    }
+
+    /** 사람이 읽을 한 줄 — 어떤 실패든 자바 오류 덩어리 대신 무엇이 문제이고 무엇을 하면 되는지 */
+    public static String explain(Exception e) {
+        Throwable c = e instanceof java.io.UncheckedIOException && e.getCause() != null ? e.getCause() : e;
+        String msg = c.getMessage() == null ? c.getClass().getSimpleName() : c.getMessage();
+        if (c instanceof java.nio.file.NoSuchFileException) {
+            return "파일이나 폴더가 없습니다: " + msg;
+        }
+        if (c instanceof java.io.IOException) {
+            return "파일을 읽거나 쓰지 못했습니다: " + msg;
+        }
+        if (c instanceof NumberFormatException) {
+            return "숫자가 와야 할 자리에 다른 글자가 왔습니다 (" + msg + ")";
+        }
+        if (c instanceof IndexOutOfBoundsException) {
+            return "명령에 줄 값이 모자랍니다 — `ripple help` 로 사용법을 보세요";
+        }
+        if (msg.startsWith("없는 세션")) {
+            return msg + " — 분석 번호는 `ripple sessions` 로 봅니다";
+        }
+        if (c instanceof IllegalArgumentException || c instanceof IllegalStateException) {
+            return msg;
+        }
+        return "뜻밖의 문제로 멈췄습니다 (" + c.getClass().getSimpleName() + ": " + msg + ") — 환경변수 RIPPLE_DEBUG=1 을 주고 다시 돌리면 자세한 기록이 나옵니다";
+    }
+
+    /** 분석 목록 — 다른 명령에 줄 분석 번호를 찾는다 (최근 것부터) */
+    static void sessions(RippleEngine engine) {
+        Path dir = engine.workDir.resolve("sessions");
+        List<String[]> rows = new ArrayList<>();
+        List<String> broken = new ArrayList<>();
+        if (Files.isDirectory(dir)) {
+            try (java.util.stream.Stream<Path> s = Files.list(dir)) {
+                for (Path p : s.filter(x -> x.toString().endsWith(".json")).sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    String id = p.getFileName().toString().replace(".json", "");
+                    try {
+                        com.ripple.engine.Session ss = engine.get(id);
+                        String title = ss.cr == null ? "" : Json.text(ss.cr, "title");
+                        rows.add(new String[] {ss.id, ss.isComplete() ? "완료" : "진행 중 (" + ss.phase + ")", ss.mode == null ? "" : ss.mode,
+                                title == null ? "" : title});
+                    } catch (RippleEngine.BrokenSession e) {
+                        broken.add(p.getFileName().toString());
+                    } catch (RuntimeException e) {
+                        // 분석 파일이 아닌 것
+                    }
+                }
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+        if (rows.isEmpty()) {
+            System.out.println("분석이 아직 없습니다 (" + dir + ") — 대시보드의 '새 변경 요청'이나 Claude 채팅으로 분석을 시작하세요");
+        }
+        rows.sort((a, b) -> b[0].substring(Math.max(0, b[0].indexOf('-', 3) + 1)).compareTo(a[0].substring(Math.max(0, a[0].indexOf('-', 3) + 1))));
+        for (String[] r : rows) {
+            System.out.printf("%-30s %-22s %-5s %s%n", r[0], r[1], r[2], r[3]);
+        }
+        if (!broken.isEmpty()) {
+            System.out.println("읽지 못한 분석 파일 " + broken.size() + "개: " + String.join(", ", broken));
         }
     }
 
@@ -149,7 +203,11 @@ public final class Main {
                     System.exit(1);
                 }
             }
+            case "sessions" -> sessions(engine);
             case "candidates" -> {
+                if (args.isEmpty()) {
+                    throw new IllegalArgumentException("사용법: ripple candidates CR-001  (정답셋이 있는 CR 번호)");
+                }
                 String id = args.get(0);
                 JsonNode gold = Replayer.gold(engine, id);
                 for (GraphQueries.Candidate c : engine.queries().candidates(RippleEngine.intentInput(gold.get("intent")))) {
@@ -449,7 +507,8 @@ public final class Main {
                 String type = option(args, "--type");
                 String out = option(args, "--out");
                 if (args.isEmpty() || type == null) {
-                    throw new IllegalArgumentException("사용법: ripple layout-from <양식 파일> --type requirements|cutover|test [--out 파일]");
+                    throw new IllegalArgumentException("사용법: ripple layout-from <양식 파일> --type <산출물 종류> [--out 파일]  — 종류: "
+                            + String.join(", ", com.ripple.deliverable.Deliverables.TYPES.keySet()));
                 }
                 Path f = Path.of(args.get(0));
                 com.ripple.ingest.Extracted x = com.ripple.ingest.DocParser.parse(f.getFileName().toString(), Files.readAllBytes(f));
@@ -483,7 +542,15 @@ public final class Main {
             }
             case "dashboard" -> {
                 String portOpt = option(args, "--port");
-                int port = portOpt == null ? 8787 : Integer.parseInt(portOpt);
+                int port;
+                try {
+                    port = portOpt == null ? 8787 : Integer.parseInt(portOpt.strip());
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException("--port 에는 숫자를 줍니다 (예: --port 9000) — 받은 값: " + portOpt);
+                }
+                if (port < 0 || port > 65535) {
+                    throw new IllegalArgumentException("--port 는 0~65535 사이여야 합니다 — 받은 값: " + portOpt);
+                }
                 com.ripple.web.DashboardServer server = new com.ripple.web.DashboardServer(engine);
                 int actual;
                 try {
@@ -537,7 +604,14 @@ public final class Main {
         switch (sub) {
             case "search" -> {
                 String q = String.join(" ", args);
-                for (var h : ix.search(q, type, 5)) {
+                if (q.isBlank()) {
+                    throw new IllegalArgumentException("사용법: ripple knowledge search <찾을 말> [--type glossary|past-cr|contract|…]");
+                }
+                var hits = ix.search(q, type, 5);
+                if (hits.isEmpty()) {
+                    System.out.println("찾은 문서가 없습니다: \"" + q + "\" (승인한 문서만 찾습니다 — `ripple knowledge` 로 색인 현황을 봅니다)");
+                }
+                for (var h : hits) {
                     System.out.printf("%-14s %-9s %6.3f  %s%n      근거 %s  \"%s\"%n", h.doc().id, h.doc().type, h.score(), h.doc().title,
                             h.evidence(), h.quote());
                     if (h.source() != null) {
@@ -546,6 +620,9 @@ public final class Main {
                 }
             }
             case "similar" -> {
+                if (args.isEmpty()) {
+                    throw new IllegalArgumentException("사용법: ripple knowledge similar CR-001");
+                }
                 String crId = args.get(0);
                 JsonNode cr = engine.crValidator().load(crId);
                 JsonNode gold = Replayer.gold(engine, crId);
@@ -625,8 +702,10 @@ public final class Main {
         String out = option(args, "--out");
         boolean layout = args.remove("--layout");
         if (args.isEmpty()) {
-            throw new IllegalArgumentException("사용법: ripple deliverable <분석 번호> [--type requirements|cutover|test|all] "
-                    + "[--format xlsx|docx|hwpx|pdf|md|all] [--out 폴더] [--layout]");
+            throw new IllegalArgumentException("사용법: ripple deliverable <분석 번호> [--type <산출물 종류>|all] "
+                    + "[--format xlsx|docx|hwpx|pdf|md|all] [--out 폴더] [--layout]  — 종류: "
+                    + String.join(", ", com.ripple.deliverable.Deliverables.TYPES.keySet()) + ", " + com.ripple.deliverable.Deliverables.TEST_RESULT
+                    + "  · 분석 번호는 `ripple sessions`");
         }
         Session s = engine.get(args.get(0));
         com.ripple.deliverable.Deliverables dv = new com.ripple.deliverable.Deliverables(engine.spec, engine.index(),
@@ -731,6 +810,7 @@ public final class Main {
                   candidates CR-001    정답 INTENT 로 그래프 영향 후보 출력(필수 후보 *)
                   knowledge [search "질의" | similar CR-001 | approve DOC-…]  지식 문서(RAG) 색인 확인·검색·승인
                   ingest <파일|폴더>   PDF·워드·엑셀·파워포인트·한글(hwpx)·CSV 를 지식 문서로 [--type doc] [--approve]
+                  sessions             분석 목록 — 다른 명령에 줄 분석 번호를 본다
                   usage <분석 번호>    AI 와 주고받은 양 (단계별 글자 수, API 방식은 실제 토큰 수)
                   test-script <분석 번호>  화면 시험 스크립트 뼈대(Playwright) [--base-url URL] [--out 폴더]
                   relink <새 분석 번호>    다시 분석한 변경요청의 산출물 연계 갱신 — 계획 보기 · [--scope docs,design,tests] [--apply]
@@ -741,11 +821,11 @@ public final class Main {
                   fill <분석 번호> <양식.docx> --type cutover  회사 워드 양식에 직접 채우기 (표지·결재란·모양 그대로)
                   fill <분석 번호> <양식.docx> --run <시험 기록 폴더>  테스트케이스 블록 양식에 시험 결과·STEP·캡처 채우기
                   layout-from <양식 파일> --type cutover  회사 양식(워드·엑셀·한글·PDF)에서 양식 설정 초안 만들기
-                  deliverable <분석 번호>  산출물 초안 14종(요구사항 정의서·분석설계서·테스트 시나리오·전환계획서·추적표·보고서 등) [--type all] [--format xlsx|docx|hwpx|pdf|md|all] [--out 폴더]
+                  deliverable <분석 번호>  산출물 초안 15종(요구사항 정의서·분석설계서·테스트 시나리오·전환계획서·추적표·보고서 등) [--type all] [--format xlsx|docx|hwpx|pdf|md|all] [--out 폴더]
                   export-skill         스펙에서 skills/ripple-cr-analysis/SKILL.md 생성
                   baseline [add <종류> <파일.xlsx>]  기준 산출물 6종 상태 보기 · 올리기 (열 이름으로 맞춰 읽는다)
-                init <폴더> --name <이름> --source <소스 폴더>   새 프로젝트 만들기 (설정을 놓고 소스 위치를 찾아 적는다)
-  manifest [--write]   스펙 매니페스트 지문 확인/갱신
+                  init <폴더> --name <이름> --source <소스 폴더>   새 프로젝트 만들기 (설정을 놓고 소스 위치를 찾아 적는다)
+                  manifest [--write]   스펙 매니페스트 지문 확인/갱신
                   dashboard [--port N] 대시보드 웹 화면 (기본 http://127.0.0.1:8787)
                   mcp                  MCP stdio 서버 (채팅 모드, API 키 불필요)
                   tool <도구> [json]   도구 하나 호출 (세션은 저장되어 이어짐)

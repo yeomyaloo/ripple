@@ -14,7 +14,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-183%20passed-1f8a4c)
+![Unit tests](https://img.shields.io/badge/unit%20tests-184%20passed-1f8a4c)
 ![UI tests](https://img.shields.io/badge/UI%20tests-65%2F65-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-17%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
@@ -109,7 +109,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.14
+### What's new — 0.3 to 0.6.15
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -117,6 +117,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.15 — command line says what to do.** New `sessions` command lists analyses (the id other commands need). No command prints a Java stack trace any more: missing arguments, a non-numeric `--port`, an empty search all give one line with the usage. Usage texts list the real deliverable types.
 - **0.6.14 — long-running and command-line rough edges.** The chat (MCP) server re-reads settings when rates or baseline files change elsewhere (no restart). `tool` exits 1 on an error result. `validate-cr` says how many fields of a draft are still `[확인 필요]` instead of a bare "passed". A PDF timeout kills the browser's child processes too. The screen-test runner no longer double-starts, says so when Node.js is missing on Windows, and no longer garbles CP949 console output.
 - **0.6.13 — API mode stops wasting tokens.** Prompt caching: the tool definitions + system prompt and the conversation so far are marked as cache points, so every response after the first re-reads them at the cached rate instead of full price. `temperature` is no longer sent (current models reject non-default values with a 400, which made API mode fail on the default model); an old config that still has it is retried without it. Answers cut off by the length limit are no longer executed — the turn is re-requested once with a doubled limit (default raised 4096 → 16000). Tool results are sent without indentation. Cache reads/writes and the stop reason are recorded per run. Not verified against the live API (no key used) — checked with a fake API server.
 - **0.6.12 — saving no longer damages data.** Files are written to a temporary file and swapped in, so a crash or a concurrent reader never sees a half-written session. An unreadable session file is reported on the inbox instead of silently disappearing. Saving rates checks the edited YAML before writing anything (it must parse, untouched sections must stay identical, edited sections must read back as intended) and rolls back if a later step fails. Re-uploading a baseline file builds the new one before the old one is moved. Read-merge-write stores (design, test evidence, template registry) take a lock shared across processes.
@@ -317,6 +318,23 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.15 — 명령줄이 무엇을 하면 되는지 말한다
+
+직접 명령을 하나씩 틀리게 쳐 보고 찾은 것들이다.
+
+| 무엇이 | 전에는 | 이제는 |
+|---|---|---|
+| 분석 번호 찾기 | 명령 8개가 분석 번호를 받는데 번호를 볼 명령이 없음 (화면을 열거나 폴더를 뒤져야 함) | `ripple sessions` — 분석 번호·상태(완료/진행 중인 단계)·방식·요청 제목. 읽지 못한 분석 파일도 알린다 |
+| `candidates` 를 값 없이 | 자바 오류 덩어리(`IndexOutOfBoundsException …`) | 사용법 한 줄 |
+| 그 밖의 뜻밖의 실패 | 일부 종류만 한 줄로 바꾸고 나머지는 오류 덩어리 | 모두 한 줄. 자세한 기록은 `RIPPLE_DEBUG=1` |
+| `dashboard --port abc` | `For input string: "abc"` | "--port 에는 숫자를 줍니다 (예: --port 9000)" |
+| `knowledge search` 를 말 없이 | 아무것도 안 나오고 성공으로 끝남 | 사용법. 찾은 것이 없으면 없다고 말한다 |
+| 없는 분석 번호 | "없는 세션: …" | 뒤에 "분석 번호는 `ripple sessions` 로 봅니다" |
+| `deliverable`·`layout-from` 사용법 | 산출물 종류를 3가지만 적음 | 실제 15종을 그대로 보여 준다 |
+| 도움말 | `init`·`manifest` 줄이 어긋나 있고 산출물 14종이라 적힘 | 줄 맞춤, 15종, `sessions` 추가 |
+
+확인한 것: 테스트 184건 통과(1건 추가), `verify` 통과, 화면 테스트 65/65. 위 경우를 명령줄에서 하나씩 쳐서 문구를 직접 봤다.
 
 #### 0.6.14 — 오래 떠 있을 때와 명령줄의 자잘한 문제
 
@@ -946,7 +964,7 @@ java -jar ripple-core/target/ripple.jar knowledge approve DOC-…     # 또는 �
 | 채팅 | `ripple.jar mcp` (MCP stdio 서버) | Claude 데스크톱 / Claude Code — **API 키 불필요** |
 | API | `ripple.jar api CR-001` | 환경변수 `ANTHROPIC_API_KEY` |
 | 대시보드 | `ripple.jar dashboard` | JDK 17+ |
-| CLI | `init`(새 프로젝트) · `baseline`(기준 산출물 보기·올리기) · `verify` · `replay` · `validate-cr` · `candidates`(영향 후보) · `manifest`(스펙 지문) · `knowledge` · `ingest`(문서 수집) · `export-skill` · `tool`(도구 하나 호출) · `deliverable`(산출물 초안) · `design`(설계 올리기) · `test-script`(화면 시험 뼈대) · `test-kit`(STEP 별 캡처 3종 시험 도구) · `evidence`(시험 결과·캡처 올리기) · `template`(양식 등록) · `fill`(양식에 채우기) · `layout-from`(양식 읽기) · `relink`(요구사항 변경 시 산출물 연계 갱신) · `usage`(AI 사용량) | JDK 17+ |
+| CLI | `sessions`(분석 목록) · `init`(새 프로젝트) · `baseline`(기준 산출물 보기·올리기) · `verify` · `replay` · `validate-cr` · `candidates`(영향 후보) · `manifest`(스펙 지문) · `knowledge` · `ingest`(문서 수집) · `export-skill` · `tool`(도구 하나 호출) · `deliverable`(산출물 초안) · `design`(설계 올리기) · `test-script`(화면 시험 뼈대) · `test-kit`(STEP 별 캡처 3종 시험 도구) · `evidence`(시험 결과·캡처 올리기) · `template`(양식 등록) · `fill`(양식에 채우기) · `layout-from`(양식 읽기) · `relink`(요구사항 변경 시 산출물 연계 갱신) · `usage`(AI 사용량) | JDK 17+ |
 
 모든 모드가 같은 정의 원본(`ripple-spec/`)·같은 엔진·같은 도구 구현을 쓰고, 세션마다 **스펙 지문(specHash)** 을 남겨 같은 스펙으로 동작했음을 증명한다.
 
