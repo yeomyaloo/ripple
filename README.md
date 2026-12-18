@@ -87,6 +87,16 @@ In ③–⑥ the analysis shows up live on the dashboard (refreshes every 2 s): 
 
 ### Quick start
 
+Just cloned it? You only need Java 17 — a built jar is committed as `bin/ripple.jar`, so Maven and Node are optional:
+
+```bash
+git clone https://github.com/yeomyaloo/ripple.git && cd ripple
+java -jar bin/ripple.jar verify --root .                      # full self-check -> "검증 통과" (passed)
+java -jar bin/ripple.jar dashboard                            # http://127.0.0.1:8787
+```
+
+Building from source (needed only after changing code):
+
 ```bash
 cd ripple-core && mvn package && cd ..                       # JDK 17 + Maven; the UI is bundled into the jar
 java -jar ripple-core/target/ripple.jar verify --root .       # full self-check -> "검증 통과" (passed)
@@ -153,7 +163,7 @@ Details are in the Korean section below (버전 기록).
 <td align="center"><h2>0.74 → 0.89</h2>같은 요청 반복 일치도<br/><sub>실제 AI 30회 실측 — 흔들림 감소</sub></td>
 <td align="center"><h2>5 → 0</h2>없는 줄을 가리킨 근거<br/><sub>232개 중 5개 → 140개 중 0개</sub></td>
 <td align="center"><h2>0.99</h2>후보 재현율 (앱+인프라)<br/><sub>정답 수정 대상 89곳 중 88곳</sub></td>
-<td align="center"><h2>47/47</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
+<td align="center"><h2>65/65</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
 </tr>
 </table>
 
@@ -258,8 +268,8 @@ flowchart LR
 | **인프라·보안 영향** — 서버별 작업 방식(한 대씩·대기 서버 전환·중단), 서비스 중단 시간 | **작업 일정** — 위원회·점검 시간·변경 동결 반영, 희망일 대비 막대 일정표 |
 | ![지식 문서 올리기](docs/screenshots/thumbs/18-knowledge-upload.png) | ![검색해 보기](docs/screenshots/19-knowledge-search.png) |
 | **지식 문서** — PDF·워드·엑셀·파워포인트·한글을 올리면 읽기 상태, 못 읽으면 이유와 할 일 | **검색해 보기** — 원문 그대로 인용 + 원본 위치(파일·쪽) |
-| ![CR 접수](docs/screenshots/thumbs/10b-intake-freetext.png) | ![분석 규칙](docs/screenshots/thumbs/09-harness-guide.png) |
-| **CR 접수** — 그냥 적으면 요청서 초안 + Claude 붙여넣기 문구 | **분석 규칙**(개발자 메뉴) — 단계마다 리플이 자동 검사하는 것 |
+| ![새 변경 요청](docs/screenshots/thumbs/10b-intake-freetext.png) | ![분석 규칙](docs/screenshots/thumbs/09-harness-guide.png) |
+| **새 변경 요청** — 그냥 적으면 요청서 초안 + Claude 붙여넣기 문구 | **분석 규칙**(개발자 메뉴) — 단계마다 리플이 자동 검사하는 것 |
 | ![산출물](docs/screenshots/thumbs/23-session-deliverables.png) | ![기준 산출물](docs/screenshots/thumbs/25-baseline.png) |
 | **산출물** — 받을 수 있는 것, 더 필요한 것, 못 만드는 것 | **기준 산출물** — 6종 현황과 소스 대조 |
 | ![테스트](docs/screenshots/thumbs/24-session-tests.png) | ![프로젝트](docs/screenshots/26-project-box.png) |
@@ -276,11 +286,11 @@ flowchart LR
 | 📄 **고객 보고서 PDF** (승인된 확정본 샘플) | [CR-001 고객 보고서.pdf](docs/samples/CR-001-고객보고서.pdf) — KPI·차트·영향 범위·무상유상·위험도·공수·금액·확인 요청·승인란 |
 | 📑 **영향도 분석서** (자동 생성 샘플) | [CR-001 VIP 등급 신설](docs/samples/CR-001-영향도분석서.md) · [CR-005 카카오페이 결제 추가](docs/samples/CR-005-영향도분석서.md) · [CR-009 회원 목록 엑셀 다운로드](docs/samples/CR-009-영향도분석서.md) · **인프라** [CR-016 톰캣 취약점 긴급 조치](docs/samples/CR-016-영향도분석서.md) · [CR-019 MySQL 8.0 업그레이드](docs/samples/CR-019-영향도분석서.md) |
 | 🖥️ **대시보드** | `java -jar ripple-core/target/ripple.jar dashboard` → http://localhost:8787 · [화면 안내](docs/dashboard.md) |
-| 📥 **문서 수집** | [docs/knowledge-rag.md](docs/knowledge-rag.md#파일-수집--pdf워드엑셀파워포인트한글을-그대로-올린다) — 형식별 읽는 법, 읽기 어려운 경우 11가지 처리, 승인 흐름 · 시험 문서 15개 [sample-docs/](sample-docs/) |
+| 📥 **문서 수집** | [docs/knowledge-rag.md](docs/knowledge-rag.md#파일-수집--pdf워드엑셀파워포인트한글을-그대로-올린다) — 형식별 읽는 법, 읽기 어려운 경우 11가지 처리, 승인 흐름 · 시험 문서 17개 [sample-docs/](sample-docs/) |
 | 📚 **현장 문서** | [docs/documents.md](docs/documents.md) — 인터페이스 정의서·배치 목록·CR 관리대장·타임시트, 설계·장애 이력·보안 점검·취약점 공지·절차·SLA·단가표 (모두 가상) |
 | 🏗️ **인프라·보안 분석** | [docs/infra.md](docs/infra.md) — 가상 운영 환경([sample-infra](sample-infra/)), 후보·게이트·서비스 중단·비용·일정 규칙 |
 | ✅ **화면 테스트 결과** | [60개 시나리오 보고서](docs/ui-test/ui-test-report.md) — webapp-testing 스킬 + Playwright |
-| 🧩 **스킬셋 2종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
+| 🧩 **스킬셋 3종** | [ripple-cr-analysis](skills/ripple-cr-analysis/SKILL.md) (스펙에서 자동 생성) · [ripple-deliverables](skills/ripple-deliverables/SKILL.md) (산출물 만들기) · [webapp-testing](skills/webapp-testing/SKILL.md) (화면 테스트) → [설명](docs/skills.md) |
 | 💼 **정액 사업 시나리오** | [scenarios/public-fixed/report.md](scenarios/public-fixed/report.md) — 대규모 정액 구축 사업을 참고한 가상 시나리오에 업무 영역·기능·요청을 넣어 범위 조정을 차례로 계산 (`ripple.jar scenario`) |
 | 🔬 **실제 AI 실측** | [docs/experiment.md](docs/experiment.md) — 리플 없음 vs 있음 30회, CR별 결과, 드러난 약점, 다시 재는 법 |
 | 📝 **프로젝트 산출물 초안** | [docs/deliverables.md](docs/deliverables.md) — 분석 결과에서 CR 요구사항 정의서·분석설계서·전환계획서·테스트 시나리오·테스트 결과서를 엑셀·워드·마크다운으로 (아래 [프로젝트 산출물 만들기](#프로젝트-산출물-만들기)), 실제 출력 [docs/samples/deliverables/](docs/samples/deliverables/) |
@@ -849,6 +859,23 @@ Claude Code 에서 두 줄이다. Java 17 이상이 필요하다.
 저장소를 내려받아 둔 PC 에서는 첫 줄에 폴더 경로를 준다 (`/plugin marketplace add C:\경로\ripple`). 설치한 뒤 준비된 프로젝트 폴더에서 Claude Code 를 열고 "CR-001 영향도 분석해줘", "요구사항 정의서 만들어줘", "단위 테스트 해줘"처럼 시킨다. API 키는 필요 없다.
 
 ### 빠른 시작
+
+**저장소를 내려받기만 했다면 Java 17 하나면 된다.** 빌드해 둔 `bin/ripple.jar` 가 저장소에 들어 있다 (Maven·Node 불필요).
+
+```bash
+git clone https://github.com/yeomyaloo/ripple.git
+cd ripple
+java -jar bin/ripple.jar verify --root .     # "검증 통과" 가 나오면 준비 끝
+java -jar bin/ripple.jar dashboard           # http://127.0.0.1:8787 → CR 목록의 '시연 데이터 채우기'
+```
+
+- 명령은 **저장소 폴더 안에서** 친다. 다른 곳에서 치려면 `--root <저장소 경로>` 를 붙인다 (`--root` 가 없으면 지금 폴더를 프로젝트로 본다).
+- 결과물(분석·보고서·산출물)은 `work/` 에 쌓인다. 다른 곳에 두려면 `--work <폴더>`.
+- 내 소스를 분석하려면 [새 프로젝트에서 처음부터 끝까지 쓰는 순서](#새-프로젝트에서-처음부터-끝까지-쓰는-순서) — `init` 으로 설정 폴더를 따로 만든다. 저장소 폴더 자체는 가상 샘플 프로젝트다.
+- 아래의 `ripple-core/target/ripple.jar` 는 직접 빌드한 파일이다. 빌드하지 않았으면 그 자리에 `bin/ripple.jar` 를 쓰면 된다 (같은 버전).
+
+코드를 고쳤을 때만 빌드한다:
+
 ```bash
 # 1) 빌드 (JDK 17+, Maven) — 화면까지 jar 하나에 들어간다 (Node 불필요)
 cd ripple-core && mvn package && cd ..
@@ -878,7 +905,7 @@ java -jar ripple-core/target/ripple.jar knowledge approve DOC-…     # 또는 �
 | 채팅 | `ripple.jar mcp` (MCP stdio 서버) | Claude 데스크톱 / Claude Code — **API 키 불필요** |
 | API | `ripple.jar api CR-001` | 환경변수 `ANTHROPIC_API_KEY` |
 | 대시보드 | `ripple.jar dashboard` | JDK 17+ |
-| CLI | `verify` · `replay` · `validate-cr` · `knowledge` · `ingest`(문서 수집) · `export-skill` · `tool`(도구 하나 호출) · `deliverable`(산출물 초안) · `design`(설계 올리기) · `test-script`(화면 시험 뼈대) · `test-kit`(STEP 별 캡처 3종 시험 도구) · `evidence`(시험 결과·캡처 올리기) · `template`(양식 등록) · `fill`(양식에 채우기) · `layout-from`(양식 읽기) · `relink`(요구사항 변경 시 산출물 연계 갱신) · `usage`(AI 사용량) | JDK 17+ |
+| CLI | `init`(새 프로젝트) · `baseline`(기준 산출물 보기·올리기) · `verify` · `replay` · `validate-cr` · `candidates`(영향 후보) · `manifest`(스펙 지문) · `knowledge` · `ingest`(문서 수집) · `export-skill` · `tool`(도구 하나 호출) · `deliverable`(산출물 초안) · `design`(설계 올리기) · `test-script`(화면 시험 뼈대) · `test-kit`(STEP 별 캡처 3종 시험 도구) · `evidence`(시험 결과·캡처 올리기) · `template`(양식 등록) · `fill`(양식에 채우기) · `layout-from`(양식 읽기) · `relink`(요구사항 변경 시 산출물 연계 갱신) · `usage`(AI 사용량) | JDK 17+ |
 
 모든 모드가 같은 정의 원본(`ripple-spec/`)·같은 엔진·같은 도구 구현을 쓰고, 세션마다 **스펙 지문(specHash)** 을 남겨 같은 스펙으로 동작했음을 증명한다.
 

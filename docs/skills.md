@@ -12,7 +12,8 @@
 
 이 저장소는 그대로 Claude Code 플러그인이다 (`.claude-plugin/plugin.json`). 설치하면 위 스킬 세 개와 리플 MCP 서버가 같이 들어온다.
 
-```n/plugin marketplace add yeomyaloo/ripple
+```
+/plugin marketplace add yeomyaloo/ripple
 /plugin install ripple@ripple
 ```
 

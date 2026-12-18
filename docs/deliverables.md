@@ -48,8 +48,8 @@
 java -jar ripple-core/target/ripple.jar deliverable <분석 번호> --format all --out 폴더
 ```
 
-- `--type requirements | design | cutover | test | testResult | all` (기본 all — 지금 만들 수 있는 것 전부)
-- `--format xlsx | docx | md | all` (기본 xlsx)
+- `--type requirements | design | cutover | test | testResult | rtm | programs | codeReview | deploy | dataMigration | goLive | manual | completion | progress | issues | all` (기본 all — 지금 만들 수 있는 것 전부)
+- `--format xlsx | docx | hwpx | pdf | md | all` (기본 xlsx). `pdf` 는 PC 의 Edge·Chrome 으로 만든다 — 없으면 이유를 말하고 만들지 않는다. `all` 은 형식마다 다 만들어 오래 걸린다 (샘플 기준 2분쯤)
 - `--out` 을 안 주면 작업 폴더의 `deliverables/` 에 씁니다.
 - 파일 이름은 `CR-001_전환계획서_초안.xlsx` 형식이고, 담당자가 승인하면 '확정'으로 바뀝니다.
 - 내려받은 사실은 처리 기록에 남습니다.
