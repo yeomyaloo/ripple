@@ -14,7 +14,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-180%20passed-1f8a4c)
+![Unit tests](https://img.shields.io/badge/unit%20tests-183%20passed-1f8a4c)
 ![UI tests](https://img.shields.io/badge/UI%20tests-65%2F65-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-17%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
@@ -109,7 +109,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.13
+### What's new — 0.3 to 0.6.14
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -117,6 +117,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.14 — long-running and command-line rough edges.** The chat (MCP) server re-reads settings when rates or baseline files change elsewhere (no restart). `tool` exits 1 on an error result. `validate-cr` says how many fields of a draft are still `[확인 필요]` instead of a bare "passed". A PDF timeout kills the browser's child processes too. The screen-test runner no longer double-starts, says so when Node.js is missing on Windows, and no longer garbles CP949 console output.
 - **0.6.13 — API mode stops wasting tokens.** Prompt caching: the tool definitions + system prompt and the conversation so far are marked as cache points, so every response after the first re-reads them at the cached rate instead of full price. `temperature` is no longer sent (current models reject non-default values with a 400, which made API mode fail on the default model); an old config that still has it is retried without it. Answers cut off by the length limit are no longer executed — the turn is re-requested once with a doubled limit (default raised 4096 → 16000). Tool results are sent without indentation. Cache reads/writes and the stop reason are recorded per run. Not verified against the live API (no key used) — checked with a fake API server.
 - **0.6.12 — saving no longer damages data.** Files are written to a temporary file and swapped in, so a crash or a concurrent reader never sees a half-written session. An unreadable session file is reported on the inbox instead of silently disappearing. Saving rates checks the edited YAML before writing anything (it must parse, untouched sections must stay identical, edited sections must read back as intended) and rolls back if a later step fails. Re-uploading a baseline file builds the new one before the old one is moved. Read-merge-write stores (design, test evidence, template registry) take a lock shared across processes.
 - **0.6.11 — a new project no longer inherits the sample.** `init` used to copy the sample project's settings as they were, so a new project's prompts cited the sample's requirement IDs and contract clause, its rate card pointed at the sample's contract file with the sample's unit prices, and `project.yaml` named a common-code table that was never found. Those are now neutral or left empty. `verify` runs to the end without a gold set instead of crashing. Schedules mark the approval meeting, release window and team size as assumptions (`[확인 필요]`) when the project has not registered them. Values compared only as strings (`"GOLD".equals(...)`, select options) are recognized as a value set, so the places listing them become required candidates. `.xlsx` files without row numbers are read. User mistakes print one line instead of a Java stack trace.
@@ -316,6 +317,25 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.14 — 오래 떠 있을 때와 명령줄의 자잘한 문제
+
+| 무엇이 | 전에는 | 이제는 |
+|---|---|---|
+| 채팅 서버와 대시보드 | 채팅 서버는 시작할 때 읽은 설정으로 계속 돎 — 대시보드에서 단가·기준 산출물을 바꿔도 Claude 를 다시 시작해야 반영 | 도구를 부를 때마다 설정 폴더(`ripple-spec`)와 기준 산출물 6종이 바뀌었는지 보고, 바뀌었으면 다시 읽는다. 쓰는 도중이거나 깨진 설정이면 전 설정으로 계속하고 다음 호출 때 다시 본다 |
+| `tool` 종료 값 | 없는 분석·없는 도구여도 0 | 결과에 `error` 가 있으면 1 (하네스의 거부는 정상 응답이라 0) |
+| `validate-cr` 에 초안을 주면 | "양식 검증 통과" — 칸이 `[확인 필요]` 로 채워져 있어도 | "양식 검증 통과 — 단, 확인이 필요한 칸 4개: 요청 부서, 요청자, …" |
+| PDF 만들기 시간 초과 | 브라우저 부모 프로세스만 끝냄 — 자식이 남아 임시 폴더를 붙잡음 | 자식까지 끝내고, 다시 해 볼 방법을 알려 준다 |
+| 화면 시험 '준비'·'실행' 단추 | 거의 동시에 두 번 누르면 둘 다 돎 | 하나만 돈다 |
+| 윈도우에 Node.js 가 없을 때 | 깨진 글자 한 줄만 나오고 무엇을 해야 하는지 없음 | "'npm' 을 찾지 못했습니다 — Node.js 를 깔고 리플을 다시 시작하세요" |
+| 윈도우 명령창이 내는 한글 | UTF-8 로 읽어 깨짐 | UTF-8 이 아니면 그 PC 의 글자표(CP949)로 읽는다 |
+
+확인한 것: 테스트 183건 통과(3건 추가 — 다른 곳에서 단가를 고친 뒤 채팅 쪽 설정 지문이 바뀜·깨진 설정이 끼면 전 설정 유지, 초안의 모르는 칸 4개, 글자표 판별), `verify` 통과, 화면 테스트 65/65. 명령줄에서 없는 분석을 불러 종료 값 1, 정상 호출 0, 초안 검증 문구를 직접 봤다.
+
+**하지 않은 것**
+- 채팅 서버는 대시보드에서 **다른 프로젝트로 바꾼 것**은 따라가지 않는다 (채팅 서버는 자기가 열린 폴더의 프로젝트를 본다).
+- 지식 문서·운영 환경 목록이 바뀐 것은 이 다시 읽기의 대상이 아니다.
+- PDF 시간 초과와 Node.js 없는 경우는 **실제로 일으켜 보지 못했다** (이 PC 에는 브라우저와 Node.js 가 있다). 코드와 단위 테스트로만 확인했다.
 
 #### 0.6.13 — API 방식이 토큰을 헛쓰지 않는다
 

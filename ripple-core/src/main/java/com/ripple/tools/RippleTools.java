@@ -21,12 +21,54 @@ import java.util.stream.Stream;
 
 /** 도구 구현 — MCP(채팅)와 API 모드가 같은 구현을 쓴다. 정의는 ripple-spec/tools.yaml. */
 public final class RippleTools {
-    private final RippleEngine engine;
+    private RippleEngine engine;
     private final String mode;
+    /** 채팅 서버는 오래 떠 있다 — 그 사이 대시보드가 단가·기준 산출물을 바꾸면 다음 도구 호출 때 다시 읽는다 */
+    private final boolean followChanges;
+    private long specStamp = -1;
 
     public RippleTools(RippleEngine engine, String mode) {
         this.engine = engine;
         this.mode = mode;
+        this.followChanges = "chat".equals(mode);
+    }
+
+    /** 지금 쓰는 설정의 지문 */
+    public String specHash() {
+        return engine.spec.specHash;
+    }
+
+    /** 설정 폴더(ripple-spec)와 기준 산출물 6종의 수정 시각·크기를 합친 값. 읽지 못하면 전 값 그대로. */
+    private long stamp() {
+        long h = 17;
+        try (Stream<Path> s = Files.walk(engine.spec.root.resolve("ripple-spec"))) {
+            for (Path p : s.filter(Files::isRegularFile).filter(x -> !x.getFileName().toString().endsWith(".tmp")).sorted().toList()) {
+                h = h * 31 + Files.getLastModifiedTime(p).toMillis() + Files.size(p);
+            }
+            for (String key : List.of("requirements", "screens", "programs", "tables", "testcases", "rtm")) {
+                Path a = engine.spec.artifact(key);
+                if (a != null && Files.isRegularFile(a)) {
+                    h = h * 31 + Files.getLastModifiedTime(a).toMillis() + Files.size(a);
+                }
+            }
+            return h;
+        } catch (IOException | RuntimeException e) {
+            return specStamp;
+        }
+    }
+
+    private synchronized void reloadIfChanged() {
+        long now = stamp();
+        if (specStamp == -1) {
+            specStamp = now;
+        } else if (now != specStamp) {
+            try {
+                engine = engine.reopened();
+                specStamp = now;
+            } catch (RuntimeException e) {
+                // 쓰는 도중이거나 깨진 설정 — 전 설정으로 계속하고 다음 호출 때 다시 본다
+            }
+        }
     }
 
     /** tools.yaml → [{name, description, inputSchema}] */
@@ -44,6 +86,9 @@ public final class RippleTools {
 
     /** AI 에게 돌려주는 결과 — 개인정보(주민번호·이메일·전화번호·지정한 이름)를 가린다. */
     public JsonNode call(String name, JsonNode args) {
+        if (followChanges) {
+            reloadIfChanged();
+        }
         // 어느 분석의 어느 단계에서 부른 것인지 — 제출하면 단계가 넘어가므로 부르기 전에 본다
         String sid = args == null ? "" : args.path("sessionId").asText("");
         if (!sid.isBlank()) {

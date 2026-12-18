@@ -23,7 +23,7 @@ import java.util.List;
 
 /** Ripple CLI 진입점. */
 public final class Main {
-    public static final String VERSION = "0.6.13";
+    public static final String VERSION = "0.6.14";
 
     private Main() {
     }
@@ -139,7 +139,11 @@ public final class Main {
                 List<String> errors = engine.crValidator().validate(cr);
                 System.out.println(Json.pretty(cr));
                 if (errors.isEmpty()) {
-                    System.out.println("양식 검증 통과");
+                    // 형식은 맞아도 '[확인 필요]' 로 채운 칸이 있으면 그렇다고 말한다 — 빈 초안을 '통과'라고만 하지 않는다
+                    List<String> unsure = engine.crValidator().unsure(cr);
+                    System.out.println(unsure.isEmpty() ? "양식 검증 통과"
+                            : "양식 검증 통과 — 단, 확인이 필요한 칸 " + unsure.size() + "개: " + String.join(", ", unsure)
+                            + " (분석은 할 수 있지만 이 칸들은 분석서에 [확인 필요] 로 남습니다)");
                 } else {
                     errors.forEach(System.out::println);
                     System.exit(1);
@@ -503,8 +507,12 @@ public final class Main {
                 if (raw.startsWith("@")) {
                     raw = Files.readString(Path.of(raw.substring(1)), StandardCharsets.UTF_8);
                 }
-                new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8)
-                        .println(Json.pretty(new RippleTools(engine, "chat").call(name, Json.MAPPER.readTree(raw))));
+                JsonNode toolOut = new RippleTools(engine, "chat").call(name, Json.MAPPER.readTree(raw));
+                new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8).println(Json.pretty(toolOut));
+                if (toolOut.has("error")) {
+                    // 스크립트가 실패를 알 수 있게 — 거부(accepted=false)는 정상 응답이라 0 이다
+                    System.exit(1);
+                }
             }
             case "api" -> {
                 if (args.isEmpty()) {

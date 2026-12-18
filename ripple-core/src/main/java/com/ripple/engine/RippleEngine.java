@@ -68,6 +68,11 @@ public final class RippleEngine {
         this.usage = new com.ripple.log.UsageLog(workDir);
     }
 
+    /** 같은 프로젝트·같은 작업 폴더로 설정을 다시 읽은 엔진 (다른 프로세스가 단가·기준 산출물을 바꿨을 때). */
+    public RippleEngine reopened() {
+        return new RippleEngine(new Spec(spec.root), workDir, clock);
+    }
+
     public RippleEngine(Spec spec) {
         this(spec, spec.root.resolve(com.ripple.util.Yaml.str(spec.project, "work")), Clock.system(ZoneId.of("Asia/Seoul")));
     }

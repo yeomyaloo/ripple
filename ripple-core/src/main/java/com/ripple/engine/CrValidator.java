@@ -53,6 +53,24 @@ public final class CrValidator {
         return errors;
     }
 
+    /** 형식 검사는 통과하지만 아직 모르는 칸 — 값이 '[확인 필요]' 이거나, 초안을 만들 때 비워 둔 칸(missingFields). 칸 이름 목록. */
+    public List<String> unsure(JsonNode cr) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (Object f : Yaml.list(spec.crTemplate, "fields")) {
+            String v = Json.text(cr, Yaml.str(f, "key"));
+            if (v != null && v.contains("[확인 필요]")) {
+                out.add(Yaml.str(f, "label"));
+            }
+        }
+        for (JsonNode m : cr.path("missingFields")) {
+            String name = m.asText().replaceAll("\\(.*\\)$", "").strip();
+            if (out.stream().noneMatch(name::equals)) {
+                out.add(name);
+            }
+        }
+        return new ArrayList<>(out);
+    }
+
     /** "CR-001" 또는 파일 경로(.json/.xlsx) → 표준 CR JSON. */
     public JsonNode load(String ref) {
         Path p;

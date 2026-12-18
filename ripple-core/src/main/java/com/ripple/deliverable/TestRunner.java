@@ -3,9 +3,7 @@ package com.ripple.deliverable;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.ripple.util.Json;
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -97,6 +95,45 @@ public final class TestRunner {
         return o;
     }
 
+    /** 한 줄을 글자로 — Node 도구는 UTF-8 로 쓰지만 윈도우 명령창이 직접 내는 말(없는 명령 등)은 그 PC 의 글자표(CP949)다 */
+    public static String decode(byte[] line) {
+        try {
+            return StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(line)).toString();
+        } catch (java.nio.charset.CharacterCodingException e) {
+            return new String(line, nativeCharset());
+        }
+    }
+
+    private static java.nio.charset.Charset nativeCharset() {
+        for (String prop : List.of("native.encoding", "sun.jnu.encoding")) {
+            String name = System.getProperty(prop);
+            try {
+                if (name != null && !name.equalsIgnoreCase("UTF-8")) {
+                    return java.nio.charset.Charset.forName(name);
+                }
+            } catch (RuntimeException e) {
+                // 모르는 이름 — 다음 것을 본다
+            }
+        }
+        return java.nio.charset.Charset.defaultCharset();
+    }
+
+    /** 윈도우에서 그 이름의 명령을 찾을 수 있는가 (where) */
+    static boolean onPath(String tool) {
+        try {
+            Process w = new ProcessBuilder("where", tool).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+            return w.waitFor(10, TimeUnit.SECONDS) && w.exitValue() == 0;
+        } catch (IOException e) {
+            return true;   // 확인할 수 없으면 그대로 돌려 본다
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return true;
+        }
+    }
+
     /** 돌리기 전에 걸러야 할 것. 문제없으면 null */
     public static String check(Path kit, String step, String baseUrl) {
         if (!PREPARE.equals(step) && !RUN.equals(step)) {
@@ -151,11 +188,14 @@ public final class TestRunner {
     static ObjectNode start(Path kit, String step, String baseUrl, String tester, List<List<String>> commands) {
         String key = key(kit);
         Job job = new Job(step);
-        Job prev = JOBS.get(key);
-        if (prev != null && "RUNNING".equals(prev.state)) {
-            throw new IllegalStateException("이미 돌리는 중입니다 (" + ("prepare".equals(prev.step) ? "준비" : "시험 실행") + ", " + prev.startedAt + " 시작)");
+        // 확인과 등록을 한 번에 — 단추를 두 번 누르거나 화면 두 개에서 동시에 눌러도 하나만 돈다
+        synchronized (JOBS) {
+            Job prev = JOBS.get(key);
+            if (prev != null && "RUNNING".equals(prev.state)) {
+                throw new IllegalStateException("이미 돌리는 중입니다 (" + ("prepare".equals(prev.step) ? "준비" : "시험 실행") + ", " + prev.startedAt + " 시작)");
+            }
+            JOBS.put(key, job);
         }
-        JOBS.put(key, job);
         Thread t = new Thread(() -> runAll(kit, job, baseUrl, tester, commands), "ripple-test-" + step);
         t.setDaemon(true);
         t.start();
@@ -167,6 +207,12 @@ public final class TestRunner {
         try {
             for (List<String> cmd : commands) {
                 job.line("$ " + String.join(" ", cmd.subList(cmd.get(0).equals("cmd") ? 2 : 0, cmd.size())));
+                // 윈도우에서는 cmd 가 대신 돌리므로 npm 이 없어도 '시작 실패'가 나지 않는다 — 먼저 있는지 본다
+                if (cmd.get(0).equals("cmd") && cmd.size() > 2 && !onPath(cmd.get(2))) {
+                    job.line("'" + cmd.get(2) + "' 을 찾지 못했습니다 — Node.js 를 깔고(nodejs.org, LTS) 리플을 다시 시작하세요. 이미 깔았다면 PATH 에 있는지 확인하세요");
+                    exit = 127;
+                    break;
+                }
                 ProcessBuilder pb = new ProcessBuilder(cmd).directory(kit.toFile()).redirectErrorStream(true);
                 if (baseUrl != null && !baseUrl.isBlank()) {
                     pb.environment().put("BASE_URL", baseUrl.strip());
@@ -179,10 +225,19 @@ public final class TestRunner {
                 Process p = pb.start();
                 job.process = p;
                 Thread reader = new Thread(() -> {
-                    try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
-                        String line;
-                        while ((line = r.readLine()) != null) {
-                            job.line(line.replaceAll("\\u001B\\[[;\\d]*[A-Za-z]", ""));
+                    try (java.io.InputStream in = p.getInputStream()) {
+                        java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+                        int b;
+                        while ((b = in.read()) != -1) {
+                            if (b == '\n') {
+                                job.line(decode(buf.toByteArray()).replaceAll("\\u001B\\[[;\\d]*[A-Za-z]", "").replace("\r", ""));
+                                buf.reset();
+                            } else {
+                                buf.write(b);
+                            }
+                        }
+                        if (buf.size() > 0) {
+                            job.line(decode(buf.toByteArray()).replaceAll("\\u001B\\[[;\\d]*[A-Za-z]", "").replace("\r", ""));
                         }
                     } catch (IOException e) {
                         // 프로세스가 끝나면 닫힌다

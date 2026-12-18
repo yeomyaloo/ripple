@@ -97,8 +97,11 @@ public final class PdfRenderer {
             cmd.add(url);
             Process p = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(tmp.resolve("browser.log").toFile()).start();
             if (!p.waitFor(90, TimeUnit.SECONDS)) {
+                // 브라우저는 자식 프로세스를 여럿 띄운다 — 부모만 끝내면 남아서 임시 폴더를 붙잡는다
+                p.descendants().forEach(ProcessHandle::destroyForcibly);
                 p.destroyForcibly();
-                throw new IOException("PDF 만들기 시간 초과 (90초)");
+                p.waitFor(5, TimeUnit.SECONDS);
+                throw new IOException("PDF 만들기 시간 초과 (90초) — 브라우저를 끝냈습니다. 다시 해 보고, 계속되면 환경변수 RIPPLE_BROWSER 로 다른 브라우저를 지정하세요");
             }
             if (!Files.exists(out) || Files.size(out) < 1000) {
                 throw new IOException("PDF 를 만들지 못했습니다 — 브라우저 " + browser + " 로그: "
