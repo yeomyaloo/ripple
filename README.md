@@ -14,7 +14,7 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-176%20passed-1f8a4c)
+![Unit tests](https://img.shields.io/badge/unit%20tests-180%20passed-1f8a4c)
 ![UI tests](https://img.shields.io/badge/UI%20tests-65%2F65-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-17%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
@@ -109,7 +109,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.12
+### What's new — 0.3 to 0.6.13
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -117,6 +117,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.13 — API mode stops wasting tokens.** Prompt caching: the tool definitions + system prompt and the conversation so far are marked as cache points, so every response after the first re-reads them at the cached rate instead of full price. `temperature` is no longer sent (current models reject non-default values with a 400, which made API mode fail on the default model); an old config that still has it is retried without it. Answers cut off by the length limit are no longer executed — the turn is re-requested once with a doubled limit (default raised 4096 → 16000). Tool results are sent without indentation. Cache reads/writes and the stop reason are recorded per run. Not verified against the live API (no key used) — checked with a fake API server.
 - **0.6.12 — saving no longer damages data.** Files are written to a temporary file and swapped in, so a crash or a concurrent reader never sees a half-written session. An unreadable session file is reported on the inbox instead of silently disappearing. Saving rates checks the edited YAML before writing anything (it must parse, untouched sections must stay identical, edited sections must read back as intended) and rolls back if a later step fails. Re-uploading a baseline file builds the new one before the old one is moved. Read-merge-write stores (design, test evidence, template registry) take a lock shared across processes.
 - **0.6.11 — a new project no longer inherits the sample.** `init` used to copy the sample project's settings as they were, so a new project's prompts cited the sample's requirement IDs and contract clause, its rate card pointed at the sample's contract file with the sample's unit prices, and `project.yaml` named a common-code table that was never found. Those are now neutral or left empty. `verify` runs to the end without a gold set instead of crashing. Schedules mark the approval meeting, release window and team size as assumptions (`[확인 필요]`) when the project has not registered them. Values compared only as strings (`"GOLD".equals(...)`, select options) are recognized as a value set, so the places listing them become required candidates. `.xlsx` files without row numbers are read. User mistakes print one line instead of a Java stack trace.
 - **0.6.10 — the dashboard only answers its own screen.** Every request now passes one gate: a non-local `Host` is refused (blocks DNS rebinding), `/api` refuses requests another site's page sent (`Origin`, `Sec-Fetch-Site`), and every write needs the `X-Ripple` header only the dashboard's own page can add. Before this, only five write routes were guarded — another web page open in the same browser could replace baseline files, start analyses (including the paid API mode), switch projects or forge approvals. Session ids that leave the sessions folder are rejected, and a report is read only from `reports/<session id>.md`.
@@ -315,6 +316,26 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.13 — API 방식이 토큰을 헛쓰지 않는다
+
+API 방식(`ripple api …`, 화면의 API 분석)만 바뀐다. 채팅 방식과 분석 결과는 그대로다.
+
+| 무엇이 | 전에는 | 이제는 |
+|---|---|---|
+| 되풀이해 보내는 내용 | 응답마다 도구 정의 17종 + 고정 지시문 + 그때까지의 대화 전체를 **정가로** 다시 보냄. 응답이 20번이면 앞부분을 20번 값 치름 | **프롬프트 캐시**: 도구·지시문에 지점 하나, 대화 맨 끝에 지점 하나를 찍는다. 두 번째 응답부터 앞부분은 캐시 읽기 값(정가의 약 1/10)으로 읽히고 새로 붙은 부분만 정가다. 캐시에 처음 적을 때는 정가의 약 1.25배 |
+| `temperature: 0` | 항상 보냄 — 지금 기본 모델(`claude-sonnet-5-5`)은 기본값이 아닌 값을 400 으로 거부하므로 **API 방식이 첫 요청에서 실패** | 보내지 않는다 (`api.yaml` 에서 뺌). 예전 설정이 남은 프로젝트는 거부되면 빼고 다시 보내고, 결과의 `notes` 에 알린다. 같은 결과는 온도가 아니라 리플의 검사가 맡는다 |
+| 답 길이 한도 | 4096 토큰 — 영향 범위가 큰 제출은 도중에 잘리고, 잘린 채 멈춰 그때까지 쓴 토큰이 버려짐 | 16000. 그래도 잘리면 **잘린 답은 실행하지 않고** 한도를 두 배(최대 32000)로 올려 그 차례를 한 번 더 받는다. 또 잘리면 이유를 남기고 멈춘다 |
+| 도구 결과 | 들여쓴 JSON (공백·줄바꿈도 토큰) | 들여쓰기 없는 JSON |
+| 쓴 양 기록 | 입력·출력 토큰만 | 캐시 읽기·캐시 쓰기 토큰, 멈춘 이유(`stopReason`), 잘려서 다시 받은 횟수를 `work/api-runs.jsonl` 과 `ripple usage` 에 남긴다. `inputTokens` 는 정가로 낸 입력만이다 |
+| 생각의 깊이 | 정할 수 없음 | `api.yaml` 에 `effort: medium` 처럼 적으면 보낸다. 기본은 적지 않음(모델 기본값) |
+
+확인한 것: 테스트 180건 통과(4건 추가 — 잘린 답 재요청, 계속 잘리면 멈춤, temperature 거부 후 재요청, 캐시 사용량 집계. 기존 동등성 시험에 캐시 지점이 요청마다 정확히 2개이고 앞 대화가 글자 하나 바뀌지 않는지 추가), `verify` 통과, 화면 테스트 65/65.
+
+**확인하지 못한 것**
+- **실제 API 로는 돌려 보지 않았다** (키를 쓰지 않았다). 요청 모양은 가짜 API 서버로만 확인했다. 실제로 얼마가 줄었는지는 `work/api-runs.jsonl` 의 `cacheReadTokens` 로 재야 한다.
+- 캐시는 5분 동안 쓰이지 않으면 사라진다. 한 번의 분석 안에서는 이어 쓰이지만, 분석과 분석 사이에는 도구·지시문 부분만(5분 안에 다시 돌릴 때) 이어 쓰인다.
+- `effort` 를 낮추면 싸지지만 분석 품질이 달라질 수 있다. 기본값을 바꾸지 않았고, 재 보지 않았다.
 
 #### 0.6.12 — 저장이 자료를 망가뜨리지 않는다
 

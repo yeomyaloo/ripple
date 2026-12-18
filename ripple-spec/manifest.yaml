@@ -3,10 +3,10 @@
 protocolVersion: "1.0"
 supportedProtocols: ["1.0"]
 name: ripple-spec
-specHash: "f1ef17b417c893d3"
+specHash: "0890d678a0623a71"
 files:
   - path: api.yaml
-    sha256: de9a02aebecc0f1b9297ede98b6fbdd5c2af9483e6f62761d41e180b6110f1d9
+    sha256: 7d1e2bce0a459646397fcecec7819d7f1b4d0b74f0cd290ee2624c2e822cb024
   - path: cr-template.yaml
     sha256: f2645d165d2413538093191231ff8b7977a40df5155340c3b14f2fceb61c360d
   - path: knowledge-schema.yaml

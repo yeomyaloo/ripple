@@ -1,6 +1,7 @@
 package com.ripple;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -99,8 +100,35 @@ public class ApiEquivalenceTest {
         // ④ API 요청 형식 — 같은 도구·같은 지시문·설정한 모델로 보냈는가, 거부가 AI에게 오류로 돌아갔는가
         JsonNode first = requests.get(0);
         assertEquals(Yaml.str(apiEngine.spec.api, "model"), first.path("model").asText());
-        assertEquals(0.0, first.path("temperature").asDouble(), 0.0);
-        assertEquals(apiEngine.spec.prompts.get("system"), first.path("system").asText());
+        assertFalse("temperature 는 설정에 없으면 보내지 않는다", first.has("temperature"));
+        assertEquals(apiEngine.spec.prompts.get("system"), first.path("system").get(0).path("text").asText());
+        // 캐시: 고정 지시문에 지점 하나, 대화 맨 끝 블록에 지점 하나 — 요청마다 정확히 2개, 앞부분은 글자 하나 달라지지 않는다
+        String prevPrefix = null;
+        for (JsonNode req : requests) {
+            assertEquals("ephemeral", req.path("system").get(0).path("cache_control").path("type").asText());
+            JsonNode msgs = req.path("messages");
+            int marks = 0;
+            for (JsonNode m : msgs) {
+                for (JsonNode blk : m.path("content")) {
+                    marks += blk.has("cache_control") ? 1 : 0;
+                }
+            }
+            assertEquals("대화의 캐시 지점은 하나", 1, marks);
+            JsonNode lastContent = msgs.get(msgs.size() - 1).path("content");
+            assertTrue("맨 끝 블록에 찍는다", lastContent.get(lastContent.size() - 1).has("cache_control"));
+            String tools = Json.compact(req.path("tools")) + req.path("system").get(0).path("text").asText();
+            assertTrue("도구·지시문은 매번 같다", prevPrefix == null || prevPrefix.equals(tools));
+            prevPrefix = tools;
+        }
+        for (int i = 1; i < requests.size(); i++) {
+            JsonNode before = strip(requests.get(i - 1).path("messages"));
+            JsonNode now = strip(requests.get(i).path("messages"));
+            for (int k = 0; k < before.size(); k++) {
+                assertEquals("앞 대화는 그대로 (뒤에 붙기만 한다)", before.get(k), now.get(k));
+            }
+        }
+        assertEquals("캐시에서 읽은 양을 기록", (requests.size() - 1) * 5000, run.path("cacheReadTokens").asInt());
+        assertEquals(700, run.path("cacheWriteTokens").asInt() / requests.size());
         assertEquals(new RippleTools(apiEngine, "api").definitions().size(), first.path("tools").size());
         assertTrue("키는 헤더로만", keys.stream().allMatch("test-key"::equals));
         boolean rejectedBack = false;
@@ -113,6 +141,19 @@ public class ApiEquivalenceTest {
         assertTrue("틀린 제출이 AI에게 오류로 돌아가야 함", rejectedBack);
         assertEquals("거부 1회가 기록돼야 함", 1, a.totalRejections());
         assertTrue("토큰 사용 기록", Files.readString(apiEngine.workDir.resolve("api-runs.jsonl")).contains(a.id));
+    }
+
+    /** 캐시 지점 표시를 뗀 대화 — 지점은 차례마다 옮겨 가므로 내용만 비교한다 */
+    private static JsonNode strip(JsonNode messages) {
+        JsonNode copy = messages.deepCopy();
+        for (JsonNode m : copy) {
+            for (JsonNode blk : m.path("content")) {
+                if (blk.isObject()) {
+                    ((ObjectNode) blk).remove("cache_control");
+                }
+            }
+        }
+        return copy;
     }
 
     /** 가짜 AI — 1번째: 세션 시작, 2번째: 단계를 건너뛴 틀린 제출, 그다음: 정답 단계를 차례로. */
@@ -129,7 +170,9 @@ public class ApiEquivalenceTest {
             }
         }
         ObjectNode res = Json.obj();
-        res.putObject("usage").put("input_tokens", 1000).put("output_tokens", 100);
+        res.putObject("usage").put("input_tokens", 1000).put("output_tokens", 100)
+                .put("cache_read_input_tokens", turn == 1 ? 0 : 5000).put("cache_creation_input_tokens", 700);
+        res.put("stop_reason", "tool_use");
         ArrayNode content = res.putArray("content");
         ObjectNode use = content.addObject();
         use.put("type", "tool_use");

@@ -1,7 +1,7 @@
 {
   "name": "ripple-web",
   "private": true,
-  "version": "0.6.12",
+  "version": "0.6.13",
   "description": "Ripple 대시보드 화면 (React + TypeScript + Vite). API 는 ripple-core 의 `ripple.jar dashboard`",
   "type": "module",
   "scripts": {

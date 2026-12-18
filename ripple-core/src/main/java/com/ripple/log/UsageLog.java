@@ -50,6 +50,11 @@ public final class UsageLog {
 
     /** API 응답 한 번 — 실제 토큰 수. */
     public void api(String ts, String sessionId, String phase, int inputTokens, int outputTokens) {
+        api(ts, sessionId, phase, inputTokens, outputTokens, 0, 0);
+    }
+
+    /** 캐시를 쓴 응답 — inputTokens 는 정가로 낸 입력, cacheRead 는 캐시에서 읽은 입력, cacheWrite 는 캐시에 새로 적은 입력. */
+    public void api(String ts, String sessionId, String phase, int inputTokens, int outputTokens, int cacheReadTokens, int cacheWriteTokens) {
         ObjectNode o = Json.obj();
         o.put("ts", ts);
         o.put("kind", "api");
@@ -57,14 +62,18 @@ public final class UsageLog {
         o.put("phase", phase);
         o.put("inputTokens", inputTokens);
         o.put("outputTokens", outputTokens);
+        if (cacheReadTokens > 0 || cacheWriteTokens > 0) {
+            o.put("cacheReadTokens", cacheReadTokens);
+            o.put("cacheWriteTokens", cacheWriteTokens);
+        }
         Files2.append(file, Json.compact(o) + "\n");
     }
 
     /** 분석 한 건의 사용량 — 단계별·도구별 합계. */
     public ObjectNode summary(String sessionId) {
-        Map<String, long[]> phases = new LinkedHashMap<>();   // 호출, AI→리플 글자, 리플→AI 글자, 입력 토큰, 출력 토큰, API 응답 수
+        Map<String, long[]> phases = new LinkedHashMap<>();   // 호출, AI→리플 글자, 리플→AI 글자, 입력 토큰, 출력 토큰, API 응답 수, 캐시 읽기, 캐시 쓰기
         Map<String, long[]> tools = new LinkedHashMap<>();    // 호출, 리플→AI 글자
-        long[] total = new long[6];
+        long[] total = new long[8];
         if (Files.exists(file)) {
             for (String line : Files2.lines(file)) {
                 if (line.isBlank()) {
@@ -74,11 +83,13 @@ public final class UsageLog {
                 if (!sessionId.equals(n.path("sessionId").asText())) {
                     continue;
                 }
-                long[] p = phases.computeIfAbsent(n.path("phase").asText("—"), k -> new long[6]);
+                long[] p = phases.computeIfAbsent(n.path("phase").asText("—"), k -> new long[8]);
                 if ("api".equals(n.path("kind").asText())) {
                     add(p, total, 3, n.path("inputTokens").asLong());
                     add(p, total, 4, n.path("outputTokens").asLong());
                     add(p, total, 5, 1);
+                    add(p, total, 6, n.path("cacheReadTokens").asLong());
+                    add(p, total, 7, n.path("cacheWriteTokens").asLong());
                 } else {
                     add(p, total, 0, 1);
                     add(p, total, 1, n.path("charsFromAi").asLong());
@@ -118,6 +129,10 @@ public final class UsageLog {
             o.put("inputTokens", v[3]);
             o.put("outputTokens", v[4]);
             o.put("apiResponses", v[5]);
+            if (v[6] > 0 || v[7] > 0) {
+                o.put("cacheReadTokens", v[6]);
+                o.put("cacheWriteTokens", v[7]);
+            }
         }
     }
 }

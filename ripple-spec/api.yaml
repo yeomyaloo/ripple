@@ -3,6 +3,7 @@ version: "1.0"
 endpoint: https://api.anthropic.com/v1/messages
 anthropicVersion: "2023-06-01"
 model: claude-sonnet-5-5   # 바꾸려면 환경변수 RIPPLE_MODEL
-maxTokens: 4096
+maxTokens: 16000           # 답 하나의 길이 한도. 잘리면 리플이 한도를 두 배(최대 32000)로 올려 그 차례를 다시 받는다
 maxTurns: 40
-temperature: 0
+# effort: medium           # 생각의 깊이 (low · medium · high · xhigh · max). 적지 않으면 모델 기본값. 낮추면 싸지지만 품질을 재 보고 정한다
+# temperature 는 적지 않는다 — 요즘 모델은 기본값이 아닌 값을 거부한다 (400). 같은 결과는 리플의 검사가 맡는다
