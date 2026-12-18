@@ -108,7 +108,12 @@ export function HomePage({ overview }: { overview: Overview | null }) {
 
       <div className="panel">
         {shown.length === 0 ? (
-          <div className="empty">{rows.length === 0 ? '받은 요청이 없습니다. 새 변경 요청을 넣어 보세요.' : '이 조건에 맞는 요청이 없습니다.'}</div>
+          <div className="empty" data-testid="inbox-empty">
+            {rows.length === 0 ? '받은 요청이 없습니다. 새 변경 요청을 넣어 보세요.'
+              : done.length === 0 && todo.length === 0
+                ? <>아직 분석한 요청이 없습니다. <a href="#/intake">새 변경 요청</a>으로 시작하세요{filter !== 'all' ? <> — 받아 둔 요청서 {rows.length}건은 '전체'에 있습니다</> : null}.</>
+                : '이 조건에 맞는 요청이 없습니다.'}
+          </div>
         ) : (
           <div className="tbl-wrap">
             <table className="inbox">

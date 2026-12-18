@@ -1,6 +1,7 @@
 package com.ripple;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -27,6 +28,32 @@ public class DashboardServerTest {
         }
         HttpResponse<String> r = http.send(b.build(), HttpResponse.BodyHandlers.ofString());
         return Json.parse(r.body());
+    }
+
+    @org.junit.Test
+    public void 잘못_보낸_것은_서버_고장이_아니라_무엇이_틀렸는지로_답한다() throws Exception {
+        com.ripple.engine.RippleEngine engine = TestSupport.engine();
+        DashboardServer server = new DashboardServer(engine);
+        int port = server.start(0);
+        try {
+            String[][] cases = {
+                    {"/api/draft", "{\"request\":", "JSON 형식이 아닙니다"},
+                    {"/api/rules", "{", "JSON 형식이 아닙니다"},
+                    {"/api/upload?name=bad.xlsx", "not an excel file", "파일을 열지 못했습니다"},
+                    {"/api/template?name=bad.docx", "garbage", "워드 파일이 아닙니다"},
+                    {"/api/baseline?key=requirements&name=bad.xlsx", "garbage", "엑셀 파일을 읽지 못했습니다"},
+            };
+            for (String[] c : cases) {
+                HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + c[0]))
+                        .POST(HttpRequest.BodyPublishers.ofString(c[1])).header("X-Ripple", "1").build(), HttpResponse.BodyHandlers.ofString());
+                assertEquals(c[0] + " → " + r.body(), 400, r.statusCode());
+                String msg = Json.parse(r.body()).path("error").asText();
+                assertTrue(c[0] + " → " + msg, msg.contains(c[2]));
+                assertFalse(c[0] + " → " + msg, msg.contains("Exception") || msg.contains("Source:"));
+            }
+        } finally {
+            server.stop();
+        }
     }
 
     /** 머리말을 마음대로 붙여 보내는 요청 — 화면이 아닌 곳에서 온 요청을 흉내 낸다. Host 는 자바가 막아 소켓으로 직접 보낸다. */

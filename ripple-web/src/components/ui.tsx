@@ -55,8 +55,15 @@ export function Loading({ text = '불러오는 중' }: { text?: string }) {
 
 export function ErrorNote({ error }: { error: string }) {
   return (
-    <div className="note err">
-      <b>오류</b> {error}
+    <div className="note err" data-testid="error-note">
+      {error.startsWith('없는 세션') ? (
+        <>
+          <b>이 분석을 찾을 수 없습니다</b> — {error.replace(/^없는 세션:\s*/, '')}
+          <div className="muted">지워졌거나, 지금 열려 있는 프로젝트의 분석이 아닙니다. <a href="#/">요청함으로 돌아가기</a></div>
+        </>
+      ) : (
+        <><b>문제가 생겼습니다</b> — {error}</>
+      )}
       {error.includes('Failed to fetch') && (
         <div className="muted">화면 서버가 꺼져 있습니다. 압축을 푼 폴더의 <b>대시보드_실행.bat</b>을 다시 실행하세요 (검은 창을 닫으면 꺼집니다). 명령으로는 <code>java -jar ripple-core/target/ripple.jar dashboard</code></div>
       )}

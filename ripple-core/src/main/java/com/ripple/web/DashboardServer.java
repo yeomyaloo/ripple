@@ -176,8 +176,17 @@ public final class DashboardServer {
             send(ex, 403, error(e.getMessage()));
         } catch (IllegalArgumentException | IllegalStateException e) {
             send(ex, 400, error(e.getMessage()));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            // 보낸 쪽 잘못 — 서버 고장(500)이 아니다. 라이브러리의 긴 영어 문구는 보이지 않는다
+            send(ex, 400, error("보낸 내용을 읽지 못했습니다 — JSON 형식이 아닙니다"
+                    + (e.getLocation() == null ? "" : " (" + e.getLocation().getLineNr() + "번째 줄 " + e.getLocation().getColumnNr() + "번째 글자 근처)")));
         } catch (Exception e) {
-            send(ex, 500, error(e.getClass().getSimpleName() + ": " + e.getMessage()));
+            Throwable c = e instanceof UncheckedIOException && e.getCause() != null ? e.getCause() : e;
+            if (c instanceof java.util.zip.ZipException) {
+                send(ex, 400, error("파일을 열지 못했습니다 — 엑셀(.xlsx)·워드(.docx) 파일이 아니거나 손상됐습니다"));
+            } else {
+                send(ex, 500, error("리플 안에서 문제가 생겼습니다 (" + c.getClass().getSimpleName() + ": " + c.getMessage() + ") — 같은 일이 되풀이되면 대시보드를 다시 켜 보세요"));
+            }
         }
     }
 
@@ -1043,6 +1052,15 @@ public final class DashboardServer {
         com.ripple.ingest.Extracted x = com.ripple.ingest.DocParser.parse(safe, data);
         if (!x.status.usable()) {
             throw new IllegalArgumentException("템플릿 파일을 읽지 못했습니다 — " + x.status.label + (x.statusDetail == null ? "" : ": " + x.statusDetail));
+        }
+        // 이름만 .docx·.xlsx 이고 속은 다른 파일 — 템플릿으로는 채울 수 없다 (지식 문서와 달리 글만 뽑아 쓰지 않는다)
+        String want = lower.endsWith(".docx") ? "docx" : "xlsx";
+        if (!want.equals(x.format)) {
+            throw new IllegalArgumentException("템플릿 파일을 읽지 못했습니다 — 이름은 ." + want + " 이지만 속은 " + ("docx".equals(want) ? "워드" : "엑셀")
+                    + " 파일이 아닙니다. " + ("docx".equals(want) ? "워드" : "엑셀") + "에서 다시 저장해 올려 주세요");
+        }
+        if (x.lines.isEmpty()) {
+            throw new IllegalArgumentException("템플릿 파일에 내용이 없습니다 — 제목·표가 있는 양식을 올려 주세요");
         }
         com.ripple.deliverable.Deliverables dv = new com.ripple.deliverable.Deliverables(engine.spec, engine.index());
         List<com.ripple.deliverable.TemplateRegistry.Guess> gs = com.ripple.deliverable.TemplateRegistry.guess(safe, x, dv);

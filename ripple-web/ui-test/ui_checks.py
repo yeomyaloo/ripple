@@ -470,6 +470,21 @@ class Run:
         self.shot(page, "11-overview-dark.png", "홈 — 다크 테마")
         page.evaluate("try{localStorage.removeItem('ripple-theme')}catch(e){}")
 
+        def wrong_address():
+            self.expect_400 = True      # 없는 분석을 일부러 연다 — 이 400 은 실패가 아니다
+            try:
+                self.go(page, "#/session/CR-NOPE-000")
+                note = page.locator("[data-testid=error-note]")
+                note.wait_for(timeout=10000)
+                text = note.inner_text()
+            finally:
+                self.expect_400 = False
+            assert "이 분석을 찾을 수 없습니다" in text and "요청함으로 돌아가기" in text, text
+            self.go(page, "#/zzz-nope")
+            page.locator("[data-testid=not-found]").wait_for(timeout=10000)
+            return "없는 분석은 찾을 수 없다고, 없는 메뉴는 없는 화면이라고 안내"
+        self.check("UI-11b", "공통", "없는 분석·없는 화면 주소 안내", wrong_address)
+
     def knowledge(self, page: Page):
         """지식 문서 — 여러 형식 올리기 → 읽기 상태 → 승인 → 검색(원본 위치) → 내용 보기. 끝나면 올린 문서를 뺀다(저장소를 더럽히지 않게)."""
         docs = self.root / "sample-docs"

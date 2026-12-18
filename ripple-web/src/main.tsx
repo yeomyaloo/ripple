@@ -185,6 +185,8 @@ function ProjectBox() {
   );
 }
 
+const KNOWN_PAGES = ['', 'quality', 'crs', 'session', 'log', 'intake', 'guide', 'knowledge', 'ai', 'baseline', 'rules', 'report'];
+
 function App() {
   const { page, arg, arg2, arg3 } = useRoute();
   const [ov, setOv] = useState<Overview | null>(null);
@@ -227,6 +229,11 @@ function App() {
         {page === 'ai' && <AiRunsPage />}
         {page === 'baseline' && <BaselinePage />}
         {page === 'rules' && <RulesPage />}
+        {(!KNOWN_PAGES.includes(page) || (page === 'session' && !arg)) && (
+          <div className="empty" data-testid="not-found">
+            없는 화면입니다 — 주소를 다시 확인하거나 <a href="#/">요청함</a>에서 시작하세요.
+          </div>
+        )}
       </main>
     </div>
   );

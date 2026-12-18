@@ -231,7 +231,10 @@ public final class BaselineArtifacts {
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (RuntimeException e) {
-            throw new IllegalArgumentException("엑셀 파일을 읽지 못했습니다 — " + e.getMessage());
+            // 자바 오류 이름은 보이지 않는다 — 무엇을 하면 되는지를 말한다
+            String why = String.valueOf(e.getMessage());
+            throw new IllegalArgumentException("엑셀 파일을 읽지 못했습니다 — "
+                    + (why.contains("Exception") || why.contains("zip") ? "엑셀(.xlsx) 파일이 아니거나 손상됐습니다. 엑셀에서 다시 저장해 올려 주세요" : why));
         }
 
         XlsxWriter w = new XlsxWriter();

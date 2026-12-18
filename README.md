@@ -14,8 +14,8 @@ LLM 은 판단만 하고, 숫자·순서·검증은 하네스(코드)가 강제�
 
 ![Java 17](https://img.shields.io/badge/Java-17-2f6fde?logo=openjdk&logoColor=white)
 ![React 18](https://img.shields.io/badge/React-18-2f6fde?logo=react&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-184%20passed-1f8a4c)
-![UI tests](https://img.shields.io/badge/UI%20tests-65%2F65-1f8a4c?logo=playwright&logoColor=white)
+![Unit tests](https://img.shields.io/badge/unit%20tests-185%20passed-1f8a4c)
+![UI tests](https://img.shields.io/badge/UI%20tests-66%2F66-1f8a4c?logo=playwright&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-17%20tools-6b5bd2)
 ![No API key needed](https://img.shields.io/badge/API%20key-optional-555)
 ![Data](https://img.shields.io/badge/data-100%25%20synthetic-555)
@@ -109,7 +109,7 @@ Runs entirely on one PC — no server, no database, no login. The dashboard list
 
 **All data in this repository is synthetic** (a fictional "member & order management" system, 20 fictional CRs, fictional contracts and documents). Entry for an internal AI innovation contest by team CR먹히조. The UI and documents are in Korean.
 
-### What's new — 0.3 to 0.6.15
+### What's new — 0.3 to 0.6.16
 
 Ripple started as a CR impact analyzer (0.2). It now also covers the documents a change request produces.
 
@@ -117,6 +117,7 @@ Ripple started as a CR impact analyzer (0.2). It now also covers the documents a
 - **0.4 — linked update.** When a requirement changes and the CR is re-analyzed, `relink` shows what became stale and carries over only what is still valid (test results are never carried over). Plan first, apply by scope.
 - **0.5 — plugin.** This repository is a Claude Code plugin: `/plugin marketplace add yeomyaloo/ripple` then `/plugin install ripple@ripple` installs the MCP server and skills. It analyzes the project you have open; no API key needed. The API mode is still available.
 - **0.6 — the rest of the documents.** Ten more deliverables (traceability matrix, program change list, code review report, deployment request, data migration report, go-live report, manual changes, completion and interim reports, issue/risk register) built only from the analysis, uploaded designs and validated test records. Excel templates are now filled in place like Word templates. New projects can be created from the dashboard or `ripple init`.
+- **0.6.16 — the dashboard explains wrong input.** Unknown addresses show a "no such screen" notice instead of a blank page; a missing analysis says so with a way back; an inbox with nothing analysed yet says how to start. Malformed JSON and non-Office files now get a 400 with a plain sentence instead of a 500 with library text. A file that is `.docx`/`.xlsx` in name only is refused as a template.
 - **0.6.15 — command line says what to do.** New `sessions` command lists analyses (the id other commands need). No command prints a Java stack trace any more: missing arguments, a non-numeric `--port`, an empty search all give one line with the usage. Usage texts list the real deliverable types.
 - **0.6.14 — long-running and command-line rough edges.** The chat (MCP) server re-reads settings when rates or baseline files change elsewhere (no restart). `tool` exits 1 on an error result. `validate-cr` says how many fields of a draft are still `[확인 필요]` instead of a bare "passed". A PDF timeout kills the browser's child processes too. The screen-test runner no longer double-starts, says so when Node.js is missing on Windows, and no longer garbles CP949 console output.
 - **0.6.13 — API mode stops wasting tokens.** Prompt caching: the tool definitions + system prompt and the conversation so far are marked as cache points, so every response after the first re-reads them at the cached rate instead of full price. `temperature` is no longer sent (current models reject non-default values with a 400, which made API mode fail on the default model); an old config that still has it is retried without it. Answers cut off by the length limit are no longer executed — the turn is re-requested once with a doubled limit (default raised 4096 → 16000). Tool results are sent without indentation. Cache reads/writes and the stop reason are recorded per run. Not verified against the live API (no key used) — checked with a fake API server.
@@ -166,7 +167,7 @@ Details are in the Korean section below (버전 기록).
 <td align="center"><h2>0.74 → 0.89</h2>같은 요청 반복 일치도<br/><sub>실제 AI 30회 실측 — 흔들림 감소</sub></td>
 <td align="center"><h2>5 → 0</h2>없는 줄을 가리킨 근거<br/><sub>232개 중 5개 → 140개 중 0개</sub></td>
 <td align="center"><h2>0.99</h2>후보 재현율 (앱+인프라)<br/><sub>정답 수정 대상 89곳 중 88곳</sub></td>
-<td align="center"><h2>65/65</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
+<td align="center"><h2>66/66</h2>화면 테스트 통과<br/><sub>데스크톱·모바일·다크</sub></td>
 </tr>
 </table>
 
@@ -318,6 +319,30 @@ flowchart LR
 bat 파일과 그림 안내는 [submission/실행검증/](submission/실행검증/)에 있습니다. **채팅에 붙여 넣을 문장은 [PROMPTS.md](PROMPTS.md)**, AI가 분석하는 2분 영상은 [AI분석_시연영상.mp4](submission/실행검증/AI분석_시연영상.mp4).
 
 ### 버전 기록
+
+#### 0.6.16 — 화면이 잘못 쓴 것을 설명한다
+
+대시보드를 띄워 주소를 틀리게 넣고, 빈 값·깨진 파일·이상한 값을 보내 보며 찾은 것들이다.
+
+| 무엇이 | 전에는 | 이제는 |
+|---|---|---|
+| 없는 메뉴 주소 (`#/아무거나`) | 본문이 빈 화면 | "없는 화면입니다 — 요청함에서 시작하세요" |
+| 없는 분석 주소 | "**오류** 없는 세션: CR-…" ('오류 없는 세션'으로 읽힘) | "이 분석을 찾을 수 없습니다 — 지워졌거나 지금 프로젝트의 분석이 아닙니다" + 요청함으로 돌아가기 |
+| 분석이 하나도 없는 요청함 | "이 조건에 맞는 요청이 없습니다" (옆에는 '전체 20') | "아직 분석한 요청이 없습니다. 새 변경 요청으로 시작하세요 — 받아 둔 요청서 20건은 '전체'에 있습니다" |
+| 그 밖의 오류 문구 | "**오류** …" | "**문제가 생겼습니다** — …" |
+| 깨진 JSON 을 보냄 | 500 + 라이브러리 영어 문구(`JsonEOFException … Source: REDACTED …`) | 400 "보낸 내용을 읽지 못했습니다 — JSON 형식이 아닙니다 (1번째 줄 12번째 글자 근처)" |
+| 엑셀이 아닌 파일을 요청서로 올림 | 500 `UncheckedIOException: ZipException …` | 400 "파일을 열지 못했습니다 — 엑셀·워드 파일이 아니거나 손상됐습니다" |
+| 엑셀이 아닌 파일을 기준 산출물로 올림 | 400 이지만 문구에 `java.util.zip.ZipException` | "엑셀(.xlsx) 파일이 아니거나 손상됐습니다. 엑셀에서 다시 저장해 올려 주세요" |
+| 이름만 `.docx` 인 파일을 템플릿으로 올림 | 받아들여 "어느 산출물인지 골라 주세요" 목록을 보여 줌 | "이름은 .docx 이지만 속은 워드 파일이 아닙니다" 로 받지 않음. 내용이 없는 파일도 받지 않음 |
+| 리플 안의 뜻밖의 문제 | `클래스이름: 메시지` | "리플 안에서 문제가 생겼습니다 (…) — 되풀이되면 대시보드를 다시 켜 보세요" |
+
+멀쩡했던 것(고치지 않음): 빈 요청은 단추가 눌리지 않고, 단가에 글자·음수를 넣으면 칸 이름과 이유를 대며 아무것도 저장하지 않고, 검토의 이상한 상태·음수 공수, 모르는 산출물 종류·형식, 없는 프로젝트 폴더는 모두 이유를 말하며 거부했다.
+
+확인한 것: 테스트 185건 통과(1건 추가 — 잘못 보낸 다섯 가지가 모두 400 이고 문구에 자바 오류 이름이 없음), `verify` 통과, 화면 테스트 66/66(없는 분석·없는 화면 주소 1건 추가). 고친 화면 세 곳은 브라우저로 직접 봤다.
+
+**하지 않은 것**
+- 분석 상세의 탭 안쪽(설계 올리기·시험 실행·검토 입력)은 서버 응답만 찔러 봤고, 화면에서 하나하나 틀리게 눌러 보지는 않았다.
+- 좁은 화면(휴대폰)에서의 틀린 입력은 따로 보지 않았다 (기존 화면 테스트의 모바일 점검은 통과).
 
 #### 0.6.15 — 명령줄이 무엇을 하면 되는지 말한다
 
